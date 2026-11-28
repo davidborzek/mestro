@@ -37,11 +37,22 @@ start)
 		-i wlan0 -C /run/wpa_supplicant -c "$CONF"
 	;;
 stop)
+	# TERM, then wait until it is gone: start-stop-daemon -S
+	# refuses to start while the old process is still listed.
+	# KILL what ignores TERM
 	start-stop-daemon -K -x /usr/sbin/wpa_supplicant
+	n=0
+	while pidof wpa_supplicant >/dev/null && [ $n -lt 50 ]; do
+		sleep 0.1
+		n=$((n + 1))
+	done
+	if pidof wpa_supplicant >/dev/null; then
+		start-stop-daemon -K -s KILL -x /usr/sbin/wpa_supplicant
+		sleep 0.5
+	fi
 	;;
 restart)
 	"$0" stop
-	sleep 1
 	"$0" start
 	;;
 esac

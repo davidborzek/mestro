@@ -182,3 +182,78 @@ fn squeezelite_gets_no_empty_output_or_name_flag() {
     assert!(script.contains("${NAME:+-n \"$NAME\"}"));
     assert!(script.contains("${SERVER:+-s \"$SERVER\"}"));
 }
+
+/// run `script stop` with fake `pidof` (still finds the process for
+/// the first `alive_for` calls) and `killall` (logs its arguments);
+/// returns what killall was called with
+#[cfg(unix)]
+fn stop_with_fakes(script: &str, alive_for: u32) -> String {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let calls = dir.path().join("pidof-calls");
+    let log = dir.path().join("signals");
+    let fake_pidof = format!(
+        "#!/bin/sh\necho x >>'{calls}'\n[ $(wc -l <'{calls}') -le {alive_for} ]\n",
+        calls = calls.display()
+    );
+    let fake_killall = format!("#!/bin/sh\necho \"$@\" >>'{}'\n", log.display());
+    // squeezelite and wpa_supplicant are stopped with start-stop-daemon
+    let fake_ssd = "#!/bin/sh\necho \"$@\" >>\"$SIGNAL_LOG\"\n";
+    for (name, body) in [
+        ("pidof", fake_pidof.as_str()),
+        ("killall", fake_killall.as_str()),
+        ("start-stop-daemon", fake_ssd),
+    ] {
+        let path = bin.join(name);
+        std::fs::write(&path, body).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = format!(
+        "{}:{}",
+        bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let status = Command::new("sh")
+        .arg(Path::new(SCRIPTS).join(script))
+        .arg("stop")
+        .env("PATH", path)
+        .env("SIGNAL_LOG", &log)
+        .status()
+        .unwrap();
+    assert!(status.success(), "{script} stop failed");
+    std::fs::read_to_string(&log).unwrap_or_default()
+}
+
+#[cfg(unix)]
+#[test]
+fn stop_returns_once_the_process_is_gone_and_does_not_kill_it() {
+    for (script, process) in [
+        ("S50mestro", "mestro"),
+        ("S60squeezelite", "squeezelite"),
+        ("S39wifi", "wpa_supplicant"),
+    ] {
+        let signals = stop_with_fakes(script, 3);
+        assert!(!signals.contains("KILL"), "{script}: {signals}");
+        assert!(signals.contains(process), "{script}: {signals}");
+    }
+}
+
+#[test]
+fn restart_stops_before_it_starts() {
+    for script in ["S50mestro", "S60squeezelite", "S39wifi"] {
+        let text = std::fs::read_to_string(Path::new(SCRIPTS).join(script)).unwrap();
+        let restart = text.split("restart)").nth(1).expect("a restart case");
+        let stop = restart.find("\"$0\" stop").expect("restart stops");
+        let start = restart.find("\"$0\" start").expect("restart starts");
+        assert!(stop < start, "{script}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn stop_kills_what_ignores_term_after_the_wait() {
+    let signals = stop_with_fakes("S50mestro", u32::MAX);
+    assert!(signals.contains("-KILL mestro"), "{signals}");
+}
