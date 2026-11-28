@@ -272,7 +272,12 @@ diagnostics download, which includes them).
 Without `--reboot` the trial starts at the next
 `mestro-update reboot --tryboot`; plain `mestro-update reboot`
 (never busybox `reboot`, it hangs the initramfs kiosk) stays on the
-current slot.
+current slot. Like a shutdown, the reboot first sends SIGTERM (then
+SIGKILL) to every other process until `/data` can be remounted
+read-only (that marks the FAT clean; a plain unmount would only drop
+the inner of its two mounts, kinit's outer one stays), then unmounts
+`/boot`. A card that is already marked dirty stays so until a
+`fsck.fat`: Linux never clears an existing dirty flag.
 
 ## WiFi setup (hotspot)
 
