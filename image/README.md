@@ -94,16 +94,26 @@ The root `Makefile` is the entry point:
 
 | command | effect |
 |---|---|
-| `make mestro_pi4` | defconfig + build the image |
+| `make mestro_pi4` | defconfig + build the image from an empty target dir (see below) |
+| `make mestro_pi4-fast` | the same, keeping `output/target` — incremental |
 | `make mestro_pi4-config` | only (re)write `output/.config` |
 | `make web` | rebuild `web/dist` (the mestro crate embeds it) |
 | `make <buildroot target>` | falls through to Buildroot (`clean`, `menuconfig`, `mestro-dirclean`, `show-info`, …) |
 
-`make mestro_pi4` rebuilds the mestro package first (`mestro-rebuild`):
+Both rebuild the mestro package first (`mestro-rebuild`):
 a local-source package is rsynced into the build tree once, so
 without that step the image would keep the sources of the previous
 build. The rsync excludes `buildroot/`, `output/`, `target/` and
 `web/node_modules` — `web/dist` is included on purpose.
+
+Buildroot never removes a file that a package or the overlay no
+longer installs, so an incremental build keeps stale files in the
+image (a deleted init script, say). `make mestro_pi4` therefore
+starts from an empty `output/target` and drops the packages' install
+stamps: nothing is recompiled, every package installs again into the
+fresh target — what CI's clean build gives. `-fast` skips that for
+a quick edit-and-flash loop; use the plain target before an image
+you ship.
 
 ### The Buildroot pin
 
