@@ -29,7 +29,7 @@ cp "${BINARIES_DIR}/Image" "${BINARIES_DIR}/Image.a"
 	cat <<-'EOF'
 		}
 				}
-				size = 256M
+				size = 512M
 				}
 
 				image data.vfat {

@@ -1,0 +1,186 @@
+#!/bin/sh
+# grow-data — on a fresh flash, let the data partition (p2) use the
+# rest of the card.
+#
+# The image ships p2 as a 32 MiB FAT. FAT cannot be grown in place
+# with the tools on the image, so on a card that still holds only
+# what the image seeded (plus what a headless user put there before
+# the first boot) this script
+#   1. copies p2's files to RAM and checks the copy,
+#   2. extends p2's partition entry to the end of the card,
+#   3. makes the kernel see the new size,
+#   4. creates a fresh MESTRODATA FAT on it and copies the files back.
+# p1 (the boot partition) and the other slot's kernel are never
+# written. Called by kinit and by S02data right before they mount
+# p2, always with the exit status ignored: a refusal or a failure
+# here must never stop the boot. Everything that is not a fresh,
+# small data partition with free space behind it is left alone,
+# which also makes every later boot a no-op.
+#
+# Power loss: before step 2 nothing on the card changed. Between 2
+# and 4 (seconds) the partition entry is bigger and the filesystem
+# is being rewritten: a cut there leaves p2 without a valid
+# filesystem — the player boots (p1 is intact) without /data, and
+# the wifi setup hotspot comes up; the card then needs a re-flash
+# or a `mkfs.vfat -F 32 -n MESTRODATA` of p2 from another machine.
+# A failure that is not a power cut puts the old table and the
+# files back.
+
+DATA_LABEL="MESTRODATA"
+# only grow when at least this much unpartitioned space follows p2
+# (in 512-byte sectors: 64 MiB)
+MIN_FREE_SECTORS=131072
+# only touch a p2 holding at most this much (KiB): a card in use
+# is not a fresh one
+MAX_DATA_KIB=8192
+
+log() {
+	echo "mestro grow-data: $*" >&2
+	echo "mestro grow-data: $*" >/dev/kmsg 2>/dev/null
+}
+
+# the partition name of disk $1, number $2: mmcblk0p2, sda2
+partition_name() {
+	case "$1" in
+	*[0-9]) echo "${1}p$2" ;;
+	*) echo "$1$2" ;;
+	esac
+}
+
+# sets DISK (e.g. mmcblk0), PART (mmcblk0p2) and PART_DEV, same
+# search order as S02data; waits for the device like it does
+find_data_partition() {
+	n=0
+	while [ "$n" -lt 10 ]; do
+		for disk in mmcblk0 nvme0n1 sda; do
+			part=$(partition_name "$disk" 2)
+			if [ -b "/dev/$part" ] && blkid "/dev/$part" 2>/dev/null | grep -q "LABEL=\"$DATA_LABEL\""; then
+				DISK=$disk
+				PART=$part
+				PART_DEV=/dev/$part
+				return 0
+			fi
+		done
+		n=$((n + 1))
+		sleep 1
+	done
+	return 1
+}
+
+sysfs_value() {
+	cat "/sys/class/block/$1/$2" 2>/dev/null
+}
+
+# shellcheck disable=SC2329 # runs through the EXIT trap
+cleanup() {
+	[ -n "$WORK" ] || return 0
+	umount "$WORK/mnt" 2>/dev/null
+	rm -rf "$WORK"
+}
+
+# put the table dump back and let the kernel see it
+restore_table() {
+	if [ -s "$WORK/table.dump" ]; then
+		sfdisk --no-reread -q "/dev/$DISK" <"$WORK/table.dump" >/dev/null 2>&1
+		partx -u "/dev/$DISK" 2>/dev/null
+	fi
+}
+
+# fresh filesystem on the partition and the stashed files back on it
+refill() {
+	mkfs.vfat -F 32 -n "$DATA_LABEL" "$PART_DEV" >/dev/null 2>&1 || return 1
+	mount -t vfat "$PART_DEV" "$WORK/mnt" || return 1
+	cp -R "$WORK/stash/." "$WORK/mnt/" && diff -r "$WORK/stash" "$WORK/mnt" >/dev/null 2>&1
+	copied=$?
+	sync
+	umount "$WORK/mnt" || return 1
+	return $copied
+}
+
+main() {
+	find_data_partition || return 0
+	# kinit and S02data both call this. A partition that is
+	# mounted stays as it is. (S02data runs in kinit's chroot, where
+	# /proc/mounts does not list kinit's /data; there the read-only
+	# mount below fails with EBUSY against kinit's read-write one
+	# and ends the run the same way)
+	if grep -q "^$PART_DEV " /proc/mounts; then
+		return 0
+	fi
+
+	# the fast exit of every normal boot: nothing to grow into
+	disk_size=$(sysfs_value "$DISK" size)
+	part_start=$(sysfs_value "$PART" start)
+	part_size=$(sysfs_value "$PART" size)
+	[ -n "$disk_size" ] && [ -n "$part_start" ] && [ -n "$part_size" ] || return 0
+	free_sectors=$((disk_size - part_start - part_size))
+	[ "$free_sectors" -gt "$MIN_FREE_SECTORS" ] || return 0
+
+	# from here on a refusal is worth a log line
+	for tool in sfdisk partx mkfs.vfat; do
+		if ! command -v "$tool" >/dev/null 2>&1; then
+			log "$tool is missing, $PART_DEV stays as it is"
+			return 0
+		fi
+	done
+	# p2 must be the last partition of a dos table
+	for number in 3 4; do
+		if [ -e "/sys/class/block/$(partition_name "$DISK" "$number")" ]; then
+			log "$PART is not the last partition, it stays as it is"
+			return 0
+		fi
+	done
+	WORK=$(mktemp -d /tmp/grow-data.XXXXXX) || return 0
+	trap cleanup EXIT
+	mkdir "$WORK/stash" "$WORK/mnt"
+	sfdisk -d "/dev/$DISK" >"$WORK/table.dump" 2>/dev/null
+	if ! grep -q '^label: dos' "$WORK/table.dump"; then
+		log "/dev/$DISK has no dos partition table, $PART stays as it is"
+		return 0
+	fi
+
+	# the data: read-only, small, and copied off and verified
+	if ! mount -t vfat -o ro "$PART_DEV" "$WORK/mnt"; then
+		log "cannot read $PART_DEV, it stays as it is"
+		return 0
+	fi
+	used_kib=$(du -sk "$WORK/mnt" | cut -f1)
+	if [ "$used_kib" -gt "$MAX_DATA_KIB" ]; then
+		log "$PART_DEV holds $used_kib KiB (limit $MAX_DATA_KIB), it stays as it is"
+		return 0
+	fi
+	if ! cp -R "$WORK/mnt/." "$WORK/stash/" || ! diff -r "$WORK/mnt" "$WORK/stash" >/dev/null 2>&1; then
+		log "cannot copy the files off $PART_DEV, it stays as it is"
+		return 0
+	fi
+	umount "$WORK/mnt" || {
+		log "cannot unmount $PART_DEV, it stays as it is"
+		return 0
+	}
+
+	# the point of no return: the partition entry grows (the type
+	# is kept explicit: 0xC, FAT32 LBA)
+	log "growing $PART_DEV from $((part_size / 2048)) MiB to the end of the card"
+	if ! echo ",+,c" | sfdisk --no-reread -q -N 2 "/dev/$DISK" >/dev/null 2>&1; then
+		log "sfdisk failed, restoring the table"
+		restore_table
+		return 0
+	fi
+	if ! partx -u "/dev/$DISK" 2>/dev/null || [ "$(sysfs_value "$PART" size)" -le "$part_size" ]; then
+		log "the kernel did not take the new size, restoring the table"
+		restore_table
+		return 0
+	fi
+	if ! refill; then
+		log "filling the grown $PART_DEV failed, going back to the old size"
+		# the new mkfs overwrote the old filesystem's start: the
+		# old size needs a fresh one too
+		restore_table
+		refill || log "$PART_DEV could not be restored, it has no filesystem"
+		return 0
+	fi
+	log "$PART_DEV now spans $(($(sysfs_value "$PART" size) / 2048)) MiB, $used_kib KiB of files copied back"
+}
+
+main
+exit 0
