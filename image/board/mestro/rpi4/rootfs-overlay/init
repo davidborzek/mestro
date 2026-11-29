@@ -2,7 +2,8 @@
 # kinit — assemble the kiosk root before busybox init takes over.
 #
 # The whole system lives in the initramfs embedded in the kernel
-# image. This script (rdinit=/kinit on the kernel cmdline):
+# image. This script is the initramfs's /init, which the kernel
+# runs by default (no rdinit= on the cmdline):
 #
 #   1. mounts proc/sys/dev and loads the overlay filesystem modules
 #   2. mounts the data partition

@@ -59,6 +59,21 @@ start)
 	/usr/bin/mestro >>/tmp/mestro.log 2>&1 </dev/null &
 	;;
 stop)
+	# TERM, then wait until it is gone: start returns early while
+	# pidof still finds the old process. KILL what ignores TERM
 	killall mestro 2>/dev/null
+	n=0
+	while pidof mestro >/dev/null && [ $n -lt 50 ]; do
+		sleep 0.1
+		n=$((n + 1))
+	done
+	if pidof mestro >/dev/null; then
+		killall -KILL mestro 2>/dev/null
+		sleep 0.5
+	fi
+	;;
+restart)
+	"$0" stop
+	"$0" start
 	;;
 esac
