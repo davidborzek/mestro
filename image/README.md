@@ -161,7 +161,8 @@ writable overlay; the swap is gone after a reboot).
 
 ## Extensions (tcz)
 
-The kiosk boots through `kinit` (rdinit=/kinit): the initramfs
+The kiosk boots through `kinit` (the initramfs `/init`, which the
+kernel runs by default): the initramfs
 root is combined with every extension into one live root via
 overlayfs (piCore's package model — see kinit in the rootfs
 overlay). An extension is a squashfs image of a complete file
