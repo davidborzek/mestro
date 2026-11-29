@@ -11,6 +11,9 @@ DATA_DIR="/data"
 case "$1" in
 start)
 	mkdir -p "$DATA_DIR"
+	# a fresh flash grows p2 to the whole card first (a no-op on
+	# every other boot; kinit already ran it when it is the init)
+	[ -x /usr/libexec/mestro/grow-data ] && /usr/libexec/mestro/grow-data
 	# the data partition is always the second one on the boot device
 	# (SD: mmcblk0p2, NVMe: nvme0n1p2, USB: sda2). Label lookup via
 	# -L and LABEL= both trip over busybox mount quirks; scan by

@@ -57,8 +57,12 @@ pub trait BootControl {
 
     /// prepare the update: pick the inactive slot, drop whatever is
     /// stale on it and open the store the image streams into.
-    /// Refuses when the running slot would be overwritten
-    fn begin_update(&mut self) -> Result<UpdateTarget, Error>;
+    /// Refuses when the running slot would be overwritten, and —
+    /// before anything is touched — when the image (`image_len`
+    /// bytes, if known up front) does not fit into the store
+    /// ([`Error::NoSpace`]). An unknown length is caught while
+    /// writing ([`Error::StorageFull`])
+    fn begin_update(&mut self, image_len: Option<u64>) -> Result<UpdateTarget, Error>;
 
     /// the sha256 of the image as the store reads it back — behind
     /// any cache, off the real medium
