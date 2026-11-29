@@ -8,19 +8,22 @@ export component BootView inherits Rectangle {
     in property <int> phase;
     in property <string> server;
 
-    // psplash's ground and wordmark colour (image/board/mestro/rpi4/splash.png)
-    background: #0f0f14;
+    // psplash's ground (image/board/mestro/rpi4/splash.png, both
+    // rendered from docs/brand)
+    background: Theme.bg;
 
     // nothing underneath is usable yet
     TouchArea { }
 
-    Text {
-        text: "mestro";
-        font-size: 54px;
-        font-weight: 700;
-        color: #f3bd6e;
+    // the splash's logo at the splash's size and spot (the 420x100
+    // lockup at 1:1 on the 800x480 panel, its ink centred), so the
+    // hand over does not jump
+    Image {
+        source: @image-url("brand/logo.svg");
+        width: 420px * parent.height / 480px;
+        height: self.width * 100 / 420;
         x: (parent.width - self.width) / 2;
-        y: parent.height * 0.38;
+        y: parent.height / 2 - self.height * 0.4455;
     }
 
     VerticalLayout {
