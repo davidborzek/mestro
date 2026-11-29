@@ -65,6 +65,33 @@ impl Command {
         )
     }
 
+    /// everything a pure control transport accepts: the ctl
+    /// socket, the web `ctl` op, plugins
+    pub fn is_control(&self) -> bool {
+        !self.is_settings()
+    }
+
+    /// every control command with a fixed wire form, in the order
+    /// pickers show them; `vu-select:<index>` is a control command
+    /// too but needs an argument, so it is not listed
+    pub const CONTROL_COMMANDS: &'static [Command] = &[
+        Self::PlayPause,
+        Self::NextTrack,
+        Self::PrevTrack,
+        Self::VolumeUp,
+        Self::VolumeDown,
+        Self::StandbyToggle,
+        Self::StandbyOn,
+        Self::StandbyOff,
+        Self::NowPlaying,
+        Self::Queue,
+        Self::Vu,
+        Self::CycleForward,
+        Self::CycleBack,
+        Self::Back,
+        Self::Home,
+    ];
+
     /// parse the kebab-case wire form
     pub fn parse(s: &str) -> Option<Self> {
         if s == "standby-on" {
@@ -195,5 +222,101 @@ mod tests {
     #[test]
     fn vu_select_is_a_control_command() {
         assert!(!Command::VuSelect(1).is_settings());
+        assert!(Command::VuSelect(1).is_control());
+    }
+
+    #[test]
+    fn control_is_everything_but_a_settings_write() {
+        for write in [
+            Command::SetSetting {
+                key: "vu.skin".into(),
+                value: toml::Value::String("round".into()),
+            },
+            Command::ResetSetting {
+                key: "vu.skin".into(),
+            },
+            Command::ResetAllSettings,
+        ] {
+            assert!(!write.is_control(), "{write:?}");
+        }
+        assert!(Command::PlayPause.is_control());
+    }
+
+    /// no wildcard: a new variant fails to compile here until it
+    /// is decided whether `CONTROL_COMMANDS` lists it
+    fn is_listed(command: &Command) -> bool {
+        match command {
+            Command::CycleForward
+            | Command::CycleBack
+            | Command::Back
+            | Command::Home
+            | Command::PlayPause
+            | Command::NextTrack
+            | Command::PrevTrack
+            | Command::VolumeUp
+            | Command::VolumeDown
+            | Command::NowPlaying
+            | Command::Queue
+            | Command::Vu
+            | Command::StandbyOn
+            | Command::StandbyOff
+            | Command::StandbyToggle => true,
+            // an index argument or a settings write: no fixed wire form
+            Command::VuSelect(_)
+            | Command::SetSetting { .. }
+            | Command::ResetSetting { .. }
+            | Command::ResetAllSettings => false,
+        }
+    }
+
+    fn every_variant() -> Vec<Command> {
+        vec![
+            Command::CycleForward,
+            Command::CycleBack,
+            Command::Back,
+            Command::Home,
+            Command::PlayPause,
+            Command::NextTrack,
+            Command::PrevTrack,
+            Command::VolumeUp,
+            Command::VolumeDown,
+            Command::NowPlaying,
+            Command::Queue,
+            Command::Vu,
+            Command::VuSelect(0),
+            Command::StandbyOn,
+            Command::StandbyOff,
+            Command::StandbyToggle,
+            Command::SetSetting {
+                key: "k".into(),
+                value: toml::Value::Boolean(true),
+            },
+            Command::ResetSetting { key: "k".into() },
+            Command::ResetAllSettings,
+        ]
+    }
+
+    #[test]
+    fn control_commands_list_every_argument_free_control_command() {
+        for command in every_variant() {
+            assert_eq!(
+                Command::CONTROL_COMMANDS.contains(&command),
+                is_listed(&command),
+                "{command:?}"
+            );
+            if is_listed(&command) {
+                assert!(command.is_control(), "{command:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn control_commands_round_trip_through_the_wire_form() {
+        let mut seen = std::collections::BTreeSet::new();
+        for command in Command::CONTROL_COMMANDS {
+            let wire = command.clone().as_str();
+            assert_eq!(Command::parse(wire).as_ref(), Some(command), "{wire}");
+            assert!(seen.insert(wire), "{wire} listed twice");
+        }
     }
 }

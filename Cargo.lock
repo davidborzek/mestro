@@ -2924,6 +2924,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mestro-plugin-host"
+version = "0.1.0"
+dependencies = [
+ "mestro-ipc",
+ "mestro-os",
+ "serde",
+ "tempfile",
+ "toml",
+ "tracing",
+]
+
+[[package]]
 name = "mestro-remote"
 version = "0.1.0"
 dependencies = [
