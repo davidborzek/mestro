@@ -2,41 +2,49 @@
 
 ## Flashing
 
-Write the decompressed `.img` to the card with Etcher, Raspberry Pi
-Imager ("Use custom") or `dd`. Without any of them, python3 and its
-standard library are enough (Windows, macOS, Linux). **Double-check
-the device path: this overwrites the whole device, and writing to
-the wrong one destroys its data.** Unmount the card's partitions
-first and run it with the rights to write the raw device (root /
-administrator):
+Download `mestro-<version>-pi4.img.xz` from the
+[releases](https://github.com/davidborzek/mestro/releases) and write
+it to an SD card (8 GB or more). Both tools below take the `.img.xz`
+as it is, no need to unpack it first.
 
-Save this as `flash.py`:
+=== "Raspberry Pi Imager"
 
-```python
-import lzma, os, sys
+    The easiest way, on Windows, macOS and Linux:
+    [raspberrypi.com/software](https://www.raspberrypi.com/software/).
 
-image_path, device = sys.argv[1], sys.argv[2]
-with lzma.open(image_path) as image, open(device, "r+b", buffering=0) as card:
-    while chunk := image.read(4 << 20):
-        card.write(chunk)
-    card.flush()
-    os.fsync(card.fileno())
-```
+    1. *Choose Device*: Raspberry Pi 4.
+    2. *Choose OS*: scroll down to **Use Custom** and pick the
+       downloaded `.img.xz`.
+    3. *Choose Storage*: the SD card.
+    4. When it asks about OS customisation, choose **No**: mestro sets
+       itself up from your phone on the first boot.
+    5. *Write*, then wait for the verification to finish.
 
-and run it as `python3 flash.py mestro-<version>-pi4.img.xz <device>`
-(`python` on Windows).
+=== "balenaEtcher"
 
-- Linux: `/dev/sdX` or `/dev/mmcblkN` (`lsblk` lists them)
-- macOS: `/dev/rdiskN` (the raw device; `diskutil list` shows N,
-  `diskutil unmountDisk /dev/diskN` first)
-- Windows: `\\.\PhysicalDriveN` (`N` from Disk Management), in an
-  elevated prompt
+    [etcher.balena.io](https://etcher.balena.io/), on Windows, macOS
+    and Linux: *Flash from file* → the `.img.xz`, *Select target* →
+    the SD card, *Flash!*. Etcher checks the written card afterwards.
 
-Wait for the script to return: it flushes what it wrote
-(`os.fsync`), but the operating system may still hold the card's
-other state, so eject the card safely (`udisksctl power-off`,
-"Eject" in the file manager, "Safely Remove Hardware") before
-pulling it.
+=== "dd (Linux, macOS)"
+
+    Find the card first, and double-check it: `dd` overwrites
+    whatever device you name.
+
+    - Linux: `lsblk` shows it as `/dev/sdX` or `/dev/mmcblkN`.
+    - macOS: `diskutil list` shows it as `/dev/diskN`; unmount it with
+      `diskutil unmountDisk /dev/diskN` and write to the raw device
+      `/dev/rdiskN`.
+
+    ```sh
+    xzcat mestro-<version>-pi4.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+    ```
+
+    On macOS use `bs=4m` and drop `status=progress` if your `dd` does
+    not know it.
+
+Eject the card safely before pulling it, then put it into the Pi and
+power it on.
 
 ## First boot: the data partition grows
 
