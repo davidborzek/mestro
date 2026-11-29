@@ -9,3 +9,6 @@ web/node_modules/
 # Buildroot build output (O=); the downloads + ccache live outside
 # the tree, under the container's /cache volume
 /output/
+
+# the built documentation site (zensical build)
+/site/

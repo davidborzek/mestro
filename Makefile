@@ -1,7 +1,7 @@
 # mestro image build — the Home Assistant OS pattern: the pinned
 # Buildroot submodule does the building, this wrapper owns the
 # defconfig, the web app and the order of the steps. Run it inside
-# the build container (image/scripts/enter.sh) — see image/README.md.
+# the build container (image/scripts/enter.sh) — see docs/development/building-the-image.md.
 #
 #   image/scripts/enter.sh make mestro_pi4
 

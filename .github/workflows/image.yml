@@ -1,5 +1,5 @@
 # The Pi image, built in the same container as a local build
-# (image/scripts/enter.sh, image/README.md). Every push to main that
+# (image/scripts/enter.sh, docs/development/building-the-image.md). Every push to main that
 # can change the image produces a test image as an artifact; a v* tag
 # builds the release and attaches it to a GitHub release.
 # Every action is pinned to a full commit SHA.
