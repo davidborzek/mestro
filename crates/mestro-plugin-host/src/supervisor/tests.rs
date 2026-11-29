@@ -586,6 +586,10 @@ async fn stdout_and_stderr_share_one_throttle() {
     let mut h = harness();
     h.sup.start(plugin("amp"), ConfigValues::new());
     let mut p = h.next_ready_launch().await;
+    // the lifecycle lines (`starting`, `ready`) share the first window
+    // too; let it pass so only the plugin's output is counted
+    settle().await;
+    tokio::time::advance(Duration::from_secs(2)).await;
     for n in 0..100 {
         p.say(&format!(
             r#"{{"type":"log","level":"info","msg":"L-out {n}"}}"#
@@ -737,6 +741,124 @@ async fn the_log_budget_survives_restarts_and_a_stop_start() {
     settle().await;
     assert_eq!(output_lines(&log).len(), forwarded);
     assert_eq!(log.containing("further output suppressed").len(), 1);
+}
+
+// --- lifecycle diagnostics go through the same budget ---------------------
+
+#[tokio::test(start_paused = true)]
+async fn spawn_errors_stop_being_logged_once_the_budget_is_used_up() {
+    let (log, _guard) = capture_log();
+    let mut h = harness_with(timings_with_budget(6), 64 * 1024, 16);
+    h.launcher.failures.store(100_000, Ordering::SeqCst);
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    // an hour of 60 s backoffs: dozens of failed spawns
+    tokio::time::sleep(Duration::from_secs(3600)).await;
+    assert!(status_of(&h, "amp").restarts > 50);
+    assert_eq!(log.containing("further output suppressed").len(), 1);
+    let settled = log.0.lock().unwrap().len();
+    tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+    assert_eq!(
+        log.0.lock().unwrap().len(),
+        settled,
+        "the log stopped growing"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn crash_loops_stop_being_logged_once_the_budget_is_used_up() {
+    let (log, _guard) = capture_log();
+    let mut h = harness_with(timings_with_budget(6), 64 * 1024, 16);
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    for _ in 0..12 {
+        h.next_ready_launch().await.die("exit status: 1");
+    }
+    settle().await;
+    assert_eq!(log.containing("further output suppressed").len(), 1);
+    let settled = log.0.lock().unwrap().len();
+    for _ in 0..40 {
+        h.next_ready_launch().await.die("exit status: 1");
+    }
+    settle().await;
+    assert_eq!(log.0.lock().unwrap().len(), settled);
+    assert!(status_of(&h, "amp").restarts >= 50, "the loop did run");
+}
+
+#[tokio::test(start_paused = true)]
+async fn every_lifecycle_message_is_gated_after_the_budget() {
+    let (log, _guard) = capture_log();
+    let mut h = harness_with(timings_with_budget(4), 64 * 1024, 16);
+    // `starting` and `ready` are two lines of the budget, the stderr
+    // lines the rest
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut first = h.next_ready_launch().await;
+    for n in 0..30 {
+        first
+            .stderr
+            .write_all(format!("noise {n}\n").as_bytes())
+            .await
+            .unwrap();
+    }
+    settle().await;
+    assert_eq!(log.containing("further output suppressed").len(), 1);
+    let settled = log.0.lock().unwrap().len();
+
+    // a crash, then a protocol mismatch ("not restarting")
+    first.die("exit status: 1");
+    let mut second = h.next_launch().await;
+    second.say(r#"{"type":"ready","protocol":2}"#).await;
+    assert_eq!(second.signal().await, Signal::Kill);
+    second.die("killed");
+    settle().await;
+    assert_eq!(status_of(&h, "amp").state, RunState::Failed);
+
+    // a fresh start, a ready, then a stop that needs the whole
+    // escalation and still leaves the process unreaped
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut third = h.next_ready_launch().await;
+    let mut sup = h.sup;
+    let stopping = tokio::spawn(async move {
+        let clean = sup.stop("amp").await;
+        (clean, sup)
+    });
+    assert_eq!(third.signal().await, Signal::Term);
+    assert_eq!(third.signal().await, Signal::Kill);
+    let (clean, sup) = stopping.await.unwrap();
+    h.sup = sup;
+    assert!(!clean);
+
+    // and a start that is refused because the old process lives on
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    settle().await;
+    assert!(h.plugins.try_recv().is_err());
+
+    let all = log.0.lock().unwrap().clone();
+    assert_eq!(
+        all.len(),
+        settled,
+        "{:?}",
+        all.iter().skip(settled).collect::<Vec<_>>()
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_parser_error_is_cut_like_everything_else_a_plugin_influences() {
+    let (log, _guard) = capture_log();
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    let huge = "y".repeat(60_000);
+    p.say(&format!(r#"{{"type":"log","level":"{huge}","msg":""}}"#))
+        .await;
+    p.say(&format!(r#"{{"type":"command","cmd":7,"x":"{huge}"}}"#))
+        .await;
+    p.say(&format!(r#"{{"type":"{huge}"}}"#)).await;
+    settle().await;
+    let ignored = log.containing("ignoring");
+    assert!(ignored.len() >= 2, "{}", ignored.len());
+    for (_, line) in ignored {
+        assert!(line.len() < 512 + 64, "{} bytes", line.len());
+    }
+    assert_eq!(status_of(&h, "amp").invalid_lines, 2);
 }
 
 #[tokio::test(start_paused = true)]
@@ -1407,4 +1529,115 @@ fn backoff_doubles_caps_and_resets_after_a_stable_run() {
     // a huge failure count cannot overflow
     backoff.failures = u32::MAX;
     assert_eq!(secs(&mut backoff, 1), 60);
+}
+
+// --- the real launcher: the leader stays unreaped until the last group signal
+
+mod real_launcher {
+    use super::super::process::{GroupSignal, ProcessLauncher};
+    use super::*;
+    use std::os::unix::fs::PermissionsExt as _;
+
+    /// the state letter of `/proc/<pid>/stat` (`Z` = zombie), None once reaped
+    fn proc_state(pid: i32) -> Option<char> {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        stat.rsplit_once(')')?.1.trim_start().chars().next()
+    }
+
+    fn script_plugin(dir: &std::path::Path, body: &str) -> Plugin {
+        let plugin_dir = dir.join("amp");
+        std::fs::create_dir_all(&plugin_dir).unwrap();
+        std::fs::write(
+            plugin_dir.join("plugin.toml"),
+            "name = \"amp\"\nversion = \"1\"\nexec = \"run\"\nprotocol = 1\n",
+        )
+        .unwrap();
+        let run = plugin_dir.join("run");
+        std::fs::write(&run, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&run, std::fs::Permissions::from_mode(0o755)).unwrap();
+        Plugin::load(&plugin_dir).unwrap()
+    }
+
+    type Seen = Arc<Mutex<Vec<(i32, i32, Option<char>)>>>;
+
+    fn recording_launcher() -> (ProcessLauncher, Seen) {
+        let seen: Seen = Arc::default();
+        let record = seen.clone();
+        let signal: GroupSignal = Arc::new(move |pgid, signal| {
+            record
+                .lock()
+                .unwrap()
+                .push((pgid, signal, proc_state(pgid)));
+            let _ = mestro_os::signal(-pgid, signal);
+        });
+        (ProcessLauncher::with_signal(signal), seen)
+    }
+
+    #[tokio::test]
+    async fn the_group_is_killed_while_the_leader_is_still_a_zombie() {
+        let dir = tempfile::tempdir().unwrap();
+        // a leader that exits at once and leaves a sleeper behind
+        let plugin = script_plugin(dir.path(), "sleep 300 &\nexit 0");
+        let (launcher, seen) = recording_launcher();
+        let mut process = launcher.launch(&plugin).unwrap();
+        let how = tokio::time::timeout(Duration::from_secs(10), &mut process.exit)
+            .await
+            .expect("the leader exits")
+            .expect("an exit notice");
+        assert!(how.contains("exit status: 0"), "{how}");
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 1, "one group kill after the leader's exit");
+        let Some(&(pgid, signal, state)) = seen.first() else {
+            panic!("no group signal");
+        };
+        assert_eq!(signal, 9);
+        assert_eq!(
+            state,
+            Some('Z'),
+            "the leader (pid {pgid}) was still unreaped, so its number could not be reused"
+        );
+        // and once the exit is reported it has been reaped
+        assert_eq!(proc_state(pgid), None);
+    }
+
+    #[tokio::test]
+    async fn a_signal_sent_while_the_leader_lives_finds_it_running() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugin = script_plugin(dir.path(), "exec sleep 300");
+        let (launcher, seen) = recording_launcher();
+        let mut process = launcher.launch(&plugin).unwrap();
+        process.signals.send(Signal::Kill).unwrap();
+        tokio::time::timeout(Duration::from_secs(10), &mut process.exit)
+            .await
+            .expect("killed")
+            .expect("an exit notice");
+        let seen = seen.lock().unwrap();
+        // the requested SIGKILL first (leader alive), then the cleanup
+        // after its exit (leader a zombie)
+        let states: Vec<_> = seen.iter().map(|(_, _, state)| *state).collect();
+        assert!(
+            states.first().copied().flatten().is_some_and(|s| s != 'Z'),
+            "{states:?}"
+        );
+        assert_eq!(states.last().copied().flatten(), Some('Z'), "{states:?}");
+    }
+
+    #[tokio::test]
+    async fn nothing_is_signalled_after_the_leader_was_reaped() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugin = script_plugin(dir.path(), "exit 3");
+        let (launcher, seen) = recording_launcher();
+        let mut process = launcher.launch(&plugin).unwrap();
+        tokio::time::timeout(Duration::from_secs(10), &mut process.exit)
+            .await
+            .unwrap()
+            .unwrap();
+        // a late request (the supervisor's escalation racing the exit)
+        // and the dropped channel must not signal a number that is free
+        let before = seen.lock().unwrap().len();
+        let _ = process.signals.send(Signal::Kill);
+        drop(process.signals);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(seen.lock().unwrap().len(), before);
+    }
 }

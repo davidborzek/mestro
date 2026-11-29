@@ -26,6 +26,10 @@ mestro-os = { path = "../mestro-os", version = "0.1.0" }
 serde = { workspace = true }
 # plugin.toml
 toml = "1"
+# waitid(WNOWAIT): watching a plugin's leader exit without reaping it,
+# so its pid stays reserved until the last group signal (safe API, no
+# unsafe here)
+rustix = { version = "1", default-features = false, features = ["process", "std"] }
 # the supervisor: child processes, line I/O, timers, the per-plugin
 # channels and tasks
 tokio = { version = "1", features = ["rt", "macros", "time", "sync", "process", "io-util"] }

@@ -167,7 +167,7 @@ impl Supervisor {
         Self {
             mestro_version: mestro_version.into(),
             commands,
-            launcher: Arc::new(ProcessLauncher),
+            launcher: Arc::new(ProcessLauncher::new()),
             timings: Timings::default(),
             last_state: None,
             plugins: BTreeMap::new(),
@@ -200,21 +200,25 @@ impl Supervisor {
                 return;
             }
         }
-        self.adopt_unreaped(&name);
-        if self.unreaped.get_mut(&name).is_some_and(still_running) {
-            tracing::warn!("plugin {name}: not starting: the previous process has not exited");
-            return;
-        }
-        self.unreaped.remove(&name);
-        tracing::info!(
-            "plugin {name}: starting version {}",
-            plugin.manifest.version
-        );
         let gate = self
             .gates
             .entry(name.clone())
             .or_insert_with(|| Arc::new(LogGate::new(&name, self.timings.log_budget)))
             .clone();
+        self.adopt_unreaped(&name);
+        if self.unreaped.get_mut(&name).is_some_and(still_running) {
+            if gate.admit() {
+                tracing::warn!("plugin {name}: not starting: the previous process has not exited");
+            }
+            return;
+        }
+        self.unreaped.remove(&name);
+        if gate.admit() {
+            tracing::info!(
+                "plugin {name}: starting version {}",
+                clip(&plugin.manifest.version)
+            );
+        }
         let ctx = Arc::new(Ctx {
             plugin,
             mestro_version: self.mestro_version.clone(),
@@ -349,6 +353,14 @@ const MAX_LOGGED_BYTES: usize = 512;
 impl Ctx {
     fn name(&self) -> &str {
         &self.plugin.manifest.name
+    }
+
+    /// run a log statement if the plugin's gate admits one more line;
+    /// every repeatable diagnostic about a plugin goes through here
+    fn log(&self, emit: impl FnOnce(&str)) {
+        if self.gate.admit() {
+            emit(self.name());
+        }
     }
 
     fn status(&self) -> MutexGuard<'_, PluginStatus> {
@@ -504,18 +516,20 @@ async fn supervise(ctx: Arc<Ctx>, mut stop: watch::Receiver<bool>) {
         match run_once(&ctx, &mut stop).await {
             RunEnd::Stopped => {
                 ctx.set_run_state(RunState::Stopped);
-                tracing::info!("plugin {}: stopped", ctx.name());
+                ctx.log(|name| tracing::info!("plugin {name}: stopped"));
                 return;
             }
             RunEnd::Fatal(reason) | RunEnd::Unreaped(reason) => {
-                tracing::error!("plugin {}: {reason}; not restarting", ctx.name());
+                ctx.log(|name| tracing::error!("plugin {name}: {reason}; not restarting"));
                 ctx.record_failure(&reason);
                 ctx.set_run_state(RunState::Failed);
                 return;
             }
             RunEnd::Failed(reason) => {
                 let delay = backoff.after_failure(started.elapsed());
-                tracing::warn!("plugin {}: {reason}; restarting in {delay:?}", ctx.name());
+                ctx.log(|name| {
+                    tracing::warn!("plugin {name}: {reason}; restarting in {delay:?}");
+                });
                 ctx.record_failure(&reason);
                 ctx.set_run_state(RunState::Backoff);
                 tokio::select! {
@@ -576,7 +590,7 @@ async fn run_once(ctx: &Arc<Ctx>, stop: &mut watch::Receiver<bool>) -> RunEnd {
                     awaiting_ready = false;
                     ctx.shared.update(Outbox::set_ready);
                     ctx.set_run_state(RunState::Running);
-                    tracing::info!("plugin {}: ready", ctx.name());
+                    ctx.log(|name| tracing::info!("plugin {name}: ready"));
                 }
                 Ok(other) => {
                     let gone = kill(ctx, &signals, &mut exit).await;
@@ -641,10 +655,7 @@ async fn stop_gracefully(
     {
         return true;
     }
-    tracing::warn!(
-        "plugin {}: still running after shutdown, SIGTERM",
-        ctx.name()
-    );
+    ctx.log(|name| tracing::warn!("plugin {name}: still running after shutdown, SIGTERM"));
     let _ = signals.send(Signal::Term);
     if tokio::time::timeout(ctx.timings.term_grace, &mut *exit)
         .await
@@ -652,7 +663,7 @@ async fn stop_gracefully(
     {
         return true;
     }
-    tracing::warn!("plugin {}: ignored SIGTERM, SIGKILL", ctx.name());
+    ctx.log(|name| tracing::warn!("plugin {name}: ignored SIGTERM, SIGKILL"));
     kill(ctx, signals, exit).await
 }
 
@@ -667,7 +678,7 @@ async fn kill(
         .await
         .is_ok();
     if !gone {
-        tracing::error!("plugin {}: still not gone after SIGKILL", ctx.name());
+        ctx.log(|name| tracing::error!("plugin {name}: still not gone after SIGKILL"));
     }
     gone
 }
@@ -699,7 +710,7 @@ async fn write_stdin(ctx: Arc<Ctx>, mut stdin: Box<dyn AsyncWrite + Send + Unpin
         match ctx.shared.take_next(wait_for_gap.is_zero()) {
             Some(message) => {
                 if write_line(&mut stdin, &message).await.is_err() {
-                    tracing::debug!("plugin {}: stdin closed", ctx.name());
+                    ctx.log(|name| tracing::debug!("plugin {name}: stdin closed"));
                     return;
                 }
                 match message {
@@ -739,11 +750,11 @@ async fn read_stdout(
                 }
             }
             Ok(None) => {
-                tracing::debug!("plugin {}: stdout closed", ctx.name());
+                ctx.log(|name| tracing::debug!("plugin {name}: stdout closed"));
                 return;
             }
             Err(e) => {
-                tracing::warn!("plugin {}: reading stdout failed: {e}", ctx.name());
+                ctx.log(|name| tracing::warn!("plugin {name}: reading stdout failed: {e}"));
                 return;
             }
         }
@@ -780,9 +791,14 @@ fn handle_line(ctx: &Ctx, text: &str, ready: &mut Option<oneshot::Sender<u32>>) 
         Err(LineError::UnknownType(kind)) => ctx.note_unknown_type(&kind),
         Err(e) => {
             ctx.status().invalid_lines += 1;
-            if ctx.gate.admit() {
-                tracing::warn!("plugin {name}: ignoring a line ({e}): {}", clip(text));
-            }
+            // the parser's text and the line are both the plugin's: bound
+            // the two together, not each alone
+            ctx.log(|name| {
+                tracing::warn!(
+                    "plugin {name}: {}",
+                    clip(&format!("ignoring a line ({e}): {text}"))
+                );
+            });
         }
     }
 }
