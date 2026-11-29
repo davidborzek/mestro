@@ -197,7 +197,7 @@ fn main() {
     // the now-playing lists the settings UI can edit (chips)
     let np_state = Rc::new(RefCell::new(NpState::from(&config)));
     // the settings handle: UI edits land here — base ⊕ overlay,
-    // debounced persist (docs/configuration.md)
+    // debounced persist (docs/configuration/settings.md)
     let settings = Rc::new(Handle::new(overlay, base_tree, base_path));
     let restart = Rc::new(Cell::new(false));
     // the wifi manager's stop handle — set when wire_remote spawns
@@ -617,7 +617,7 @@ fn spawn_update_loop(
 }
 
 /// the embedded web endpoint (setup wizard + remote channel, LAN,
-/// pairing PIN in the URL hash — docs/remote.md) and the local
+/// pairing PIN in the URL hash — docs/development/remote-protocol.md) and the local
 /// ctl socket. `info` first, `wire`, then `serve` — a request
 /// between serve and wire would hit an unset `web-op` handler
 #[allow(clippy::too_many_arguments)]

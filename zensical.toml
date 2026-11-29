@@ -1,0 +1,163 @@
+[project]
+site_name = "mestro"
+site_description = "Network Audio Player"
+site_author = "David Borzek"
+site_url = "https://davidborzek.github.io/mestro/"
+copyright = "Copyright &copy; 2026 David Borzek"
+repo_url = "https://github.com/davidborzek/mestro"
+repo_name = "davidborzek/mestro"
+
+extra_css = ["stylesheets/extra.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Get started" = [
+    "get-started/index.md",
+    { "Hardware" = "get-started/hardware.md" },
+    { "Flash the image" = "get-started/flash-the-image.md" },
+    { "First setup" = "get-started/first-setup.md" },
+    { "Try it on a desktop" = "get-started/try-it-on-a-desktop.md" },
+  ] },
+  { "Using mestro" = [
+    "using/index.md",
+    { "Now playing" = "using/now-playing.md" },
+    { "Queue and library" = "using/queue-and-library.md" },
+    { "VU meters" = "using/vu-meters.md" },
+    { "Standby" = "using/standby.md" },
+    { "The web app" = "using/web-app.md" },
+    { "Remote control" = "using/remote-control.md" },
+    { "Home Assistant" = "using/home-assistant.md" },
+  ] },
+  { "Configuration" = [
+    "configuration/index.md",
+    { "Settings and config.toml" = "configuration/settings.md" },
+    { "Audio output" = "configuration/audio-output.md" },
+  ] },
+  { "Customization" = [
+    "customization/index.md",
+    { "VU skins" = "customization/vu-skins.md" },
+    { "Standby faces" = "customization/standby-faces.md" },
+  ] },
+  { "The image" = [
+    "image/index.md",
+    { "Layout and partitions" = "image/layout.md" },
+    { "Updates" = "image/updates.md" },
+    { "WiFi setup" = "image/wifi-setup.md" },
+    { "SSH access" = "image/ssh.md" },
+    { "Extensions" = "image/extensions.md" },
+    { "Troubleshooting" = "image/troubleshooting.md" },
+  ] },
+  { "Development" = [
+    "development/index.md",
+    { "Architecture" = "development/architecture.md" },
+    { "Contributing" = "development/contributing.md" },
+    { "Building the image" = "development/building-the-image.md" },
+    { "Web protocol" = "development/remote-protocol.md" },
+    { "Brand" = "brand/README.md" },
+  ] },
+  { "Releases" = "https://github.com/davidborzek/mestro/releases" },
+]
+
+# ---------------------------------------------------------------------------
+# Theme: the brand logo, amber on ink (dark) and deep amber (light) through
+# docs/stylesheets/extra.css; the palette entries say "custom" so the CSS
+# variables apply.
+# ---------------------------------------------------------------------------
+[project.theme]
+language = "en"
+logo = "brand/logo-dark.svg"
+favicon = "brand/favicon.svg"
+features = [
+  "announce.dismiss",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.icon]
+repo = "fontawesome/brands/github"
+
+[project.theme.font]
+text = "Inter"
+code = "JetBrains Mono"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/davidborzek/mestro"
+
+# Multi-version docs via Zensical's mike fork (see the docs workflow). The
+# version selector appears in the header; `latest` is what users land on.
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
+# ---------------------------------------------------------------------------
+# Markdown extensions (Zensical defaults + tables for the reference tables).
+# ---------------------------------------------------------------------------
+[project.markdown_extensions.abbr]
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.def_list]
+[project.markdown_extensions.footnotes]
+[project.markdown_extensions.md_in_html]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.toc]
+permalink = true
+[project.markdown_extensions.pymdownx.betterem]
+[project.markdown_extensions.pymdownx.caret]
+[project.markdown_extensions.pymdownx.details]
+[project.markdown_extensions.pymdownx.emoji]
+emoji_generator = "zensical.extensions.emoji.to_svg"
+emoji_index = "zensical.extensions.emoji.twemoji"
+[project.markdown_extensions.pymdownx.highlight]
+anchor_linenums = true
+line_spans = "__span"
+pygments_lang_class = true
+[project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.keys]
+[project.markdown_extensions.pymdownx.magiclink]
+[project.markdown_extensions.pymdownx.mark]
+[project.markdown_extensions.pymdownx.smartsymbols]
+[project.markdown_extensions.pymdownx.superfences]
+custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true
+combine_header_slug = true
+[project.markdown_extensions.pymdownx.tasklist]
+custom_checkbox = true
+[project.markdown_extensions.pymdownx.tilde]

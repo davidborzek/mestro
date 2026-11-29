@@ -5,7 +5,7 @@ device in a second one. Everything has a working default — a
 fresh device needs nothing but the connection to Music Assistant,
 and the web app's setup wizard writes that.
 
-[`mestro.example.toml`](../crates/mestro/mestro.example.toml) lists every key
+[`mestro.example.toml`](https://github.com/davidborzek/mestro/blob/main/crates/mestro/mestro.example.toml) lists every key
 with its default and an explanation. This page is the map.
 
 ## Where things live
@@ -67,9 +67,9 @@ set the device up again on purpose.
 | `[system]` | the timezone (a device setting the web app writes) |
 
 Deep dives:
-[standby clocks and backgrounds](standby.md) ·
-[VU faceplates and custom skins](vu.md) ·
-[the web app and remote protocol](remote.md)
+[standby clocks and backgrounds](../customization/standby-faces.md) ·
+[VU faceplates and custom skins](../customization/vu-skins.md) ·
+[the web app and remote protocol](../development/remote-protocol.md)
 
 ### `[window]`
 
@@ -156,7 +156,7 @@ empty `country` leaves the kernel's regdom alone.
 
 wpa_supplicant's control socket directory and the persistent
 credentials file are build settings of the image, not config
-(CONTRIBUTING.md, "Building for another image"). A config that still
+([Building for another image](../development/contributing.md#building-for-another-image)). A config that still
 carries `ctrl-dir` or `conf` loads: both keys are reported as
 unknown and ignored.
 
@@ -174,7 +174,7 @@ The timezone picker (web app → Settings → System; player images
 built with the `timezone` feature). `timezone` is an IANA zone
 name and a normal device setting: **empty means never chosen** —
 the first paired browser may still set it (see
-[remote.md](remote.md#timezone-feature-timezone)); once it holds a
+[the web protocol](../development/remote-protocol.md#timezone-feature-timezone)); once it holds a
 zone, only an explicit choice in the picker changes it. A desktop
 build has no picker and follows the OS timezone.
 
@@ -184,7 +184,7 @@ init script sources before it starts mestro. Your own `/data/mestro.env`
 (`RUST_LOG`, `SLINT_DRM_*`, …) is sourced after it and wins — mestro never
 writes it. Where these files, the zoneinfo database and the `/etc/localtime`
 link live is a build setting of the image, not config
-(CONTRIBUTING.md, "Building for another image"). The capability is
+([Building for another image](../development/contributing.md#building-for-another-image)). The capability is
 on only while the zoneinfo database exists.
 
 Applying a zone **restarts the player** (the same exec the
@@ -241,7 +241,7 @@ waits (up to ~60 s) instead of being dropped.
 The output picker (Settings → Audio) sets `audio.output` through the normal
 settings path and the file follows. If squeezelite does not stay up on the
 new device, the previous setting value returns and the picker shows an error
-([remote.md](remote.md#audio-output-feature-audio-output)). A factory reset
+([the web protocol](../development/remote-protocol.md#audio-output-feature-audio-output)). A factory reset
 clears the settings; the file is derived again.
 
 ## Environment and command line
@@ -264,7 +264,7 @@ owns the wpa trio (`MESTRO_WPA_CTRL_DIR`, `MESTRO_WPA_CONF`,
 (`MESTRO_SQUEEZELITE_ENV`, `MESTRO_SQUEEZELITE_RESTART`), the
 timezone trio (`MESTRO_ENV_FILE`, `MESTRO_ZONEINFO_DIR`,
 `MESTRO_LOCALTIME`) and the log locations (`MESTRO_LOG_DIR`,
-`MESTRO_STATUS_COMMAND`). Defaults and meaning: CONTRIBUTING.md,
+`MESTRO_STATUS_COMMAND`). Defaults and meaning: [contributing](../development/contributing.md#building-for-another-image),
 "Building for another image".
 | flag | effect |
 |---|---|

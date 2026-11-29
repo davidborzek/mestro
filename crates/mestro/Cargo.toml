@@ -28,7 +28,7 @@ mestro-remote = { path = "../mestro-remote", version = "0.1.0" }
 # here (the OTA endpoint brings the library, backend-less)
 mestro-update = { path = "../mestro-update", version = "0.1.0", default-features = false, optional = true }
 # exact pin: all slint crates move as one (renovate.json groups
-# them); a bump needs the snapshot tests re-run (CONTRIBUTING.md)
+# them); a bump needs the snapshot tests re-run (docs/development/contributing.md)
 slint = { version = "=1.19.0", default-features = false, features = ["std", "compat-1-2", "accessibility", "renderer-femtovg", "renderer-software"] }
 # runtime-compiled VU skins (ComponentContainer embedding)
 slint-interpreter = { version = "=1.19.0", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg", "internal"] }
@@ -57,7 +57,7 @@ rustfft = "6.4.1"
 qrcode = { version = "0.15", default-features = false }
 # the glow bake: skin art rasterized with resvg, the lamp painted with
 # tiny-skia — exactly the versions slint pulls in (one copy in the
-# lock). Features stay minimal: skin text never renders (docs/vu.md)
+# lock). Features stay minimal: skin text never renders (docs/customization/vu-skins.md)
 resvg = { version = "=0.49.0", default-features = false }
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
 [features]

@@ -39,7 +39,7 @@ mod tests {
 // the slint-generated UI module, isolated so the restriction lints
 // from [lints] in Cargo.toml don't fire on generated code: the
 // generator's panics are its internal invariants, not code we
-// maintain by hand (see docs in CONTRIBUTING.md)
+// maintain by hand (see docs in docs/development/contributing.md)
 #[expect(
     clippy::unwrap_used,
     clippy::todo,

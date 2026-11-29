@@ -2,7 +2,7 @@
 //! one crate, a module per capability, the fakes beside the real
 //! code. Nothing here knows about Music Assistant, the UI or the
 //! web protocol; that separation is the crate's whole point (see
-//! docs/architecture.md).
+//! docs/development/architecture.md).
 //!
 //! unsafe is denied crate-wide and allowed only at the two audited
 //! sites — the `kill(2)` wrapper below and the Pi firmware mailbox

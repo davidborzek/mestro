@@ -4,8 +4,10 @@ mestro: a Music Assistant player for a small touch panel (Rust +
 Slint), a companion web app (Svelte 5) served by the `mestro-remote`
 crate, and a
 Buildroot image for the Raspberry Pi 4. Layout, Slint pinning, the
-MA protocol quirks and UI rules are in [CONTRIBUTING.md](CONTRIBUTING.md);
-read the matching section before touching that area.
+MA protocol quirks and UI rules are in
+[docs/development/contributing.md](docs/development/contributing.md);
+read the matching section before touching that area. The docs are a
+Zensical site (`zensical.toml`, sources in `docs/`).
 
 ## Commands
 
@@ -40,8 +42,12 @@ nix develop -c bash -c 'cd web && bun run check && bun test && bun run build'
 nix develop -c bash -c 'SLINT_BACKEND=winit-skia ./target/debug/mestro --kiosk'
 
 # the Pi image: one build container (podman), caches outside the
-# tree — never nix, never on the host (image/README.md)
+# tree — never nix, never on the host (docs/development/building-the-image.md)
 image/scripts/enter.sh make mestro_pi4
+
+# docs site: live preview, and the build CI runs (fails on broken links)
+nix develop -c zensical serve
+nix develop -c zensical build --clean --strict
 ```
 
 The `mestro-remote` crate embeds `web/dist/` at compile time: after a
@@ -54,9 +60,13 @@ web change,
 - `cargo deny check` and `cargo machete` clean (both run in the dev
   shell — CI runs the same commands)
 - new behavior has a test (Rust unit/integration or `bun test`)
-- docs updated when behavior or config changes: `docs/configuration.md`
-  (every config key and `MESTRO_*` env var), `docs/remote.md` (web
-  protocol, auth model), `image/README.md` (image, OTA, recovery)
+- docs updated when behavior or config changes:
+  `docs/configuration/settings.md` (every config key and `MESTRO_*` env
+  var), `docs/development/remote-protocol.md` (web protocol, auth
+  model), `docs/image/` (image, OTA, recovery; flashing is
+  `docs/get-started/flash-the-image.md`, building
+  `docs/development/building-the-image.md`), and `docs/` builds
+  clean with `zensical build --clean --strict`
 - CI (`.github/workflows/ci.yml`) runs on plain GitHub-hosted
   toolchains pinned to the exact dev-shell versions
   (`rust-toolchain.toml`, the `*-VERSION`/`*-SHA256` env pins) — when
@@ -75,7 +85,8 @@ web change,
   `crates/mestro-ipc/tests/protocol-golden.json` (the wire shapes;
   regenerate: `UPDATE_GOLDEN=1 cargo test -p mestro-ipc`, then rerun
   without it; a change there is a protocol change — update
-  `docs/remote.md` and `web/src/lib/protocol.ts` with it)
+  `docs/development/remote-protocol.md` and `web/src/lib/protocol.ts`
+  with it)
 - don't open desktop windows to look at the UI; render offscreen:
   `MESTRO_SNAPSHOT_DIR=/tmp/shots cargo test --test settings_snapshot -- --ignored`
 - the Pi image build and anything touching a real device
@@ -87,8 +98,8 @@ web change,
   start things. No hard-wired board paths: detect hardware at runtime
   (one binary for every board); where the *image* keeps files or how
   it runs commands is a build setting (`MESTRO_*` at build time, read
-  by the crate that owns them — CONTRIBUTING.md, "Building for
-  another image"), never a user config key
+  by the crate that owns them — docs/development/contributing.md,
+  "Building for another image"), never a user config key
 - **user-facing text says "player"**, never "kiosk"
 - **web**: Svelte 5 runes, TypeScript strict, small components, own
   history router (`lib/router.ts`, no router dependency); every string
@@ -100,7 +111,8 @@ web change,
   the web app renders whatever the schema serves — add a setting there,
   not in Svelte
 - **the MA event stream is incoherent during transitions**; guards live
-  in the state machine, never in a provider (details in CONTRIBUTING.md)
+  in the state machine, never in a provider (details in
+  docs/development/contributing.md)
 - **Slint**: size elements at the instantiation site (cross-component
   sizing causes binding loops); verify Material Symbols codepoints,
   don't recall them
@@ -108,7 +120,7 @@ web change,
 
 ## Security-relevant areas
 
-Changes here need a test for the auth matrix and a note in `docs/remote.md`:
+Changes here need a test for the auth matrix and a note in `docs/development/remote-protocol.md`:
 
 - `crates/mestro-remote/src/` — pairing cookie, unpaired hotspot access
   (`Ingress::of_peer`), the captive portal

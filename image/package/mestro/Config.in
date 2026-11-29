@@ -15,7 +15,7 @@ config BR2_PACKAGE_MESTRO
 	  mestro — the Music Assistant player. Built from this
 	  repository with Buildroot's Rust toolchain, with the kiosk
 	  features (linuxkms, ota, rpi, wifi-setup, audio-output, timezone);
-	  see image/README.md. The dependencies are the binary's
+	  see docs/development/building-the-image.md. The dependencies are the binary's
 	  runtime libs (libseat, libxkbcommon, libudev, libinput,
 	  libgbm, libfontconfig); the GL stack providing libgbm is
 	  selected by the board config.

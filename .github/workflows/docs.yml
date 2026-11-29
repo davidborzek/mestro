@@ -1,0 +1,93 @@
+# The documentation site (Zensical, zensical.toml), versioned with
+# Zensical's fork of mike (https://zensical.org/docs/compatibility/mkdocs/mike/):
+#   - every push to main that touches the docs updates the `dev` version;
+#   - a manual run with a `version` input (e.g. 0.1.0) publishes that
+#     version and moves the `latest` alias to it;
+#   - a manual run without a version redeploys `dev`;
+#   - pull requests only build (strict: a broken link fails the job).
+# mike commits the built site to the `gh-pages` branch, so the
+# repository's Pages source is "Deploy from a branch" -> gh-pages
+# (a one-time setting).
+#
+# Zensical is pinned to the version the flake's dev shell carries
+# (nixpkgs, `nix develop -c zensical serve`): bump both together.
+# The mike fork is not on PyPI and is pinned to a commit.
+# Every action is pinned to a full commit SHA.
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "zensical.toml"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "zensical.toml"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 0.1.0 (empty = deploy dev)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# deploys queue behind each other (they push to gh-pages); a PR build
+# is superseded by the next push to the same PR
+concurrency:
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ZENSICAL_VERSION: "0.0.43"
+  MIKE_COMMIT: "2d4ad799442f4592db8ad53b179bfb33db8c69ac"
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install "zensical==${ZENSICAL_VERSION}"
+      - run: zensical build --clean --strict
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # mike needs the gh-pages history
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: >
+          pip install "zensical==${ZENSICAL_VERSION}"
+          "git+https://github.com/squidfunk/mike.git@${MIKE_COMMIT}"
+      - name: Build strict first, so broken links never get published
+        run: zensical build --clean --strict
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Deploy dev docs
+        if: github.event_name == 'push' || inputs.version == ''
+        run: mike deploy --push dev
+      - name: Deploy versioned docs
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mike deploy --push --update-aliases "${VERSION}" latest
+          mike set-default --push latest

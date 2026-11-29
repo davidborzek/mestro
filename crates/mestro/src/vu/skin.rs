@@ -1,7 +1,7 @@
 //! runtime VU skins
 //!
 //! A skin is a .slint file implementing the VuSkin contract
-//! (README): in-properties level-l/level-r (float 0..1 across
+//! (docs/customization/vu-skins.md): in-properties level-l/level-r (float 0..1 across
 //! -20..+3 VU), title/artist/codec/quality (string),
 //! lossless/has-media/show-info (bool) and a back() callback. It
 //! renders fullscreen inside the VU overlay via a

@@ -1,5 +1,5 @@
 //! The embedded web endpoint (`[remote]`): setup-wizard SPA and
-//! the WS channel future remote editors ride (docs/remote.md).
+//! the WS channel future remote editors ride (docs/development/remote-protocol.md).
 //! LAN-only by design — auth is the pairing PIN shown on the
 //! kiosk (restart-stable, persisted 0600), there is no TLS.
 

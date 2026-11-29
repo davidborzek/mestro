@@ -3,7 +3,7 @@
 //! (each constant lives in the module that uses it). They are
 //! image choices, not user settings: fixed when mestro is built
 //! (a `MESTRO_*` environment variable at build time;
-//! CONTRIBUTING.md, "Building for another image") and defaulting
+//! docs/development/contributing.md, "Building for another image") and defaulting
 //! to the Buildroot image's values. Functions elsewhere take
 //! their paths as parameters so tests run on temp dirs; only the
 //! production call sites read these constants.

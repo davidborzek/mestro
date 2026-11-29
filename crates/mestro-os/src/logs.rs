@@ -1,5 +1,5 @@
 //! Where the image keeps its logs — build settings of the image
-//! (CONTRIBUTING.md, "Building for another image"), matching what
+//! (docs/development/contributing.md, "Building for another image"), matching what
 //! its init scripts write:
 //!
 //! - `S50mestro` logs mestro to `LOG_DIR/mestro.log` and moves the

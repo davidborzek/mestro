@@ -200,32 +200,6 @@ attached to requests against the **stored**
 through the process-internal `InternalOp::MaToken`, which the
 public protocol parser rejects.
 
-## Installing on a phone
-
-- **Android/Chrome:** open the pairing URL once, sign in to the
-  Wi-Fi landing page if needed, then *Add to Home screen* /
-  *Install app*. Chrome allows installs over plain `http` on LAN
-  addresses but shows no lock icon; a service worker (offline
-  cache) is **not** registered — mestro deliberately ships none,
-  because `http://<lan-ip>` is not a secure context and SWs would
-  be ignored anyway.
-- **iOS/Safari:** open the URL, *Share → Add to Home Screen*.
-  iOS installs PWAs from Safari regardless of the scheme; the
-  app opens full-screen via the `apple-mobile-web-app-*` metas
-  and keeps the pairing cookie in its own storage partition.
-- The cookie survives restarts of mestro and the phone (1 year,
-  bound to the PIN — a new PIN file invalidates it).
-- **HTTPS limits:** what needs a secure context (service worker,
-  `MediaSession`, persistent storage) is unavailable over plain
-  HTTP. For a locked-down deployment, put mestro behind a
-  **reverse proxy with TLS** (e.g. Caddy/nginx on the LAN, or a
-  VPN with a DNS name): forward `/` (assets), `/ws` (with
-  `Upgrade`/`Connection` headers) and `/cover`; add
-  `X-Forwarded-Proto` handling is not needed — mestro only builds
-  `http://` URLs for the QR code. Do not expose the port to the
-  internet: the protocol has no TLS and no rate limit beyond
-  `/pair`.
-
 ## Protocol (WS, JSON)
 
 Requests carry an `id` (echoed) and a domain-split vocabulary:
@@ -330,7 +304,7 @@ The picker behind Settings → Audio → Audio output. Paired only —
 an unpaired hotspot client gets `pairing required`, like for every
 other device op. `hello` reports `capabilities.audio_output`: true
 only when the build has the feature **and** squeezelite's restart
-command exists (a build setting, CONTRIBUTING.md "Building for another
+command exists (a build setting, [contributing](contributing.md#building-for-another-image) "Building for another
 image"); without it both ops answer `audio output not available`
 and nothing is touched.
 
@@ -359,7 +333,7 @@ card's first playback device is `hw:CARD=<id>`, further ones
 `unknown audio output …`, nothing touched) and sets the `audio.output`
 setting through the normal settings write path (the settings push
 follows). mestro then rewrites squeezelite's env file from the settings
-(it owns it, [configuration.md](configuration.md#audio)) and runs the
+(it owns it, [configuration](../configuration/settings.md#audio)) and runs the
 image's squeezelite restart command. If squeezelite is not running 3 s
 after the restart (or the command fails), the previous setting value
 (empty = automatic) returns, squeezelite is restarted again and the
@@ -375,7 +349,7 @@ The picker behind Settings → System → Time zone. Paired only (the
 pairing check comes first, on the hotspot too). `hello` reports
 `capabilities.timezone`: true only when the build has the feature
 **and** the zoneinfo database exists (a build setting,
-CONTRIBUTING.md "Building for another image"); without it every op answers `timezone not available` and nothing
+[contributing](contributing.md#building-for-another-image) "Building for another image"); without it every op answers `timezone not available` and nothing
 is written.
 
 ```jsonc
@@ -439,7 +413,7 @@ the tree through the UI stack).
 }
 ```
 
-What is collected is fixed per image (build settings, CONTRIBUTING.md
+What is collected is fixed per image (build settings, [contributing](contributing.md#building-for-another-image)
 "Building for another image"): the last 200 lines of mestro's and
 the OTA scripts' logs (at most 256 KiB read per file), `/proc/version`,
 `/proc/asound/cards` and the output of `mestro-update status`. A file that is
@@ -574,19 +548,6 @@ expires.
 Settings writes map 1:1 onto the player's `mestro_ipc::command::Command`
 vocabulary (`SetSetting`/`ResetSetting`/`ResetAllSettings`) — one
 dispatch path for touch UI, keyboard and web.
-
-## Setup flow (wizard)
-
-`intro → url (probe) → login (skipped for schema < 28) → player →
-done`. Login persists `music-assistant.url` + `token`; the player
-step persists `url` + `player`. Connection changes **rewire the
-live provider session** (`SourceCommand::Reconnect`) — no app
-restart is needed; the done screen polls until the provider
-reports connected. The wizard takes over the app on an
-unconfigured player; afterwards the remote tab is the default.
-
-While `music-assistant.url` is empty the player shows the first-run
-overlay (QR code + wizard URL) until a verified connection exists.
 
 ## Threading
 
