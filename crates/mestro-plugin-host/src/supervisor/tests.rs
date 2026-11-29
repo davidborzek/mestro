@@ -566,6 +566,179 @@ async fn a_log_flood_is_throttled() {
     assert_eq!(log.starting("plugin amp: later").len(), 1);
 }
 
+// --- the log budget ---------------------------------------------------
+
+/// the forwarded plugin output lines in the captured log
+fn output_lines(log: &Captured) -> Vec<String> {
+    log.containing("L-").into_iter().map(|(_, m)| m).collect()
+}
+
+fn timings_with_budget(budget: u32) -> Timings {
+    Timings {
+        log_budget: budget,
+        ..Timings::default()
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn stdout_and_stderr_share_one_throttle() {
+    let (log, _guard) = capture_log();
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    for n in 0..100 {
+        p.say(&format!(
+            r#"{{"type":"log","level":"info","msg":"L-out {n}"}}"#
+        ))
+        .await;
+        p.stderr
+            .write_all(format!("L-err {n}\n").as_bytes())
+            .await
+            .unwrap();
+    }
+    settle().await;
+    // 20 lines per second for both readers together, not each
+    assert_eq!(output_lines(&log).len(), 20);
+}
+
+#[tokio::test(start_paused = true)]
+async fn forwarded_lines_are_cut_at_512_bytes() {
+    let (log, _guard) = capture_log();
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    let long = "L-".to_string() + &"ä".repeat(3000);
+    p.say(&format!(
+        r#"{{"type":"log","level":"info","msg":"{long}"}}"#
+    ))
+    .await;
+    p.stderr
+        .write_all(format!("{long}\n").as_bytes())
+        .await
+        .unwrap();
+    p.say(&format!(r#"{{"type":"command","cmd":"{long}"}}"#))
+        .await;
+    p.say(&format!("{long} not json")).await;
+    p.say(&format!(r#"{{"type":"{long}"}}"#)).await;
+    settle().await;
+    let lines = output_lines(&log);
+    assert!(lines.len() >= 5, "{}", lines.len());
+    // what the plugin sent (two bytes per ä) is cut at 512 bytes;
+    // mestro's own words around it are not counted
+    for line in lines {
+        let from_the_plugin = line.matches('ä').count() * 2;
+        assert!(
+            from_the_plugin <= 512,
+            "{from_the_plugin} bytes in {line:.80}"
+        );
+        assert!(from_the_plugin > 0 || line.contains("L-"));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_repeated_ready_is_throttled_too() {
+    let (log, _guard) = capture_log();
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    for _ in 0..1000 {
+        p.ready().await;
+    }
+    settle().await;
+    let repeats = log.containing("ready again");
+    assert!(
+        !repeats.is_empty() && repeats.len() <= 20,
+        "{} lines",
+        repeats.len()
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_log_budget_ends_a_slow_endless_flood_across_windows() {
+    let (log, _guard) = capture_log();
+    let mut h = harness_with(timings_with_budget(100), 64 * 1024, 16);
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    // 50 lines per second for a minute: the per-second throttle alone
+    // would let 20 per second through, forever
+    for second in 0..60 {
+        for n in 0..50 {
+            p.say(&format!(
+                r#"{{"type":"log","level":"info","msg":"L-{second}-{n}"}}"#
+            ))
+            .await;
+        }
+        settle().await;
+        tokio::time::advance(Duration::from_secs(1)).await;
+    }
+    settle().await;
+    let forwarded = output_lines(&log).len();
+    assert!(
+        (80..=100).contains(&forwarded),
+        "{forwarded} lines forwarded of a budget of 100"
+    );
+    assert_eq!(log.containing("further output suppressed").len(), 1);
+    // and it stays shut
+    let before = log.0.lock().unwrap().len();
+    for n in 0..20 {
+        p.say(&format!(
+            r#"{{"type":"log","level":"error","msg":"L-late {n}"}}"#
+        ))
+        .await;
+    }
+    settle().await;
+    assert_eq!(
+        log.0.lock().unwrap().len(),
+        before,
+        "nothing more is logged"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_log_budget_survives_restarts_and_a_stop_start() {
+    let (log, _guard) = capture_log();
+    let mut h = harness_with(timings_with_budget(30), 64 * 1024, 16);
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut sent = 0;
+    // a restart loop: every run prints 20 lines, then dies
+    for _ in 0..4 {
+        let mut p = h.next_ready_launch().await;
+        for _ in 0..20 {
+            p.stderr
+                .write_all(format!("L-{sent}\n").as_bytes())
+                .await
+                .unwrap();
+            sent += 1;
+        }
+        settle().await;
+        p.die("exit status: 1");
+        settle().await;
+        tokio::time::advance(Duration::from_secs(2)).await;
+    }
+    let forwarded = output_lines(&log).len();
+    assert!(forwarded <= 30, "{forwarded} lines against a budget of 30");
+    assert!(forwarded >= 20, "{forwarded}");
+    assert_eq!(log.containing("further output suppressed").len(), 1);
+
+    // stopping and starting the plugin again does not refill it
+    let mut fifth = h.next_ready_launch().await;
+    let mut sup = h.sup;
+    let stopping = tokio::spawn(async move {
+        assert!(sup.stop("amp").await);
+        sup
+    });
+    fifth.message_where(|m| *m == HostMessage::Shutdown).await;
+    fifth.die("exit status: 0");
+    h.sup = stopping.await.unwrap();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    tokio::time::advance(Duration::from_secs(10)).await;
+    p.stderr.write_all(b"L-after the restart\n").await.unwrap();
+    settle().await;
+    assert_eq!(output_lines(&log).len(), forwarded);
+    assert_eq!(log.containing("further output suppressed").len(), 1);
+}
+
 #[tokio::test(start_paused = true)]
 async fn log_messages_keep_their_level() {
     let (log, _guard) = capture_log();
@@ -863,14 +1036,110 @@ async fn a_child_ignoring_sigterm_is_killed_after_two_more_seconds() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_plugin_that_never_dies_cannot_hold_the_shutdown_forever() {
+async fn a_plugin_that_never_dies_cannot_hold_the_shutdown_forever_and_is_reported() {
     let mut h = harness();
     h.sup.start(plugin("amp"), ConfigValues::new());
     let _p = h.next_ready_launch().await;
     let begun = Instant::now();
-    h.sup.shutdown().await;
-    // 2 s + 2 s + 2 s of grace, then it is given up on
+    let survivors = h.sup.shutdown().await;
+    // 2 s + 2 s + 2 s of grace, then it is given up on—and named
     assert_eq!(begun.elapsed(), Duration::from_secs(6));
+    assert_eq!(survivors, ["amp"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn shutdown_names_only_the_plugins_that_did_not_exit() {
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    h.sup.start(plugin("knob"), ConfigValues::new());
+    let mut amp = h.next_ready_launch().await;
+    let mut knob = h.next_ready_launch().await;
+    let mut sup = h.sup;
+    let stopped = tokio::spawn(async move { sup.shutdown().await });
+    knob.message_where(|m| *m == HostMessage::Shutdown).await;
+    knob.die("exit status: 0");
+    // amp never exits, whatever it is sent
+    assert_eq!(amp.signal().await, Signal::Term);
+    assert_eq!(amp.signal().await, Signal::Kill);
+    assert_eq!(stopped.await.unwrap(), ["amp"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn stop_says_whether_the_process_is_confirmed_gone() {
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    let mut sup = h.sup;
+    let stopped = tokio::spawn(async move {
+        let clean = sup.stop("amp").await;
+        (clean, sup)
+    });
+    p.message_where(|m| *m == HostMessage::Shutdown).await;
+    p.die("exit status: 0");
+    let (clean, mut sup) = stopped.await.unwrap();
+    assert!(clean);
+    assert!(sup.stop("never-started").await, "nothing to wait for");
+}
+
+// --- an unconfirmed kill ------------------------------------------------
+
+#[tokio::test(start_paused = true)]
+async fn a_child_that_survives_sigkill_is_never_replaced() {
+    let (log, _guard) = capture_log();
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    // no `ready`: the hello timeout kills it, but its exit never comes
+    let mut p = h.next_launch().await;
+    assert_eq!(p.signal().await, Signal::Kill);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+
+    let status = status_of(&h, "amp");
+    assert_eq!(status.state, RunState::Failed);
+    assert!(
+        status.last_error.unwrap().contains("did not exit"),
+        "the reason says so"
+    );
+    assert_eq!(log.containing("not restarting").len(), 1);
+
+    // no backoff restart, however long we wait…
+    tokio::time::sleep(Duration::from_secs(600)).await;
+    assert!(h.plugins.try_recv().is_err(), "no replacement");
+    // …and an explicit start is refused while the old one may still run
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    settle().await;
+    assert!(h.plugins.try_recv().is_err(), "start refused");
+    assert_eq!(log.containing("has not exited").len(), 1);
+
+    // the reaper finally reports the exit: now a start goes through
+    p.die("signal: 9 (SIGKILL)");
+    settle().await;
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    h.next_launch().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_stopped_but_unreaped_plugin_blocks_a_new_start_of_that_name() {
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    let mut p = h.next_ready_launch().await;
+    let mut sup = h.sup;
+    let stopping = tokio::spawn(async move {
+        let clean = sup.stop("amp").await;
+        (clean, sup)
+    });
+    assert_eq!(p.signal().await, Signal::Term);
+    assert_eq!(p.signal().await, Signal::Kill);
+    let (clean, sup) = stopping.await.unwrap();
+    h.sup = sup;
+    assert!(!clean, "reported, not claimed as stopped");
+
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    settle().await;
+    assert!(h.plugins.try_recv().is_err(), "no second process");
+    p.die("killed");
+    settle().await;
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    h.next_launch().await;
 }
 
 #[tokio::test(start_paused = true)]
