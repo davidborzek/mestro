@@ -5,10 +5,15 @@
 //! owns its life: spawn, `hello`/`ready` handshake, stdout and
 //! stderr readers, a stdin writer, restart with backoff, shutdown.
 //! Nothing a plugin does reaches past its own task: garbage on
-//! stdout is logged and counted, a flood of lines is throttled, a
+//! stdout is logged and counted, what a plugin prints reaches the log
+//! only through one per-plugin gate ([`log_gate`]: a rate and a budget
+//! for the whole mestro lifetime), a
 //! plugin that stops reading stdin only ever holds a constant-size
 //! outbox ([`outbox`]), a crash or a hang ends in a restart, and
-//! the player keeps working with every plugin dead.
+//! the player keeps working with every plugin dead. A plugin runs as
+//! the leader of its own process group ([`process`]) and the whole
+//! group is signalled, so descendants never outlive it. A process that
+//! cannot be confirmed gone after SIGKILL is never replaced.
 //!
 //! Timings (all in [`Timings`]): no `ready` within 5 s kills the
 //! plugin and counts a failure; failures restart after 1 s, 2 s,
@@ -22,14 +27,15 @@
 //! (`Command::is_control`), like the ctl socket.
 
 mod lines;
+mod log_gate;
 mod outbox;
 mod process;
 #[cfg(test)]
 mod tests;
-mod throttle;
 
 use crate::manifest::Plugin;
 use lines::{Line, LineReader};
+use log_gate::LogGate;
 use mestro_ipc::command::Command;
 use mestro_ipc::plugin::{
     encode_line, ConfigValues, HostMessage, LineError, LogLevel, PluginMessage, StateFrame,
@@ -40,8 +46,8 @@ use process::{Launch, Process, ProcessLauncher, Signal};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use throttle::Throttle;
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt as _, BufReader};
+use tokio::sync::oneshot::error::TryRecvError;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
@@ -67,6 +73,9 @@ pub struct Timings {
     pub state_gap: Duration,
     /// how long the readers may still drain after the process is gone
     pub drain: Duration,
+    /// log lines one plugin may get into mestro's log in total, for
+    /// as long as mestro runs
+    pub log_budget: u32,
 }
 
 impl Default for Timings {
@@ -81,6 +90,7 @@ impl Default for Timings {
             stable_uptime: Duration::from_secs(300),
             state_gap: Duration::from_millis(100),
             drain: Duration::from_millis(200),
+            log_budget: 10_000,
         }
     }
 }
@@ -100,7 +110,8 @@ pub enum RunState {
     Running,
     /// failed; waiting to be restarted
     Backoff,
-    /// given up for good (the plugin speaks another protocol)
+    /// given up: the plugin speaks another protocol, or its process
+    /// could not be confirmed gone after SIGKILL
     Failed,
     Stopped,
 }
@@ -125,6 +136,13 @@ pub struct Supervisor {
     timings: Timings,
     last_state: Option<StateFrame>,
     plugins: BTreeMap<String, Running>,
+    /// per plugin name, for the whole lifetime: a restart or a
+    /// stop/start does not refill the log budget
+    gates: BTreeMap<String, Arc<LogGate>>,
+    /// processes that were not confirmed gone after SIGKILL; their
+    /// reaper still waits, and the name is not started again until it
+    /// reports
+    unreaped: BTreeMap<String, oneshot::Receiver<String>>,
 }
 
 /// what the supervisor holds of one plugin
@@ -153,6 +171,8 @@ impl Supervisor {
             timings: Timings::default(),
             last_state: None,
             plugins: BTreeMap::new(),
+            gates: BTreeMap::new(),
+            unreaped: BTreeMap::new(),
         }
     }
 
@@ -180,10 +200,21 @@ impl Supervisor {
                 return;
             }
         }
+        self.adopt_unreaped(&name);
+        if self.unreaped.get_mut(&name).is_some_and(still_running) {
+            tracing::warn!("plugin {name}: not starting: the previous process has not exited");
+            return;
+        }
+        self.unreaped.remove(&name);
         tracing::info!(
             "plugin {name}: starting version {}",
             plugin.manifest.version
         );
+        let gate = self
+            .gates
+            .entry(name.clone())
+            .or_insert_with(|| Arc::new(LogGate::new(&name, self.timings.log_budget)))
+            .clone();
         let ctx = Arc::new(Ctx {
             plugin,
             mestro_version: self.mestro_version.clone(),
@@ -191,6 +222,8 @@ impl Supervisor {
             timings: self.timings,
             commands: self.commands.clone(),
             shared: Shared::default(),
+            gate,
+            unreaped: Mutex::new(None),
             status: Mutex::new(PluginStatus::default()),
             unknown_types: Mutex::new(BTreeSet::new()),
         });
@@ -228,24 +261,60 @@ impl Supervisor {
         self.last_state = Some(frame);
     }
 
-    /// stop one plugin gracefully; returns once it is gone
-    pub async fn stop(&mut self, name: &str) {
-        let Some(mut running) = self.plugins.remove(name) else {
-            return;
-        };
-        running.stop.send_replace(true);
-        let _ = (&mut running.task).await;
+    /// stop one plugin gracefully; returns within the grace periods.
+    /// `true`: its process is confirmed gone (or there was none);
+    /// `false`: it survived SIGKILL, and the name cannot be started
+    /// again until the process is reaped
+    pub async fn stop(&mut self, name: &str) -> bool {
+        if let Some(mut running) = self.plugins.remove(name) {
+            running.stop.send_replace(true);
+            let _ = (&mut running.task).await;
+            if let Some(exit) = running.ctx.take_unreaped() {
+                self.unreaped.insert(name.to_string(), exit);
+            }
+        }
+        self.confirmed_gone(name)
     }
 
-    /// stop every plugin, all at once; returns once all are gone
-    pub async fn shutdown(&mut self) {
+    /// stop every plugin, all at once, within the grace periods;
+    /// returns the names of the plugins whose process did not exit
+    /// (empty when all are gone)
+    pub async fn shutdown(&mut self) -> Vec<String> {
         let mut all = std::mem::take(&mut self.plugins);
         for running in all.values() {
             running.stop.send_replace(true);
         }
-        for running in all.values_mut() {
+        for (name, running) in &mut all {
             let _ = (&mut running.task).await;
+            if let Some(exit) = running.ctx.take_unreaped() {
+                self.unreaped.insert(name.clone(), exit);
+            }
         }
+        let held: Vec<String> = self.unreaped.keys().cloned().collect();
+        held.into_iter()
+            .filter(|name| !self.confirmed_gone(name))
+            .collect()
+    }
+
+    /// a finished run that left its unconfirmed process behind hands
+    /// it over to the supervisor
+    fn adopt_unreaped(&mut self, name: &str) {
+        let exit = self
+            .plugins
+            .get(name)
+            .filter(|running| running.task.is_finished())
+            .and_then(|running| running.ctx.take_unreaped());
+        if let Some(exit) = exit {
+            self.unreaped.insert(name.to_string(), exit);
+        }
+    }
+
+    fn confirmed_gone(&mut self, name: &str) -> bool {
+        if self.unreaped.get_mut(name).is_some_and(still_running) {
+            return false;
+        }
+        self.unreaped.remove(name);
+        true
     }
 
     pub fn status(&self, name: &str) -> Option<PluginStatus> {
@@ -263,6 +332,10 @@ struct Ctx {
     timings: Timings,
     commands: mpsc::Sender<PluginCommand>,
     shared: Shared,
+    gate: Arc<LogGate>,
+    /// the exit notice of a process that survived SIGKILL, kept for
+    /// whoever decides about the next start
+    unreaped: Mutex<Option<oneshot::Receiver<String>>>,
     status: Mutex<PluginStatus>,
     /// the message types already reported as unknown
     unknown_types: Mutex<BTreeSet<String>>,
@@ -270,8 +343,8 @@ struct Ctx {
 
 /// at most this many distinct unknown types are remembered
 const MAX_REMEMBERED_TYPES: usize = 16;
-/// log lines are clipped to this many characters
-const MAX_LOGGED_CHARS: usize = 300;
+/// plugin text is clipped to this many bytes before it is logged
+const MAX_LOGGED_BYTES: usize = 512;
 
 impl Ctx {
     fn name(&self) -> &str {
@@ -291,6 +364,17 @@ impl Ctx {
         self.status().last_error = Some(reason.to_string());
     }
 
+    fn keep_unreaped(&self, exit: oneshot::Receiver<String>) {
+        *self.unreaped.lock().unwrap_or_else(PoisonError::into_inner) = Some(exit);
+    }
+
+    fn take_unreaped(&self) -> Option<oneshot::Receiver<String>> {
+        self.unreaped
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+    }
+
     /// the first time a type is unknown it is logged; later never
     fn note_unknown_type(&self, kind: &str) {
         let first = {
@@ -300,7 +384,7 @@ impl Ctx {
                 .unwrap_or_else(PoisonError::into_inner);
             seen.len() < MAX_REMEMBERED_TYPES && seen.insert(kind.to_string())
         };
-        if first {
+        if first && self.gate.admit() {
             tracing::warn!(
                 "plugin {}: ignoring messages of unknown type {:?}",
                 self.name(),
@@ -311,23 +395,23 @@ impl Ctx {
 
     /// a plugin's command line: control commands go on, the rest
     /// is refused
-    fn accept_command(&self, wire: &str, throttle: &mut Throttle) {
+    fn accept_command(&self, wire: &str) {
         let name = self.name();
-        let refuse = |why: &str, throttle: &mut Throttle| {
+        let refuse = |why: &str| {
             self.status().rejected_commands += 1;
-            if throttle.admit() {
+            if self.gate.admit() {
                 tracing::warn!("plugin {name}: rejected command {:?}: {why}", clip(wire));
             }
         };
         match Command::parse(wire) {
-            None => refuse("unknown command", throttle),
-            Some(command) if !command.is_control() => refuse("not a control command", throttle),
+            None => refuse("unknown command"),
+            Some(command) if !command.is_control() => refuse("not a control command"),
             Some(command) => {
                 let sent = self.commands.try_send(PluginCommand {
                     plugin: name.to_string(),
                     command,
                 });
-                if sent.is_err() && throttle.admit() {
+                if sent.is_err() && self.gate.admit() {
                     tracing::warn!(
                         "plugin {name}: command {:?} dropped, queue full",
                         clip(wire)
@@ -338,12 +422,21 @@ impl Ctx {
     }
 }
 
+/// at most `MAX_LOGGED_BYTES` of `text`, cut at a character boundary
 fn clip(text: &str) -> String {
-    let mut clipped: String = text.chars().take(MAX_LOGGED_CHARS).collect();
-    if clipped.len() < text.len() {
-        clipped.push('…');
+    if text.len() <= MAX_LOGGED_BYTES {
+        return text.to_string();
     }
-    clipped
+    let mut end = MAX_LOGGED_BYTES;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", text.get(..end).unwrap_or_default())
+}
+
+/// whether an exit notice is still outstanding
+fn still_running(exit: &mut oneshot::Receiver<String>) -> bool {
+    matches!(exit.try_recv(), Err(TryRecvError::Empty))
 }
 
 /// aborts its task when dropped
@@ -395,6 +488,8 @@ enum RunEnd {
     Failed(String),
     /// restarting cannot help
     Fatal(String),
+    /// the process did not exit after SIGKILL: it is not replaced
+    Unreaped(String),
 }
 
 async fn supervise(ctx: Arc<Ctx>, mut stop: watch::Receiver<bool>) {
@@ -412,7 +507,7 @@ async fn supervise(ctx: Arc<Ctx>, mut stop: watch::Receiver<bool>) {
                 tracing::info!("plugin {}: stopped", ctx.name());
                 return;
             }
-            RunEnd::Fatal(reason) => {
+            RunEnd::Fatal(reason) | RunEnd::Unreaped(reason) => {
                 tracing::error!("plugin {}: {reason}; not restarting", ctx.name());
                 ctx.record_failure(&reason);
                 ctx.set_run_state(RunState::Failed);
@@ -511,12 +606,23 @@ async fn run_once(ctx: &Arc<Ctx>, stop: &mut watch::Receiver<bool>) -> RunEnd {
         }
     };
 
-    // the last lines of a dead plugin (its stderr above all) still count
-    if gone {
+    let end = if gone {
+        // the last lines of a dead plugin (its stderr above all) still count
         for task in [&mut reader, &mut errors] {
             let _ = tokio::time::timeout(ctx.timings.drain, &mut task.0).await;
         }
-    }
+        end
+    } else {
+        // no replacement while the old one may still run; dropping
+        // `signals` below makes the reaper kill the group once more, and
+        // it keeps waiting for the exit, which `exit` will report
+        let why = match end {
+            RunEnd::Stopped => "stopped".to_string(),
+            RunEnd::Failed(why) | RunEnd::Fatal(why) | RunEnd::Unreaped(why) => why,
+        };
+        ctx.keep_unreaped(exit);
+        RunEnd::Unreaped(format!("{why}; the process did not exit after SIGKILL"))
+    };
     drop(writer);
     end
 }
@@ -623,13 +729,12 @@ async fn read_stdout(
 ) {
     let mut lines = LineReader::new(BufReader::new(stdout));
     let mut ready = Some(ready);
-    let mut throttle = Throttle::new(ctx.name());
     loop {
         match lines.next().await {
-            Ok(Some(Line::Text(text))) => handle_line(&ctx, &text, &mut ready, &mut throttle),
+            Ok(Some(Line::Text(text))) => handle_line(&ctx, &text, &mut ready),
             Ok(Some(Line::TooLong)) => {
                 ctx.status().invalid_lines += 1;
-                if throttle.admit() {
+                if ctx.gate.admit() {
                     tracing::warn!("plugin {}: ignoring an overlong stdout line", ctx.name());
                 }
             }
@@ -645,12 +750,7 @@ async fn read_stdout(
     }
 }
 
-fn handle_line(
-    ctx: &Ctx,
-    text: &str,
-    ready: &mut Option<oneshot::Sender<u32>>,
-    throttle: &mut Throttle,
-) {
+fn handle_line(ctx: &Ctx, text: &str, ready: &mut Option<oneshot::Sender<u32>>) {
     if text.trim().is_empty() {
         return;
     }
@@ -660,11 +760,15 @@ fn handle_line(
             Some(answer) => {
                 let _ = answer.send(protocol);
             }
-            None => tracing::debug!("plugin {name}: repeated ready ignored"),
+            None => {
+                if ctx.gate.admit() {
+                    tracing::warn!("plugin {name}: ready again, ignored");
+                }
+            }
         },
-        Ok(PluginMessage::Command { cmd }) => ctx.accept_command(&cmd, throttle),
+        Ok(PluginMessage::Command { cmd }) => ctx.accept_command(&cmd),
         Ok(PluginMessage::Log { level, msg }) => {
-            if throttle.admit() {
+            if ctx.gate.admit() {
                 let msg = clip(&msg);
                 match level {
                     LogLevel::Info => tracing::info!("plugin {name}: {msg}"),
@@ -676,7 +780,7 @@ fn handle_line(
         Err(LineError::UnknownType(kind)) => ctx.note_unknown_type(&kind),
         Err(e) => {
             ctx.status().invalid_lines += 1;
-            if throttle.admit() {
+            if ctx.gate.admit() {
                 tracing::warn!("plugin {name}: ignoring a line ({e}): {}", clip(text));
             }
         }
@@ -686,16 +790,15 @@ fn handle_line(
 /// stderr into mestro's log, one line each, prefixed with the plugin
 async fn pump_stderr(ctx: Arc<Ctx>, stderr: Box<dyn AsyncRead + Send + Unpin>) {
     let mut lines = LineReader::new(BufReader::new(stderr));
-    let mut throttle = Throttle::new(ctx.name());
     loop {
         match lines.next().await {
             Ok(Some(Line::Text(text))) => {
-                if throttle.admit() {
+                if ctx.gate.admit() {
                     tracing::info!("plugin {}: {}", ctx.name(), clip(&text));
                 }
             }
             Ok(Some(Line::TooLong)) => {
-                if throttle.admit() {
+                if ctx.gate.admit() {
                     tracing::info!("plugin {}: (an overlong stderr line)", ctx.name());
                 }
             }

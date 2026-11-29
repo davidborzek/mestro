@@ -401,32 +401,71 @@ pub struct Plugin {
 
 impl Plugin {
     /// read and validate `<dir>/plugin.toml`; the executable must
-    /// exist and be executable
+    /// exist and be executable. Symlinks are resolved first and must
+    /// stay inside: the plugin directory inside its parent (the plugin
+    /// root), the manifest and the executable inside the plugin
+    /// directory. `dir` of the result is the resolved path.
     pub fn load(dir: &Path) -> Result<Self, ManifestError> {
         let dir_name = dir
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
-        let path = dir.join(MANIFEST_FILE);
+        let root = match dir.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => resolve(parent)?,
+            _ => resolve(Path::new("."))?,
+        };
+        let dir = resolve(dir)?;
+        if dir == root || !dir.starts_with(&root) {
+            return error(format!(
+                "plugin directory {} resolves outside the plugin root {}",
+                dir.display(),
+                root.display()
+            ));
+        }
+        let path = resolve_inside(&dir, &dir.join(MANIFEST_FILE))?;
         let text = std::fs::read_to_string(&path)
             .map_err(|e| ManifestError(format!("cannot read {}: {e}", path.display())))?;
-        let plugin = Self {
-            dir: dir.to_path_buf(),
-            manifest: Manifest::parse(&text, dir_name)?,
-        };
-        let exec = plugin.exec_path();
+        let manifest = Manifest::parse(&text, dir_name)?;
+        let exec_path = dir.join(&manifest.exec);
+        if !exec_path.exists() {
+            return error(format!(
+                "exec {} is missing or not executable",
+                exec_path.display()
+            ));
+        }
+        let exec = resolve_inside(&dir, &exec_path)?;
         if !is_executable_file(&exec) {
             return error(format!(
                 "exec {} is missing or not executable",
                 exec.display()
             ));
         }
-        Ok(plugin)
+        Ok(Self { dir, manifest })
     }
 
+    /// the executable (its directory is already resolved)
     pub fn exec_path(&self) -> PathBuf {
         self.dir.join(&self.manifest.exec)
     }
+}
+
+/// the path with every symlink resolved
+fn resolve(path: &Path) -> Result<PathBuf, ManifestError> {
+    path.canonicalize()
+        .map_err(|e| ManifestError(format!("cannot resolve {}: {e}", path.display())))
+}
+
+/// `path` resolved, which must end up inside the resolved `dir`
+fn resolve_inside(dir: &Path, path: &Path) -> Result<PathBuf, ManifestError> {
+    let resolved = resolve(path)?;
+    if !resolved.starts_with(dir) {
+        return error(format!(
+            "{} resolves outside the plugin directory ({})",
+            path.display(),
+            resolved.display()
+        ));
+    }
+    Ok(resolved)
 }
 
 fn is_executable_file(path: &Path) -> bool {

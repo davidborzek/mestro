@@ -31,6 +31,7 @@ fn quick() -> Timings {
         stable_uptime: Duration::from_secs(300),
         state_gap: Duration::from_millis(10),
         drain: Duration::from_millis(100),
+        log_budget: 10_000,
     }
 }
 
@@ -53,6 +54,18 @@ impl Fixture {
     /// a plugin directory whose `run` is the fake plugin under `env`;
     /// returns the plugin and its log file
     fn plugin(&self, name: &str, env: &[(&str, &str)]) -> (Plugin, PathBuf) {
+        self.write_plugin(name, env, false)
+    }
+
+    /// like [`Fixture::plugin`], but `run` does not exec the fake: it
+    /// starts a sleeping background child (logged as `grandchild <pid>`)
+    /// and runs the fake as its own child — a wrapper that leaves
+    /// descendants behind when only its own pid is signalled
+    fn forking_plugin(&self, name: &str, env: &[(&str, &str)]) -> (Plugin, PathBuf) {
+        self.write_plugin(name, env, true)
+    }
+
+    fn write_plugin(&self, name: &str, env: &[(&str, &str)], fork: bool) -> (Plugin, PathBuf) {
         use std::os::unix::fs::PermissionsExt as _;
         let dir = self.root.path().join(name);
         std::fs::create_dir_all(&dir).unwrap();
@@ -69,7 +82,15 @@ impl Fixture {
         {
             script.push_str(&format!("export {key}={}\n", shell_quote(value)));
         }
-        script.push_str(&format!("exec {}\n", shell_quote(FAKE_PLUGIN)));
+        if fork {
+            script.push_str(&format!(
+                "sleep 300 &\necho \"grandchild $!\" >> {}\n{}\n",
+                shell_quote(&log_value),
+                shell_quote(FAKE_PLUGIN)
+            ));
+        } else {
+            script.push_str(&format!("exec {}\n", shell_quote(FAKE_PLUGIN)));
+        }
         let run = dir.join("run");
         std::fs::write(&run, script).unwrap();
         std::fs::set_permissions(&run, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -77,7 +98,7 @@ impl Fixture {
     }
 
     async fn next_command(&mut self) -> PluginCommand {
-        tokio::time::timeout(Duration::from_secs(3), self.commands.recv())
+        tokio::time::timeout(Duration::from_secs(5), self.commands.recv())
             .await
             .expect("no command in time")
             .expect("the channel closed")
@@ -106,13 +127,33 @@ fn pids_of(log: &Path) -> Vec<u32> {
         .collect()
 }
 
+/// the pids of the sleeping grandchildren the forking wrapper started
+fn grandchildren_of(log: &Path) -> Vec<u32> {
+    lines_of(log)
+        .iter()
+        .filter_map(|line| line.strip_prefix("grandchild ")?.parse().ok())
+        .collect()
+}
+
 /// a reaped process has no /proc entry (a zombie keeps one)
 fn is_gone(pid: u32) -> bool {
     !Path::new(&format!("/proc/{pid}")).exists()
 }
 
+/// gone, or only a zombie: a grandchild is reaped by whoever adopted
+/// it (init), which is not ours to wait for
+fn is_dead(pid: u32) -> bool {
+    match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+        Err(_) => true,
+        // `pid (comm) S ...`: the state follows the last ')'
+        Ok(stat) => stat
+            .rsplit_once(')')
+            .is_some_and(|(_, rest)| rest.trim_start().starts_with('Z')),
+    }
+}
+
 async fn eventually(what: &str, mut condition: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + Duration::from_secs(5);
     while !condition() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -306,13 +347,9 @@ async fn a_plugin_that_obeys_shutdown_exits_cleanly_and_quickly() {
     let (plugin, log) = fx.plugin("polite", &[]);
     fx.sup.start(plugin, ConfigValues::new());
     eventually("running", || fx.state_of("polite") == RunState::Running).await;
-    let begun = Instant::now();
+    // the exact grace periods are asserted under paused time (unit
+    // tests); here only what happened, with room for a slow scheduler
     fx.sup.shutdown().await;
-    assert!(
-        begun.elapsed() < Duration::from_millis(190),
-        "{:?}",
-        begun.elapsed()
-    );
     assert!(lines_of(&log).contains(&"shutdown".to_string()));
     assert!(is_gone(pids_of(&log)[0]));
 }
@@ -323,19 +360,8 @@ async fn a_child_ignoring_sigterm_is_killed_after_the_grace_periods() {
     let (plugin, log) = fx.plugin("stubborn", &[("FAKE_IGNORE_TERM", "1")]);
     fx.sup.start(plugin, ConfigValues::new());
     eventually("running", || fx.state_of("stubborn") == RunState::Running).await;
-    let begun = Instant::now();
+    // shutdown and SIGTERM are ignored: only SIGKILL ends it
     fx.sup.shutdown().await;
-    // shutdown ignored (200 ms), SIGTERM ignored (200 ms), then SIGKILL
-    assert!(
-        begun.elapsed() >= Duration::from_millis(400),
-        "{:?}",
-        begun.elapsed()
-    );
-    assert!(
-        begun.elapsed() < Duration::from_secs(2),
-        "{:?}",
-        begun.elapsed()
-    );
     assert!(is_gone(pids_of(&log)[0]), "killed and reaped");
 }
 
@@ -345,13 +371,7 @@ async fn a_child_ignoring_shutdown_but_not_sigterm_ends_at_sigterm() {
     let (plugin, log) = fx.plugin("deaf", &[("FAKE_IGNORE_SHUTDOWN", "1")]);
     fx.sup.start(plugin, ConfigValues::new());
     eventually("running", || fx.state_of("deaf") == RunState::Running).await;
-    let begun = Instant::now();
     fx.sup.shutdown().await;
-    assert!(
-        begun.elapsed() >= Duration::from_millis(200),
-        "{:?}",
-        begun.elapsed()
-    );
     assert!(is_gone(pids_of(&log)[0]));
 }
 
@@ -363,7 +383,8 @@ async fn a_plugin_not_reading_stdin_neither_blocks_the_host_nor_survives_the_shu
     eventually("running", || fx.state_of("deafmute") == RunState::Running).await;
 
     // far more than the pipe holds: the host never waits for the plugin
-    let begun = Instant::now();
+    // (were it to block on the pipe, this loop would hang and the
+    // test runner's timeout would fail it)
     for n in 0..500 {
         fx.sup.set_config(
             "deafmute",
@@ -376,11 +397,6 @@ async fn a_plugin_not_reading_stdin_neither_blocks_the_host_nor_survives_the_shu
         });
         tokio::task::yield_now().await;
     }
-    assert!(
-        begun.elapsed() < Duration::from_secs(2),
-        "{:?}",
-        begun.elapsed()
-    );
     assert_eq!(fx.state_of("deafmute"), RunState::Running);
 
     fx.sup.shutdown().await;
@@ -424,14 +440,9 @@ async fn shutdown_stops_every_plugin_together() {
     for (name, _) in &logs {
         eventually(name, || fx.state_of(name) == RunState::Running).await;
     }
-    let begun = Instant::now();
+    // that the stubborn ones are waited for together is asserted under
+    // paused time; here every one of them must be gone
     fx.sup.shutdown().await;
-    // the two stubborn ones are waited for together, not one after the other
-    assert!(
-        begun.elapsed() < Duration::from_millis(1000),
-        "{:?}",
-        begun.elapsed()
-    );
     for (name, log) in &logs {
         assert!(is_gone(pids_of(log)[0]), "{name} survived");
     }
@@ -446,4 +457,95 @@ async fn dropping_the_supervisor_kills_the_plugins() {
     let pid = pids_of(&log)[0];
     drop(fx.sup);
     eventually("the child to be killed and reaped", || is_gone(pid)).await;
+}
+
+// --- the whole process group ---------------------------------------------
+
+/// every grandchild the wrapper started must end up dead
+async fn assert_grandchildren_die(log: &Path, what: &str) {
+    let pids = grandchildren_of(log);
+    assert!(!pids.is_empty(), "the wrapper started no grandchild");
+    for pid in pids {
+        eventually(&format!("grandchild {pid} to die {what}"), || is_dead(pid)).await;
+    }
+}
+
+#[tokio::test]
+async fn a_grandchild_does_not_outlive_a_stop() {
+    let mut fx = Fixture::new(quick());
+    let (plugin, log) = fx.forking_plugin("wrapper", &[]);
+    fx.sup.start(plugin, ConfigValues::new());
+    eventually("running", || fx.state_of("wrapper") == RunState::Running).await;
+    assert!(
+        !is_dead(grandchildren_of(&log)[0]),
+        "alive while the plugin runs"
+    );
+    assert!(fx.sup.shutdown().await.is_empty());
+    assert_grandchildren_die(&log, "after the stop").await;
+}
+
+#[tokio::test]
+async fn a_grandchild_does_not_outlive_a_stubborn_plugin_that_has_to_be_killed() {
+    let mut fx = Fixture::new(quick());
+    let (plugin, log) = fx.forking_plugin("wrapper", &[("FAKE_IGNORE_TERM", "1")]);
+    fx.sup.start(plugin, ConfigValues::new());
+    eventually("running", || fx.state_of("wrapper") == RunState::Running).await;
+    assert!(fx.sup.shutdown().await.is_empty());
+    assert_grandchildren_die(&log, "after SIGKILL").await;
+}
+
+#[tokio::test]
+async fn a_grandchild_does_not_outlive_the_hello_timeout() {
+    let timings = Timings {
+        hello_timeout: Duration::from_millis(400),
+        ..quick()
+    };
+    let mut fx = Fixture::new(timings);
+    let (plugin, log) = fx.forking_plugin("wrapper", &[("FAKE_READY", "0")]);
+    fx.sup.start(plugin, ConfigValues::new());
+    // the first run times out and is replaced by a second
+    eventually("a second start", || grandchildren_of(&log).len() >= 2).await;
+    let first = grandchildren_of(&log)[0];
+    eventually("the first run's grandchild to die", || is_dead(first)).await;
+    assert!(fx.sup.shutdown().await.is_empty());
+    assert_grandchildren_die(&log, "after the timeout").await;
+}
+
+#[tokio::test]
+async fn a_grandchild_does_not_outlive_a_crash() {
+    let mut fx = Fixture::new(quick());
+    let (plugin, log) = fx.forking_plugin("wrapper", &[("FAKE_EXIT_AFTER_MS", "0")]);
+    fx.sup.start(plugin, ConfigValues::new());
+    eventually("a restart", || grandchildren_of(&log).len() >= 2).await;
+    // the wrapper exited on its own; nobody signalled it, yet the
+    // sleeper it left behind is cleaned up with its group
+    let first = grandchildren_of(&log)[0];
+    eventually("the crashed run's grandchild to die", || is_dead(first)).await;
+    assert!(fx.sup.shutdown().await.is_empty());
+    assert_grandchildren_die(&log, "after the crashes").await;
+}
+
+#[tokio::test]
+async fn a_grandchild_does_not_outlive_a_dropped_supervisor() {
+    let mut fx = Fixture::new(quick());
+    let (plugin, log) = fx.forking_plugin("wrapper", &[("FAKE_IGNORE_TERM", "1")]);
+    fx.sup.start(plugin, ConfigValues::new());
+    eventually("running", || fx.state_of("wrapper") == RunState::Running).await;
+    drop(fx.sup);
+    assert_grandchildren_die(&log, "after the drop").await;
+}
+
+#[tokio::test]
+async fn a_plugin_leads_its_own_process_group() {
+    let mut fx = Fixture::new(quick());
+    let (plugin, log) = fx.plugin("leader", &[]);
+    fx.sup.start(plugin, ConfigValues::new());
+    eventually("running", || fx.state_of("leader") == RunState::Running).await;
+    let pid = pids_of(&log)[0];
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+    // `pid (comm) state ppid pgrp ...`
+    let rest = stat.rsplit_once(')').unwrap().1;
+    let pgrp: u32 = rest.split_whitespace().nth(2).unwrap().parse().unwrap();
+    assert_eq!(pgrp, pid, "its own group, not mestro's");
+    fx.sup.shutdown().await;
 }

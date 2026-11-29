@@ -367,8 +367,73 @@ fn discovery_returns_the_plugins_sorted_by_name() {
     let plugins = discover(root.path());
     let names: Vec<&str> = plugins.iter().map(|p| p.manifest.name.as_str()).collect();
     assert_eq!(names, ["alpha", "mid", "zeta"]);
-    assert_eq!(plugins[0].dir, root.path().join("alpha"));
-    assert_eq!(plugins[0].exec_path(), root.path().join("alpha/run"));
+    let canonical = root.path().canonicalize().unwrap();
+    assert_eq!(plugins[0].dir, canonical.join("alpha"));
+    assert_eq!(plugins[0].exec_path(), canonical.join("alpha/run"));
+}
+
+// --- symlinks must not leave the plugin root ---------------------------
+
+#[test]
+fn an_exec_symlinked_outside_the_root_is_rejected() {
+    let root = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    install(
+        outside.path(),
+        "elsewhere",
+        &manifest_for("elsewhere"),
+        Some("evil"),
+    );
+    install(root.path(), "p", &manifest_for("p"), None);
+    std::os::unix::fs::symlink(
+        outside.path().join("elsewhere/evil"),
+        root.path().join("p/run"),
+    )
+    .unwrap();
+    let message = Plugin::load(&root.path().join("p"))
+        .unwrap_err()
+        .to_string();
+    assert!(message.contains("outside"), "{message}");
+    assert!(discover(root.path()).is_empty());
+}
+
+#[test]
+fn a_plugin_dir_symlinked_from_outside_is_rejected() {
+    let root = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    install(outside.path(), "p", &manifest_for("p"), Some("run"));
+    std::os::unix::fs::symlink(outside.path().join("p"), root.path().join("p")).unwrap();
+    let message = Plugin::load(&root.path().join("p"))
+        .unwrap_err()
+        .to_string();
+    assert!(message.contains("outside"), "{message}");
+    assert!(discover(root.path()).is_empty());
+}
+
+#[test]
+fn an_exec_symlink_that_stays_inside_the_plugin_dir_is_fine() {
+    let root = tempfile::tempdir().unwrap();
+    install(root.path(), "p", &manifest_for("p"), None);
+    install(root.path(), "p/bin", "", Some("real"));
+    std::fs::remove_file(root.path().join("p/bin/plugin.toml")).unwrap();
+    std::os::unix::fs::symlink("bin/real", root.path().join("p/run")).unwrap();
+    let plugins = discover(root.path());
+    assert_eq!(plugins.len(), 1);
+}
+
+#[test]
+fn a_symlinked_root_is_followed() {
+    let real = tempfile::tempdir().unwrap();
+    let links = tempfile::tempdir().unwrap();
+    install(real.path(), "p", &manifest_for("p"), Some("run"));
+    let link = links.path().join("plugins");
+    std::os::unix::fs::symlink(real.path(), &link).unwrap();
+    let plugins = discover(&link);
+    assert_eq!(plugins.len(), 1);
+    assert_eq!(
+        plugins[0].dir,
+        real.path().canonicalize().unwrap().join("p")
+    );
 }
 
 #[test]
