@@ -1,0 +1,135 @@
+/* mestro brand: amber #f3bd6e on ink #14120f (dark), deep amber #9a6420 (light) */
+
+/* light scheme */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #ffffff;
+  --md-primary-fg-color--light: #ffffff;
+  --md-primary-fg-color--dark: #f4efe7;
+  --md-primary-bg-color: #3a2c1c;
+  --md-primary-bg-color--light: #6b5535;
+  --md-accent-fg-color: #9a6420;
+  --md-accent-fg-color--transparent: #9a64201a;
+  --md-accent-bg-color: #ffffff;
+  --md-typeset-a-color: #9a6420;
+}
+
+/* dark scheme: ink ground, amber accent */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #14120f;
+  --md-default-bg-color--light: #14120fb3;
+  --md-default-bg-color--lighter: #14120f4d;
+  --md-default-bg-color--lightest: #14120f1a;
+  --md-code-bg-color: #1d1a15;
+  --md-primary-fg-color: #14120f;
+  --md-primary-fg-color--light: #1d1a15;
+  --md-primary-fg-color--dark: #0d0b09;
+  --md-primary-bg-color: #f3bd6e;
+  --md-primary-bg-color--light: #f3bd6eb3;
+  --md-accent-fg-color: #f3bd6e;
+  --md-accent-fg-color--transparent: #f3bd6e1a;
+  --md-accent-bg-color: #14120f;
+  --md-typeset-a-color: #f3bd6e;
+}
+
+/* admonitions: amber instead of the stock blue (note, info, and the rest
+   of the blue family) */
+[data-md-color-scheme="default"] {
+  --mestro-admonition: #9a6420;
+  --mestro-admonition-bg: #9a64201a;
+  --md-code-bg-color: #f6efe3;
+  --md-code-fg-color: #3a2c1c;
+}
+[data-md-color-scheme="slate"] {
+  --mestro-admonition: #f3bd6e;
+  --mestro-admonition-bg: #f3bd6e1a;
+  --md-mermaid-edge-color: #d9cdb8;
+}
+.md-typeset .admonition.note,
+.md-typeset details.note,
+.md-typeset .admonition.info,
+.md-typeset details.info {
+  border-color: var(--mestro-admonition);
+  background-color: var(--mestro-admonition-bg);
+}
+.md-typeset .note > .admonition-title:before,
+.md-typeset .note > summary:before,
+.md-typeset .info > .admonition-title:before,
+.md-typeset .info > summary:before {
+  background-color: var(--mestro-admonition);
+}
+
+/* light mode: a code block's copy icon, readable on the warm tint */
+[data-md-color-scheme="default"] .md-code__button,
+[data-md-color-scheme="default"] :hover > * > .md-code__button {
+  color: #6b5535;
+}
+[data-md-color-scheme="default"] .md-code__button:hover,
+[data-md-color-scheme="default"] .md-code__button.focus-visible {
+  color: #9a6420;
+}
+[data-md-color-scheme="default"] .md-code__nav {
+  background-color: #ece1cf;
+}
+
+/* light mode: active and hovered navigation in deep amber, bolder */
+[data-md-color-scheme="default"] .md-nav__item .md-nav__link--active,
+[data-md-color-scheme="default"] .md-nav--primary .md-nav__link[href]:hover,
+[data-md-color-scheme="default"] .md-nav--secondary .md-nav__link:hover {
+  color: #9a6420;
+  font-weight: 600;
+}
+[data-md-color-scheme="default"] .md-nav--primary .md-nav__item .md-nav__link--active {
+  background: #9a642022;
+}
+
+/* mermaid: lines a bit thicker and lighter on the dark ground */
+.md-typeset .mermaid .edgePath .path,
+.md-typeset .mermaid .flowchart-link,
+.md-typeset .mermaid .relation {
+  stroke-width: 1.6px;
+}
+
+/* buttons: the accent colour with readable text */
+[data-md-color-scheme="default"] .md-typeset .md-button--primary {
+  background-color: #9a6420;
+  border-color: #9a6420;
+  color: #ffffff;
+}
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  background-color: #f3bd6e;
+  border-color: #f3bd6e;
+  color: #14120f;
+}
+
+/* the secondary button: an amber outline, text in the same colour */
+.md-typeset .md-button:not(.md-button--primary) {
+  background-color: transparent;
+  border: 1px solid currentcolor;
+}
+[data-md-color-scheme="default"] .md-typeset .md-button:not(.md-button--primary) {
+  color: #9a6420;
+}
+[data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary) {
+  color: #f3bd6e;
+}
+.md-typeset .md-button:not(.md-button--primary):hover,
+.md-typeset .md-button:not(.md-button--primary):focus {
+  background-color: var(--md-accent-fg-color--transparent);
+  opacity: 1;
+}
+
+/* the lockup is wide: give it room, and swap it with the scheme (the
+   configured logo is the dark-mode lockup) */
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.6rem;
+  width: auto;
+}
+[data-md-color-scheme="default"] .md-header__button.md-logo img {
+  content: url("../brand/logo-light.svg");
+}
+
+/* the lockup already carries the name: hide the duplicate site title */
+.md-header__title .md-header__topic:first-child {
+  display: none;
+}

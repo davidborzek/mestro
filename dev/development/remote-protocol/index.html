@@ -1,0 +1,2884 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Network Audio Player">
+      
+      
+        <meta name="author" content="David Borzek">
+      
+      
+        <link rel="canonical" href="https://davidborzek.github.io/mestro/dev/development/remote-protocol/">
+      
+      
+        <link rel="prev" href="../building-the-image/">
+      
+      
+        <link rel="next" href="../../brand/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../brand/favicon.svg">
+      <meta name="generator" content="zensical-0.0.43">
+    
+    
+      
+        <title>The embedded remote endpoint ([remote]) - mestro</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.fba56155.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.dfe2e883.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-label="Navigation"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-embedded-remote-endpoint-remote" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="mestro" class="md-header__button md-logo" aria-label="mestro" data-md-component="logo">
+      
+  <img src="../../brand/logo-dark.svg" alt="mestro">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Navigation">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mestro
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              The embedded remote endpoint ([remote])
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search" aria-label="Search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/davidborzek/mestro" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    davidborzek/mestro
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../get-started/" class="md-tabs__link">
+          
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../using/" class="md-tabs__link">
+          
+  
+  Using mestro
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../configuration/" class="md-tabs__link">
+          
+  
+  Configuration
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../customization/" class="md-tabs__link">
+          
+  
+  Customization
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../image/" class="md-tabs__link">
+          
+  
+  The image
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="https://github.com/davidborzek/mestro/releases" class="md-tabs__link">
+        
+  
+  Releases
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="mestro" class="md-nav__button md-logo" aria-label="mestro" data-md-component="logo">
+      
+  <img src="../../brand/logo-dark.svg" alt="mestro">
+
+    </a>
+    mestro
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/davidborzek/mestro" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    davidborzek/mestro
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../get-started/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get started
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Get started
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../get-started/hardware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hardware
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../get-started/flash-the-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flash the image
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../get-started/first-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  First setup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../get-started/try-it-on-a-desktop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Try it on a desktop
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../using/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Using mestro
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Using mestro
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/now-playing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Now playing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/queue-and-library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Queue and library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/vu-meters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VU meters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/standby/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Standby
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The web app
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/remote-control/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote control
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/home-assistant/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home Assistant
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../configuration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Configuration
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Settings and config.toml
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/audio-output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../customization/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customization
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Customization
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../customization/vu-skins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  VU skins
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../customization/standby-faces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Standby faces
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../image/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The image
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  The image
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../image/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Layout and partitions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../image/updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Updates
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../image/wifi-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  WiFi setup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../image/ssh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSH access
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../image/extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Extensions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../image/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Development
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../building-the-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Building the image
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web protocol
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mdns-announcement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mDNS announcement
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Auth model
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Auth model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-setup-hotspot-ap-mode-feature-wifi-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The setup hotspot (AP mode, feature <code>wifi-setup</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threat-model-lan" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Threat model (LAN)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-ws-json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Protocol (WS, JSON)
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Protocol (WS, JSON)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#audio-output-feature-audio-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Audio output (feature <code>audio-output</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timezone-feature-timezone" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Timezone (feature <code>timezone</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diagnostics-report-get-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diagnostics report (<code>GET /diagnostics</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#push-frames-no-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Push frames (no <code>id</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preview-thumbnails" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Preview thumbnails
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#threading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Threading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../brand/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Brand
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/davidborzek/mestro/releases" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Releases
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mdns-announcement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mDNS announcement
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Auth model
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Auth model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-setup-hotspot-ap-mode-feature-wifi-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The setup hotspot (AP mode, feature <code>wifi-setup</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threat-model-lan" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Threat model (LAN)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-ws-json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Protocol (WS, JSON)
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Protocol (WS, JSON)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#audio-output-feature-audio-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Audio output (feature <code>audio-output</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timezone-feature-timezone" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Timezone (feature <code>timezone</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diagnostics-report-get-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Diagnostics report (<code>GET /diagnostics</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#push-frames-no-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Push frames (no <code>id</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preview-thumbnails" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Preview thumbnails
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#threading" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Threading
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+  
+
+
+<h1 id="the-embedded-remote-endpoint-remote">The embedded remote endpoint (<code>[remote]</code>)<a class="headerlink" href="#the-embedded-remote-endpoint-remote" title="Permanent link">&para;</a></h1>
+<p>mestro serves a small web endpoint on the LAN: an <strong>installable
+PWA</strong> whose main screen is a <strong>device remote</strong> — player power, the
+player views, volume, brightness — plus a <strong>WS JSON channel</strong>.
+One port (default <code>8787</code>; the player image runs 80 via
+<code>MESTRO_REMOTE_PORT</code>, so URLs carry no port), no TLS — LAN-only by
+design. One listener: the setup hotspot's captive portal rides the
+same port, gated per connection on the peer address (below).</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>GET  /                    the app shell (web/dist/index.html, embedded)
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>GET  /assets/*            hashed app files — immutable cache
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>GET  /icons/*             PWA icons — 1-day cache
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>GET  &lt;unknown route&gt;      the shell (SPA fallback; no dot in the
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                          last path segment)
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>GET  /pair/status         {"paired": true|false} (cookie check)
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>POST /pair                {"pin":"…"} → 204 + mestro_pair cookie
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>GET  /cover?v=&lt;n&gt;         the current cover as JPEG (auth);
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>                          ?blur=1 serves the pre-blurred,
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                          pre-dimmed backdrop instead
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>GET  /vu-preview?skin=&lt;name&gt;&amp;v=&lt;hash&gt;   a VU skin's preview PNG (auth)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>GET  /clock-preview?style=&lt;name&gt;&amp;v=&lt;hash&gt;   a clock style's preview PNG (auth)
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>GET  /ws                  WS upgrade → JSON protocol (auth)
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>POST /ota                 system-image upload (features `ota` + `rpi`,
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                          a detected boot control, auth)
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>GET  /diagnostics         the bug-report file, JSON attachment (auth)
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>anything else             404 (missing files, non-GET)
+</span></code></pre></div>
+<p>Static assets need no auth. <code>/ws</code>, <code>/ota</code>, <code>/cover</code>, <code>/diagnostics</code>,
+<code>/vu-preview</code> and <code>/clock-preview</code> accept either <code>?pair=&lt;PIN&gt;</code> or the pairing
+cookie.</p>
+<p><code>POST /ota</code> answers (the body is the reply text):</p>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>written, verified, trial armed; the reboot follows the reply</td>
+</tr>
+<tr>
+<td>400</td>
+<td>not a mestro image (magic), bad <code>X-Sha256</code>, upload interrupted</td>
+</tr>
+<tr>
+<td>408</td>
+<td>upload stalled</td>
+</tr>
+<tr>
+<td>409</td>
+<td>another update runs, or this boot is an undecided trial</td>
+</tr>
+<tr>
+<td>411 / 413</td>
+<td>no <code>Content-Length</code> / outside the accepted size range</td>
+</tr>
+<tr>
+<td>500</td>
+<td>the installer failed (sha256 mismatch, read-back mismatch, I/O)</td>
+</tr>
+<tr>
+<td>507</td>
+<td>the boot partition cannot hold the image</td>
+</tr>
+</tbody>
+</table>
+<p>507 comes in two shapes. With the <code>Content-Length</code> known (always, for
+this endpoint) the free space of the boot partition is checked before
+anything on it is touched: the old file of the target slot counts as
+free (it is replaced), plus a 1 MiB margin for the filesystem and the
+trial file. If the partition still runs full while writing, the partial
+slot file is removed and the answer is the same 507. The running slot
+is never written either way.</p>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[remote]</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">    </span><span class="c1"># serve at all (false: no server, no PIN file)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">8787</span><span class="w">       </span><span class="c1"># on all interfaces</span>
+</span></code></pre></div>
+<p><code>MESTRO_REMOTE_PORT</code> (env) overrides the port — the player image
+exports <code>MESTRO_REMOTE_PORT=80</code> in its init script, so the wizard,
+the QR code and the captive portal are reachable at
+<code>http://&lt;ip&gt;/</code> without a port. mestro omits <code>:80</code> from every URL
+it shows or advertises; any other port is spelled out.</p>
+<h2 id="mdns-announcement">mDNS announcement<a class="headerlink" href="#mdns-announcement" title="Permanent link">&para;</a></h2>
+<p>The player announces itself as a DNS-SD service, so clients (the
+Home Assistant integration) find it without knowing an address:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>_mestro._tcp.local.    port = the web port ([remote] port)
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>instance:              mestro-&lt;id&gt;
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>TXT  id=&lt;mac&gt;          the stable player id (as in hello)
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>     version=&lt;app version&gt;
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>     protocol=1        the wire protocol revision (as in hello)
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>     name=&lt;label&gt;      the MA player name, else the hostname
+</span></code></pre></div>
+<p>The announcement carries no secret: pairing still needs the PIN.
+It runs on the regular networks (wifi STA, ethernet; multicast
+UDP 5353) and announces <strong>IPv4 addresses only</strong> — the web endpoint
+listens on <code>0.0.0.0</code>, an IPv6 address would not be reachable. It
+is <strong>stopped while the setup hotspot is in play</strong> — the responder
+never sits on the hotspot interface, dnsmasq owns that network.
+The wifi manager asks the announcer to pause (a handshake, not the
+auth <code>ap_mode</code> flag) at the start of the hotspot transition and
+waits up to 3 s until the announcer confirms the daemon is shut
+down, then builds the hotspot; a stuck announcer never blocks the
+hotspot, the manager warns and goes on. The pause ends when the
+station network is back (a failed hotspot stays paused until then).
+Hotspot clients that are not paired see the same identity (<code>id</code>,
+<code>name</code>, version) through <code>hello</code> anyway, so nothing is hidden by
+the pause. Address changes (DHCP, link up/down) are followed
+automatically. If the responder cannot start (UDP 5353 held
+exclusively by another process), mestro logs a warning and retries
+every 30 s; the player stays reachable by address. <code>[remote] enabled = false</code> turns it off
+with the endpoint. Check with <code>avahi-browse -rt _mestro._tcp</code>.</p>
+<h2 id="auth-model">Auth model<a class="headerlink" href="#auth-model" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A <strong>pairing PIN</strong> (8 chars, alphabet without <code>0/O/1/I</code>, from
+  <code>/dev/urandom</code>) gates the protocol. It is <strong>restart-stable</strong> —
+  persisted <code>0600</code> in the XDG state dir (<code>web-pin</code>) so the URL a
+  phone scanned survives app updates. The file is written
+  atomically (tmp file in the same directory, mode <code>0600</code> set
+  <em>before</em> the rename, fsync, rename): it never exists with wider
+  permissions and a power cut leaves the old or the new PIN, never
+  a torn one.</li>
+<li>The player URL carries the PIN in the <strong>hash</strong>
+  (<code>http://host:port/#pair=…</code>): HTTP middlemen never log a
+  fragment. The PWA consumes the hash once (drops it from the
+  address bar) and <code>POST</code>s it to <code>/pair</code>.</li>
+<li><code>POST /pair</code> (after 5 wrong attempts: <strong>429 for 30 s</strong>) trades
+  the PIN for a cookie:</li>
+</ul>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Set-Cookie: mestro_pair=&lt;token&gt;; Path=/; Max-Age=31536000;
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>            HttpOnly; SameSite=Strict
+</span></code></pre></div>
+<p>The token is <code>sha256("mestro-pair:" + PIN)</code> in hex — the PIN
+  itself never sits in a header a browser replays. A paired phone
+  then opens <code>/ws</code>, <code>/ota</code> and <code>/cover</code> without the PIN; the PIN
+  compare stays constant-time. The PIN is never rotated
+  automatically (<code>reset-connection</code> keeps it; re-pairing means a
+  new PIN file).
+- The pairing URL is shown on the player (Connection page +
+  first-run QR code) and logged once at startup. <code>GET /pair/status</code>
+  tells the PWA whether it is paired.</p>
+<h3 id="the-setup-hotspot-ap-mode-feature-wifi-setup">The setup hotspot (AP mode, feature <code>wifi-setup</code>)<a class="headerlink" href="#the-setup-hotspot-ap-mode-feature-wifi-setup" title="Permanent link">&para;</a></h3>
+<p>While the player runs its setup hotspot (no usable wifi conf, or a
+configured player lost its route), an <strong>unpaired</strong> client may use
+exactly two things: <code>hello</code> and the wifi vocabulary
+(<code>scan</code>/<code>join</code>/<code>status</code>). There is no second listener for this —
+the single port decides per connection from the <strong>peer address</strong>:</p>
+<ul>
+<li>the hotspot is confirmed up (supplicant answering, address on,
+  dnsmasq running — a failed start leaves the gate closed), and</li>
+<li>the peer lies inside the hotspot subnet (<code>[wifi] ap-address</code>,
+  default <code>10.42.0.1/24</code>), and</li>
+<li>the peer is not the gateway itself.</li>
+</ul>
+<p>The address rule cannot be spoofed from outside: completing a TCP
+handshake needs our SYN-ACK to reach the peer, and a route into
+the hotspot subnet exists only over the hotspot interface — a LAN
+host cannot finish a connection with a forged <code>10.42.0.x</code> source.
+Known limit: if another interface gains an address inside the
+hotspot subnet <em>after</em> the hotspot started (the clash check runs at
+start), a host on that network could pass as a hotspot client. It
+would get exactly what any phone in the open hotspot gets — the
+wifi ops — so this is accepted rather than firewalled.</p>
+<p><code>scan</code> returns the <strong>complete</strong> list: right after boot the supplicant
+answers <code>SCAN_RESULTS</code> at once with the cache of an earlier, partial
+scan, so the manager attaches to the supplicant's event stream
+(<code>ATTACH</code>, before the scan starts), waits for
+<code>CTRL-EVENT-SCAN-RESULTS</code> (or <code>-SCAN-FAILED</code>) and only then reads
+the results; it detaches afterwards. Without an event stream it
+polls until the network count is unchanged over two consecutive
+polls. Both are bounded by the 13 s scan budget, after which the
+op returns what the supplicant has.</p>
+<p>The classic captive-portal probes go to port 80: on another
+<code>[remote] port</code>, only clients that honor DHCP option 114 open the
+setup page on their own.
+The verdict is re-checked when a wifi op executes (a request that
+queued while the hotspot was up must not run after it ended): the
+request carries the sender-side verdict as a distilled flag —
+<code>Ingress::of_peer</code> (the web endpoint) decides, the wifi manager
+re-checks it against the live AP state (<code>crates/mestro-os/src/wifi</code>,
+<code>WifiRequest</code>). The socket closes the moment AP mode ends.</p>
+<p>The captive portal rides the same rule: for an AP-trusted
+connection, the OS connectivity probes (<code>/generate_204</code>,
+<code>/hotspot-detect.html</code>, <code>/ncsi.txt</code>, …) and any request naming a
+foreign host 302 into <code>/setup/wifi</code>; dnsmasq announces the portal
+URI up front via DHCP option 114 (RFC 8910). Every other
+connection — the LAN included, even while the hotspot is up —
+keeps the regular behavior.</p>
+<h3 id="threat-model-lan">Threat model (LAN)<a class="headerlink" href="#threat-model-lan" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>actor</th>
+<th>can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no PIN, no cookie</td>
+<td>fetch the app shell and assets, nothing else (<code>401</code>)</td>
+</tr>
+<tr>
+<td>paired</td>
+<td>read the effective config <strong>redacted</strong>, write/reset any setting, reset-all, restart, run MA probe/login/players, drive the transport (<code>ctl</code>, incl. <code>vu-select</code>) and volume, mirror the player views, upload a system image (<code>ota</code>), switch the audio output (<code>audio</code>), set the timezone (<code>timezone</code>, restarts the player), download the diagnostics report</td>
+</tr>
+<tr>
+<td>unpaired, from the setup hotspot (peer inside the hotspot subnet, hotspot confirmed up)</td>
+<td>wifi ops only (<code>scan</code>/<code>join</code>/<code>status</code>) and <code>hello</code> — no settings, no player data, <strong>no pushes</strong>; the socket closes the moment AP mode ends (a successful join leaves it)</td>
+</tr>
+<tr>
+<td>on the wire</td>
+<td>plaintext HTTP/WS on a trusted LAN — no TLS, treat the LAN as the trust boundary</td>
+</tr>
+</tbody>
+</table>
+<p>Secrets never leave the device over the wire: <code>settings.state</code>
+redacts <code>token</code>/<code>password</code> keys. The stored MA token is only ever
+attached to requests against the <strong>stored</strong>
+<code>music-assistant.url</code>. The raw token crosses the UI boundary only
+through the process-internal <code>InternalOp::MaToken</code>, which the
+public protocol parser rejects.</p>
+<h2 id="protocol-ws-json">Protocol (WS, JSON)<a class="headerlink" href="#protocol-ws-json" title="Permanent link">&para;</a></h2>
+<p>Requests carry an <code>id</code> (echoed) and a domain-split vocabulary:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>{"id": 1, "op": "hello"}
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>{"id": 2, "op": "settings", "action": "state"}
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>{"id": 3, "op": "settings", "action": "schema"}
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>{"id": 4, "op": "settings", "action": "set", "key": "music-assistant.player", "value": "wohnzimmer"}
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>{"id": 5, "op": "settings", "action": "reset", "key": "music-assistant.token"}
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>{"id": 6, "op": "settings", "action": "reset-all"}
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>{"id": 7, "op": "settings", "action": "restart"}
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>{"id": 8, "op": "ma", "action": "probe",   "url": "http://ma.local:8095"}
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>{"id": 9, "op": "ma", "action": "login",   "url": "…", "username": "…", "password": "…"}
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>{"id": 10, "op": "ma", "action": "players", "url": "http://ma.local:8095"}
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>{"id": 11, "op": "ctl", "cmd": "play-pause"}
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>{"id": 12, "op": "player", "action": "volume", "value": 42}
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>{"id": 13, "op": "audio", "action": "outputs"}
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>{"id": 14, "op": "audio", "action": "set", "output": "hw:CARD=S3"}
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>{"id": 15, "op": "timezone", "action": "zones"}
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>{"id": 16, "op": "timezone", "action": "set", "zone": "Europe/Berlin"}
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>{"id": 17, "op": "timezone", "action": "adopt", "zone": "Europe/Berlin"}
+</span></code></pre></div>
+<p><code>settings</code> <code>state</code> reports the merged config (defaults not
+folded in) plus <code>effective</code> — the same config with the defaults
+folded in, so an editor can show every field's current value —
+both redacted, alongside <code>overrides</code> (the keys that deviate
+from the config file). <code>schema</code> serves the settings schema the
+web settings page renders from: sections mirror the device's
+settings pages, fields carry the dotted key, label, kind and
+range.</p>
+<p><code>hello</code> reports the app version, the pairing URL, the player
+identity and <code>capabilities</code> (the flat <code>ota</code> field stays for the
+old wizard bundle):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{"id": 1, "ok": true, "data": {
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  "app": "0.1.0 (abc1234)", "version": "0.1.0 (abc1234)",
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  "protocol": 1,           // wire revision, bumped only on a breaking change
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  "id": "a8724d0c4171",    // stable player id: a MAC, lowercase hex, no colons
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>  "name": "Wohnzimmer",    // the configured MA player name, else the hostname
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>  "remote_url": "…", "ota": true,
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>  "capabilities": {"ota": true, "display": true, "wifi": true, "factory_reset": true,
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>                   "audio_output": true, "timezone": true}
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>}}
+</span></code></pre></div>
+<p><code>id</code> is the MAC of the first physical network interface (by
+name; one with a <code>device</code> entry in <code>/sys/class/net</code>, so no
+bridges, veth or tunnels). sysfs keeps the address while a link
+is down and the hotspot runs on the same radio, so the id
+survives restarts and interface up/down. A host without any
+physical interface (container, minimal VM) generates a random
+12-hex id once and keeps it in the state dir
+(<code>$XDG_STATE_HOME/mestro/device-id</code>, written atomically), so it is
+stable across restarts and two installs never share one. If the
+state dir is not writable the id derives from the hostname
+instead (stable, warned once).
+<code>id</code> and <code>name</code> are also in the mDNS record (below).</p>
+<p>Replies: <code>{"id": …, "ok": true, "data": …}</code> or
+<code>{"id": …, "ok": false, "error": …}</code>. Acks (e.g. <code>player</code>) reply
+<code>{"id": …, "ok": true}</code> with no <code>data</code>.</p>
+<p><code>ctl</code> accepts the same commands as <code>mestro ctl</code>: transport,
+volume, navigation and standby (<code>play-pause</code>, <code>next-track</code>,
+<code>prev-track</code>, <code>home</code>, <code>now-playing</code>, <code>queue</code>, <code>vu</code>,
+<code>standby-toggle</code>, …). Settings commands are rejected; use the
+<code>settings</code> op.</p>
+<p><code>vu-select:&lt;index&gt;</code> opens the VU view on the skin at that
+0-based index of <code>view.vu_skins</code> (the state frame lists the
+skins in cycle order, so <code>vu_skins[vu_index]</code> is the active
+one). An index outside the cycle, or one that is not a plain
+non-negative integer, is an error reply and changes nothing
+(<code>{"ok": false, "error": "vu-select: no skin at index 7"}</code>,
+respectively <code>unknown command</code>):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{"id": 13, "op": "ctl", "cmd": "vu-select:2"}
+</span></code></pre></div>
+<p><code>player</code> carries the one transport value <code>ctl</code> cannot express:
+absolute volume. It maps onto the same source command the
+player's own slider uses (the volume OSD suppression included).
+Playback beyond volume — queue, seek, shuffle — lives in
+Music Assistant's own web UI (<code>ma_url</code> in the state frame),
+and player power is <code>ctl</code>'s <code>standby-toggle</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>{"op": "player", "action": "volume", "value": 0..100}
+</span></code></pre></div>
+<p>Success confirms UI-thread dispatch, not completion at the
+player — the state frame reports the truth.</p>
+<h3 id="audio-output-feature-audio-output">Audio output (feature <code>audio-output</code>)<a class="headerlink" href="#audio-output-feature-audio-output" title="Permanent link">&para;</a></h3>
+<p>The picker behind Settings → Audio → Audio output. Paired only —
+an unpaired hotspot client gets <code>pairing required</code>, like for every
+other device op. <code>hello</code> reports <code>capabilities.audio_output</code>: true
+only when the build has the feature <strong>and</strong> squeezelite's restart
+command exists (a build setting, <a href="../contributing/#building-for-another-image">contributing</a> "Building for another
+image"); without it both ops answer <code>audio output not available</code>
+and nothing is touched.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>// → {"id": 13, "op": "audio", "action": "outputs"}
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{"id": 13, "ok": true, "data": {
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  "outputs": [
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    {"id": "hw:CARD=Headphones", "name": "bcm2835 Headphones", "current": false},
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    {"id": "hw:CARD=S3", "name": "Topping S3", "current": true}
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>  ],
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>  "current": "hw:CARD=S3"    // the output squeezelite plays on (the audio.output setting, else the derived one), null when unknown
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>}}
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>// → {"id": 14, "op": "audio", "action": "set", "output": "hw:CARD=Headphones"}
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>{"id": 14, "ok": true, "data": {"output": "hw:CARD=Headphones"}}
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>// a device that does not start:
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>{"id": 14, "ok": false, "error": "squeezelite could not start on hw:CARD=S3 (squeezelite stopped right after the start) — back on the previous output"}
+</span></code></pre></div>
+<p><code>outputs</code> lists the ALSA playback devices (<code>/proc/asound/cards</code>
+plus <code>card&lt;N&gt;/pcm&lt;D&gt;p</code>; capture-only cards are no output). A
+card's first playback device is <code>hw:CARD=&lt;id&gt;</code>, further ones
+<code>hw:CARD=&lt;id&gt;,DEV=&lt;n&gt;</code>; <code>current</code> marks the entry squeezelite plays on
+(<code>,DEV=0</code> is the plain card).</p>
+<p><code>set</code> accepts only an id from that list (anything else:
+<code>unknown audio output …</code>, nothing touched) and sets the <code>audio.output</code>
+setting through the normal settings write path (the settings push
+follows). mestro then rewrites squeezelite's env file from the settings
+(it owns it, <a href="../../configuration/settings/#audio">configuration</a>) and runs the
+image's squeezelite restart command. If squeezelite is not running 3 s
+after the restart (or the command fails), the previous setting value
+(empty = automatic) returns, squeezelite is restarted again and the
+error names the device that failed —
+a bad pick never leaves the player silent. The reply arrives after
+that watch (about 3.5 s). One switch runs at a time: a second
+<code>set</code> while one is in flight fails at once with <code>another switch is
+in progress</code> and touches nothing.</p>
+<h3 id="timezone-feature-timezone">Timezone (feature <code>timezone</code>)<a class="headerlink" href="#timezone-feature-timezone" title="Permanent link">&para;</a></h3>
+<p>The picker behind Settings → System → Time zone. Paired only (the
+pairing check comes first, on the hotspot too). <code>hello</code> reports
+<code>capabilities.timezone</code>: true only when the build has the feature
+<strong>and</strong> the zoneinfo database exists (a build setting,
+<a href="../contributing/#building-for-another-image">contributing</a> "Building for another image"); without it every op answers <code>timezone not available</code> and nothing
+is written.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>// → {"id": 15, "op": "timezone", "action": "zones"}
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>{"id": 15, "ok": true, "data": {
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  "zones": ["Africa/Abidjan", "…", "UTC"],  // TZif files under the zoneinfo database, sorted
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  "chosen": "",                           // system.timezone, "" = never chosen
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>  "current": "Europe/Berlin"              // the zone the player runs in, null = unknown
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>}}
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>// → {"id": 16, "op": "timezone", "action": "set", "zone": "Europe/London"}
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>{"id": 16, "ok": true, "data": {"zone": "Europe/London", "taken": true, "restarting": true}}
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>// → {"id": 17, "op": "timezone", "action": "adopt", "zone": "Asia/Tokyo"}  (a zone was chosen before)
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>{"id": 17, "ok": true, "data": {"zone": "Asia/Tokyo", "taken": false, "restarting": false}}
+</span></code></pre></div>
+<ul>
+<li><code>set</code> is the user's choice and is always taken. <code>adopt</code> is the
+  web app's browser zone (<code>Intl.DateTimeFormat().resolvedOptions()
+  .timeZone</code>), sent once per page load after a paired handshake: it
+  is taken <strong>only while <code>system.timezone</code> is empty</strong>. Once a zone
+  is set — by the user or by the first adoption — a phone in another
+  timezone (travel) changes nothing (<code>taken: false</code>, nothing
+  written).</li>
+<li>A zone must exist as a TZif file inside the zoneinfo database: names
+  are <code>[A-Za-z0-9_+-]</code> segments (<code>../</code>, absolute paths, empty or
+  dot segments are refused), and the resolved path must stay inside
+  the directory (a symlink out of it is no zone). A rejected zone
+  answers an error and writes nothing.</li>
+<li>A taken zone is stored as the <code>system.timezone</code> setting and
+  written as <code>TZ=&lt;zone&gt;</code> into mestro's own env file (a build setting; the
+  whole file is mestro's, rewritten atomically, only when it changes — the user's <code>/data/mestro.env</code> is never touched). If the running
+  zone differs, the reply says <code>restarting: true</code> and the player
+  <strong>restarts</strong> (the settings-restart exec, with <code>TZ</code> set in the new
+  process's environment); the socket drops and the web app reconnects. The init
+  script sources the file on every start, so the zone also survives
+  reboots.</li>
+</ul>
+<h3 id="diagnostics-report-get-diagnostics">Diagnostics report (<code>GET /diagnostics</code>)<a class="headerlink" href="#diagnostics-report-get-diagnostics" title="Permanent link">&para;</a></h3>
+<p>Settings → Info → <em>Download diagnostics</em> saves one JSON file for bug
+reports. <strong>Paired only</strong> — the cookie (or <code>?pair=</code>) is checked in
+the route, and the unpaired hotspot path never reaches it (that
+path is <code>hello</code> plus the wifi ops); without it the answer is <code>401</code>.
+The reply is <code>application/json</code> with
+<code>Content-Disposition: attachment; filename="mestro-diagnostics-&lt;id&gt;.json"</code>
+and <code>Cache-Control: no-store</code>. It is a JSON file, not an archive:
+a <code>.tar.gz</code> would need a new direct dependency (flate2 is only in
+the tree through the UI stack).</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  "report": "mestro-diagnostics", "format": 1,
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  "generated": "2026-11-21T10:00:00+01:00",
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  "version": "0.1.0 (abc1234)",
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  "hello": { … },          // as an unpaired caller sees it: no pairing URL
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>  "state": { … },          // settings state: config + effective, redacted
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>  "wifi": { "state": "sta", "ssid": "Home", … },  // status only, never a PSK
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  "files": { "/proc/version": [ … ], "/proc/asound/cards": [ … ] },
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  "logs": { "/tmp/mestro.log": [ last N lines ], "/tmp/mestro.log.old": [ … ], "/tmp/ota.log": [ … ] },
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>  "upgrade_status": { "command": "/usr/sbin/mestro-update status", "output": [ … ] },
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  "skipped": { "missing": [ … ], "refused": [ … ] }
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>}
+</span></code></pre></div>
+<p>What is collected is fixed per image (build settings, <a href="../contributing/#building-for-another-image">contributing</a>
+"Building for another image"): the last 200 lines of mestro's and
+the OTA scripts' logs (at most 256 KiB read per file), <code>/proc/version</code>,
+<code>/proc/asound/cards</code> and the output of <code>mestro-update status</code>. A file that is
+not there is listed under <code>skipped.missing</code> and the download goes
+on. Whatever the UI thread or the wifi manager does not answer in
+time is reported as <code>{"error": …}</code> in its slot.</p>
+<p><strong>Redaction</strong> works in three layers, and a known secret must not
+survive any of them (a test builds a report from inputs that carry
+the MA token, the pairing PIN and cookie token, <code>MESTRO_TOKEN</code>, a
+wifi passphrase and a bearer token in every shape and asserts none
+is in the output):</p>
+<ol>
+<li>config trees are redacted <strong>by key name</strong> — <code>token</code>, <code>password</code>,
+   <code>psk</code>, <code>pin</code>, <code>pair</code>, <code>secret</code>, <code>passphrase</code>, <code>authorization</code>,
+   API/private keys and anything ending in <code>-&lt;name&gt;</code>/<code>_&lt;name&gt;</code> —
+   the value becomes <code>[redacted]</code>, an unset secret stays empty;</li>
+<li>log and file text is redacted <strong>by shape</strong>, line by line:
+   <code>psk="…"</code>, <code>"token":"…"</code>, <code>MA_TOKEN=…</code>, <code>?pair=…</code>, <code>#pair=…</code>,
+   <code>Bearer …</code>;</li>
+<li>the whole finished report is scrubbed <strong>by value</strong>: the pairing
+   PIN and cookie token, the stored MA token, <code>MESTRO_TOKEN</code> and
+   every passphrase in the wifi conf (the wifi conf (<code>MESTRO_WPA_CONF</code>) and its <code>.good</code>
+   copy) are replaced wherever they still appear.</li>
+</ol>
+<p>Files that are secrets by nature are never opened, whatever
+the build settings name: dropbear host keys and <code>authorized_keys</code>,
+<code>.ssh</code>, <code>shadow</code>/<code>passwd</code>, the wpa conf, <code>web-pin</code>, the settings
+overlay, <code>device-id</code>, <code>*.pem</code>/<code>*.key</code> and names containing <code>secret</code>
+or <code>token</code> (listed under <code>skipped.refused</code>). The pairing URL
+(it carries the PIN) is dropped from <code>hello</code> and <code>state</code>.</p>
+<h3 id="push-frames-no-id">Push frames (no <code>id</code>)<a class="headerlink" href="#push-frames-no-id" title="Permanent link">&para;</a></h3>
+<p>Every <strong>paired</strong> socket receives <code>{"event":"state","data":…}</code> right
+after the upgrade (a snapshot, always the first frame: the hub
+publishes an initial one — <code>connected: false</code>, an empty player —
+before the listener accepts connections) and on every change afterwards —
+coalesced to at most one frame per 100 ms, except player view
+changes (np/queue/vu/standby/vu-index), which are published at
+once. Unpaired sockets (the hotspot's setup clients) receive no
+pushes. A lagged socket gets a fresh snapshot instead of a replay
+burst. After any successful settings write (any source: web,
+player, <code>ctl</code>) every paired socket also receives
+<code>{"event":"settings"}</code> — no payload, clients refetch the
+settings state.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  "connected": true,            // player ↔ Music Assistant
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>  "ma_url": "http://ma.local:8095",  // the MA web UI, "" = unknown
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  "player": {
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    "name": "wohnzimmer",      // configured/auto-picked player
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    "powered": true, "playing": true, "loading": false,
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    "has_media": true, "volume": 42,
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    "source": "",            // "" = Music Assistant's queue, else the external
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>                               // source playing: "AirPlay Receiver", "Spotify Connect", ...
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    "source_caps": {           // what the source can do (all true on the queue)
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>      "play_pause": true, "seek": true, "next_previous": true,
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>      "shuffle": true, "repeat": true
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>    },
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    "title": "…", "artist": "…",
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>    "cover": "/cover?v=3",     // "" = none
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>    "accent": "#f3bd6e"        // from the cover palette, "" = default
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>  },
+</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>  "view": {
+</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>    "now_playing": false, "queue": false, "vu": false, "standby": true,
+</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>    "vu_index": 2,             // the active VU skin, 0-based
+</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>    "vu_count": 10,
+</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>    "vu_skins": ["night", "cream", "round", "wall", "wall-light",
+</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a>                 "arc", "orbit", "modern", "spectrum", "bars"]  // cycle order = vu_index order
+</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a>  },
+</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>  "display": {
+</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>    "supported": true,         // a backlight exists (capabilities.display)
+</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>    "brightness": 80           // 1..100, writes: settings set display.brightness
+</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a>  }
+</span><span id="__span-11-29"><a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>}
+</span></code></pre></div>
+<p><code>player.source</code> names an <strong>external source</strong> (AirPlay, Spotify
+Connect, ...) the player plays instead of Music Assistant's queue —
+<code>""</code> otherwise (additive; older servers omit it, treat a missing
+value as <code>""</code>). It is the source's name as Music Assistant lists it,
+without the player's <code>(&lt;name&gt;)</code> suffix. <code>title</code>/<code>artist</code> then
+describe what the source plays; there is no queue view. A <code>ctl</code>
+<code>queue</code> while the source is set is answered with the error
+<code>queue is not available while &lt;source&gt; plays</code>; clients should offer
+no queue entry while <code>source</code> is non-empty. <code>now-playing</code> and <code>vu</code>
+keep working.</p>
+<p><code>player.source_caps</code> says which controls the source takes — Music
+Assistant's own <code>can_play_pause</code>, <code>can_seek</code>, <code>can_next_previous</code>,
+<code>can_shuffle</code> and <code>can_repeat</code> of the active source (additive;
+absent or <code>source</code> empty = all true). An AirPlay receiver reports all
+of them <code>false</code>: a client greys those controls out. A <code>ctl</code>
+<code>play-pause</code>, <code>next-track</code> or <code>prev-track</code> the source does not take
+is answered with the error <code>&lt;cmd&gt; is not available while &lt;source&gt;
+plays</code>. What the source does take reaches Music Assistant as player
+commands (<code>players/cmd/…</code>), never as queue commands.</p>
+<p><code>ma_url</code> derives from the configured <code>music-assistant.url</code>'s
+ws endpoint: <code>ws</code>→<code>http</code>, <code>wss</code>→<code>https</code>, the trailing <code>/ws</code>
+stripped. <code>vu_index</code>/<code>vu_count</code> mirror the player's
+<code>vu-view-index</code>/<code>vu-view-count</code>; <code>vu_skins</code> names the cycle's
+entries in the same order. VU skin switching rides <code>ctl</code>:
+<code>cycle-forward</code>/<code>cycle-back</code> (they cycle the skin only while the
+VU view is up) or <code>vu-select:&lt;index&gt;</code> (any time, opens the VU
+view).</p>
+<p><code>GET /cover?v=&lt;n&gt;</code> serves the current cover as a JPEG (quality
+85, encoded once per artwork version, <code>private</code> cache — the
+versioned URL makes it effectively immutable). <code>404</code> while no
+cover exists.</p>
+<h2 id="preview-thumbnails">Preview thumbnails<a class="headerlink" href="#preview-thumbnails" title="Permanent link">&para;</a></h2>
+<p>The schema's <code>vu.cycle</code> and <code>clock.style</code> options carry a
+<code>preview</code> URL — <code>/vu-preview?skin=&lt;name&gt;&amp;v=&lt;hash&gt;</code> and
+<code>/clock-preview?style=&lt;name&gt;&amp;v=&lt;hash&gt;</code> — that serves a PNG of
+the render-once preview the device's own pickers show. The <code>v</code>
+hash versions the render: it changes whenever a
+preview-relevant setting does (the cycle, info lines, glow, LED
+meters, gradient; the style list and palette for clocks), so an
+edit changes the URL and the client refetches. The web thread
+serves these from a PNG cache keyed by (kind, name, version); a
+cache miss renders on the UI thread through the bridge (the
+internal <code>preview</code> op — the public protocol rejects it) once
+per key. A custom skin whose art files changed on disk without
+a config edit stays stale until the day-long browser cache
+expires.</p>
+<p>Settings writes map 1:1 onto the player's <code>mestro_ipc::command::Command</code>
+vocabulary (<code>SetSetting</code>/<code>ResetSetting</code>/<code>ResetAllSettings</code>) — one
+dispatch path for touch UI, keyboard and web.</p>
+<h2 id="threading">Threading<a class="headerlink" href="#threading" title="Permanent link">&para;</a></h2>
+<p>The socket side runs on its own tokio thread. Settings and slint
+handles are <code>!Sync</code>, so every state op round-trips onto the UI
+thread through the <code>UiPort</code> the binary implements; blocking work
+(UI roundtrips, <code>ureq</code>, cover JPEG encodes) runs on the blocking
+pool or the socket thread, never on the async worker. The binary
+publishes a <code>UiView</code> snapshot on a watch channel whenever a view
+property changes; the push hub is shared by the UI thread (player
+updates, covers) and the web runtime (view watcher, flush) and
+serialized by one lock — frames are built and published under it,
+coalesced to one per 100 ms, and reach the sockets via a
+broadcast channel.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../building-the-image/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Building the image">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Building the image
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../brand/" class="md-footer__link md-footer__link--next" aria-label="Next: Brand">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Brand
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 David Borzek
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/davidborzek/mestro" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","toc.follow"],"search":"../../assets/javascripts/workers/search.e2d2d235.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"default":"latest","provider":"mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.6e5f0216.min.js"></script>
+      
+    
+  </body>
+</html>
