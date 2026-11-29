@@ -94,16 +94,26 @@ The root `Makefile` is the entry point:
 
 | command | effect |
 |---|---|
-| `make mestro_pi4` | defconfig + build the image |
+| `make mestro_pi4` | defconfig + build the image from an empty target dir (see below) |
+| `make mestro_pi4-fast` | the same, keeping `output/target` — incremental |
 | `make mestro_pi4-config` | only (re)write `output/.config` |
 | `make web` | rebuild `web/dist` (the mestro crate embeds it) |
 | `make <buildroot target>` | falls through to Buildroot (`clean`, `menuconfig`, `mestro-dirclean`, `show-info`, …) |
 
-`make mestro_pi4` rebuilds the mestro package first (`mestro-rebuild`):
+Both rebuild the mestro package first (`mestro-rebuild`):
 a local-source package is rsynced into the build tree once, so
 without that step the image would keep the sources of the previous
 build. The rsync excludes `buildroot/`, `output/`, `target/` and
 `web/node_modules` — `web/dist` is included on purpose.
+
+Buildroot never removes a file that a package or the overlay no
+longer installs, so an incremental build keeps stale files in the
+image (a deleted init script, say). `make mestro_pi4` therefore
+starts from an empty `output/target` and drops the packages' install
+stamps: nothing is recompiled, every package installs again into the
+fresh target — what CI's clean build gives. `-fast` skips that for
+a quick edit-and-flash loop; use the plain target before an image
+you ship.
 
 ### The Buildroot pin
 
@@ -151,7 +161,8 @@ writable overlay; the swap is gone after a reboot).
 
 ## Extensions (tcz)
 
-The kiosk boots through `kinit` (rdinit=/kinit): the initramfs
+The kiosk boots through `kinit` (the initramfs `/init`, which the
+kernel runs by default): the initramfs
 root is combined with every extension into one live root via
 overlayfs (piCore's package model — see kinit in the rootfs
 overlay). An extension is a squashfs image of a complete file
@@ -262,7 +273,12 @@ diagnostics download, which includes them).
 Without `--reboot` the trial starts at the next
 `mestro-update reboot --tryboot`; plain `mestro-update reboot`
 (never busybox `reboot`, it hangs the initramfs kiosk) stays on the
-current slot.
+current slot. Like a shutdown, the reboot first sends SIGTERM (then
+SIGKILL) to every other process until `/data` can be remounted
+read-only (that marks the FAT clean; a plain unmount would only drop
+the inner of its two mounts, kinit's outer one stays), then unmounts
+`/boot`. A card that is already marked dirty stays so until a
+`fsck.fat`: Linux never clears an existing dirty flag.
 
 ## WiFi setup (hotspot)
 

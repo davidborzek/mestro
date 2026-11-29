@@ -32,11 +32,22 @@ start)
 		-v ${OUTPUT:+-o "$OUTPUT"} ${SERVER:+-s "$SERVER"} ${NAME:+-n "$NAME"} $EXTRA
 	;;
 stop)
+	# TERM, then wait until it is gone: start-stop-daemon -S
+	# refuses to start while the old process is still listed.
+	# KILL what ignores TERM
 	start-stop-daemon -K -x /usr/bin/squeezelite
+	n=0
+	while pidof squeezelite >/dev/null && [ $n -lt 50 ]; do
+		sleep 0.1
+		n=$((n + 1))
+	done
+	if pidof squeezelite >/dev/null; then
+		start-stop-daemon -K -s KILL -x /usr/bin/squeezelite
+		sleep 0.5
+	fi
 	;;
 restart)
 	"$0" stop
-	sleep 1
 	"$0" start
 	;;
 esac
