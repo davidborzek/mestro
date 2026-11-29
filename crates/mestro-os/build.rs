@@ -2,7 +2,7 @@
 // the module that owns each of them; a changed variable must
 // recompile. Every module's guard test
 // (build_rs_reruns_on_every_variable_read_here) pins this list to
-// the source. Listed in CONTRIBUTING.md "Building for another
+// the source. Listed in docs/development/contributing.md "Building for another
 // image".
 const IMAGE_VARS: &[&str] = &[
     // wifi::paths

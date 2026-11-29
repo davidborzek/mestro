@@ -160,7 +160,7 @@ pub fn load_parts(
         Some(p) if p.exists() => tree_or_problem(tree_from_file(&p), "config file"),
         _ => toml::Value::Table(toml::map::Map::new()),
     };
-    // the settings overlay (docs/configuration.md): a sparse state-dir
+    // the settings overlay (docs/configuration/settings.md): a sparse state-dir
     // tree over the read-only base; a corrupt overlay warns and
     // drops, the device still boots
     let overlay = crate::settings::Overlay::load();
@@ -188,7 +188,7 @@ pub fn load_parts(
         }
     };
 
-    // the MESTRO_* env overlays (docs/configuration.md): env beats
+    // the MESTRO_* env overlays (docs/configuration/settings.md): env beats
     // the file and the device settings
     apply_env(&mut cfg);
 
@@ -232,7 +232,7 @@ impl Config {
 }
 
 /// the MESTRO_* env overlays: env beats the config file and the
-/// device settings (docs/configuration.md). A bad value is dropped
+/// device settings (docs/configuration/settings.md). A bad value is dropped
 /// with a warning — the file's value stays in force
 fn apply_env(cfg: &mut Config) {
     // a built-in name or a [clock.skins] entry; validate() drops

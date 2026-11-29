@@ -30,7 +30,7 @@ impl PushFrame {
 /// every successful set/reset (any source: web, slint, ctl)
 pub const SETTINGS_EVENT: &str = r#"{"event":"settings"}"#;
 
-/// what the phone shows (docs/remote.md documents the shape)
+/// what the phone shows (docs/development/remote-protocol.md documents the shape)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RemoteState {
     /// kiosk ↔ Music Assistant

@@ -1,6 +1,6 @@
 # The wall-light VU as a manifest skin. The seamless plate
 # radial ships as ONE stretched plate-art SVG (the plate
-# contract, docs/vu.md): the engine fills the whole zone with
+# contract, docs/customization/vu-skins.md): the engine fills the whole zone with
 # it on any aspect — no band tones, no half tiles. The dials
 # sit 50:50 on top, uniform-fitted. Geometry in faceplate
 # design units; the engine scales the faceplate to fit any

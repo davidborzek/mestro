@@ -49,7 +49,7 @@
     in
     {
       # nix is dev setup only — no packages output. The player
-      # image is built with Buildroot in a container (image/README.md),
+      # image is built with Buildroot in a container (docs/development/building-the-image.md),
       # the aarch64 binary for live tests with plain cargo in the
       # .#pi shell.
       devShells = forAll (pkgs: {
@@ -58,7 +58,7 @@
         # exact libs/glibc the image ships, no pkgsCross closure.
         # Needs a built Buildroot output at $MESTRO_BUILDROOT
         # (default: output/ in this tree, built by the container —
-        # image/README.md).
+        # docs/development/building-the-image.md).
         pi =
           let
             crossRust = pkgs.pkgsCross.aarch64-multiplatform.buildPackages;
@@ -123,6 +123,9 @@
               slint-viewer
               slintLsp
               bun
+              # docs site preview: `nix develop -c zensical serve`; CI pins
+              # the same version (ZENSICAL_VERSION in .github/workflows/docs.yml)
+              zensical
               # supply-chain checks (CI runs the same commands — see
               # .github/workflows/ci.yml)
               cargo-deny

@@ -33,7 +33,7 @@ cd "$REPO_DIR"
 
 if [ ! -f buildroot/Makefile ]; then
 	# the pinned Buildroot submodule (bumps are manual, see
-	# image/README.md)
+	# docs/development/building-the-image.md)
 	git submodule update --init buildroot
 fi
 

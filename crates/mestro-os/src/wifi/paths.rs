@@ -1,5 +1,5 @@
 //! The image's wpa_supplicant paths — build settings of the image
-//! (CONTRIBUTING.md, "Building for another image"). Owned by this
+//! (docs/development/contributing.md, "Building for another image"). Owned by this
 //! crate and always compiled: the web endpoint names `WPA_CONF` in
 //! every build (the diagnostics redaction) and the setup lane's
 //! factory reset (`wifi::reset`) pairs it with `WPA_TEMPLATE`,
