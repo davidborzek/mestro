@@ -32,6 +32,26 @@ Static assets need no auth. `/ws`, `/ota`, `/cover`, `/diagnostics`,
 `/vu-preview` and `/clock-preview` accept either `?pair=<PIN>` or the pairing
 cookie.
 
+`POST /ota` answers (the body is the reply text):
+
+| status | when |
+|---|---|
+| 200 | written, verified, trial armed; the reboot follows the reply |
+| 400 | not a mestro image (magic), bad `X-Sha256`, upload interrupted |
+| 408 | upload stalled |
+| 409 | another update runs, or this boot is an undecided trial |
+| 411 / 413 | no `Content-Length` / outside the accepted size range |
+| 500 | the installer failed (sha256 mismatch, read-back mismatch, I/O) |
+| 507 | the boot partition cannot hold the image |
+
+507 comes in two shapes. With the `Content-Length` known (always, for
+this endpoint) the free space of the boot partition is checked before
+anything on it is touched: the old file of the target slot counts as
+free (it is replaced), plus a 1 MiB margin for the filesystem and the
+trial file. If the partition still runs full while writing, the partial
+slot file is removed and the answer is the same 507. The running slot
+is never written either way.
+
 ## Configuration
 
 ```toml

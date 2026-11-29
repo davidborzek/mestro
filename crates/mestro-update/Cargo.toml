@@ -16,7 +16,7 @@ cli = ["dep:clap"]
 # A/B slots and the one-shot tryboot reboot. The binary crate's
 # `rpi` feature forwards here; without it no backend is compiled
 # in and detect() finds none (the desktop build)
-rpi = ["dep:libc"]
+rpi = ["dep:libc", "dep:rustix"]
 
 [[bin]]
 name = "mestro-update"
@@ -31,6 +31,10 @@ sha2.workspace = true
 mestro-os = { path = "../mestro-os", version = "0.1.0", default-features = false }
 # the rpi backend's reboot(2): the crate's one audited unsafe site
 libc = { workspace = true, optional = true }
+# the rpi backend's free-space check on the boot partition
+# (statvfs, safe wrapper — no unsafe site of ours); already in the
+# lockfile through tempfile and the wayland stack
+rustix = { version = "1", default-features = false, features = ["fs", "std"], optional = true }
 # the command line (already pinned in the workspace for the mestro
 # binary; the version is the same here)
 clap = { version = "4", features = ["derive"], optional = true }

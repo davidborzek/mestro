@@ -29,6 +29,9 @@ modprobe squashfs 2>/dev/null
 modprobe overlay 2>/dev/null
 
 # ---- data partition: second partition on the boot device ----
+# a fresh flash grows it to the whole card first; the exit status
+# is ignored — the boot goes on whatever happened
+[ -x /usr/libexec/mestro/grow-data ] && /usr/libexec/mestro/grow-data
 n=0
 while [ $n -lt 10 ]; do
 	for dev in /dev/mmcblk0p2 /dev/nvme0n1p2 /dev/sda2; do

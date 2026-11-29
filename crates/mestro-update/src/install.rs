@@ -8,6 +8,8 @@ use std::io::{self, Read, Write};
 
 use crate::{sha256_hex, BootControl, UpdateTarget};
 
+const MIB: u64 = 1024 * 1024;
+
 /// the update's failure modes; the messages are what the uploading
 /// client and the SSH user see
 #[derive(Debug)]
@@ -21,6 +23,12 @@ pub enum Error {
     ShaMismatch { got: String, want: String },
     /// what the store read back is not what was written
     CorruptedWrite,
+    /// the image does not fit on the boot partition: refused before
+    /// anything on it was touched
+    NoSpace { needed: u64, free: u64 },
+    /// the boot partition ran full while the image was streamed in
+    /// (the length was not known up front)
+    StorageFull,
     /// the slot store could not be read or written
     Io(io::Error),
 }
@@ -39,6 +47,13 @@ impl fmt::Display for Error {
                 write!(f, "sha256 mismatch: got {got}, want {want}")
             }
             Self::CorruptedWrite => write!(f, "corrupted write on the boot partition"),
+            Self::NoSpace { needed, free } => write!(
+                f,
+                "not enough space on the boot partition: the update needs {} MiB, {} MiB are free",
+                needed.div_ceil(MIB),
+                free / MIB
+            ),
+            Self::StorageFull => write!(f, "the boot partition ran full while writing the image"),
             Self::Io(e) => write!(f, "{e}"),
         }
     }
@@ -124,7 +139,10 @@ fn stream_hashing(store: &mut dyn Write, image: &mut dyn Read) -> Result<String,
             return Ok(sha256_hex(&hasher.finalize()));
         }
         hasher.update(&chunk[..n]);
-        store.write_all(&chunk[..n])?;
+        store.write_all(&chunk[..n]).map_err(|e| match e.kind() {
+            io::ErrorKind::StorageFull => Error::StorageFull,
+            _ => Error::Io(e),
+        })?;
     }
 }
 
@@ -141,6 +159,8 @@ mod tests {
         discarded: Vec<String>,
         /// read back a corrupt copy of what was written
         corrupt_read_back: bool,
+        /// the card takes this many bytes, then reports it is full
+        capacity: usize,
     }
 
     impl FakeBoot {
@@ -150,16 +170,24 @@ mod tests {
                 armed: Vec::new(),
                 discarded: Vec::new(),
                 corrupt_read_back: false,
+                capacity: usize::MAX,
             }
         }
     }
 
     /// the store end of [`FakeBoot`]
-    struct CardSink(Arc<Mutex<Vec<u8>>>);
+    struct CardSink {
+        card: Arc<Mutex<Vec<u8>>>,
+        capacity: usize,
+    }
 
     impl Write for CardSink {
         fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(bytes);
+            let mut card = self.card.lock().unwrap();
+            if card.len() + bytes.len() > self.capacity {
+                return Err(io::ErrorKind::StorageFull.into());
+            }
+            card.extend_from_slice(bytes);
             Ok(bytes.len())
         }
 
@@ -182,11 +210,14 @@ mod tests {
         fn trial_boot(&self) -> bool {
             false
         }
-        fn begin_update(&mut self) -> Result<UpdateTarget, Error> {
+        fn begin_update(&mut self, _image_len: Option<u64>) -> Result<UpdateTarget, Error> {
             Ok(UpdateTarget {
                 slot: "slot-b".into(),
                 running: "slot-a".into(),
-                sink: Box::new(CardSink(self.card.clone())),
+                sink: Box::new(CardSink {
+                    card: self.card.clone(),
+                    capacity: self.capacity,
+                }),
             })
         }
         fn read_back(&mut self, _target: &UpdateTarget) -> io::Result<String> {
@@ -229,7 +260,7 @@ mod tests {
     #[test]
     fn install_streams_verifies_and_arms_the_trial() {
         let mut backend = FakeBoot::new();
-        let mut target = backend.begin_update().unwrap();
+        let mut target = backend.begin_update(None).unwrap();
         let image = image();
         let sha = sha_of(&image);
         let installed = install(&mut backend, &mut target, &mut &image[..], Some(&sha)).unwrap();
@@ -248,7 +279,7 @@ mod tests {
     #[test]
     fn a_sha_mismatch_discards_the_slot_and_arms_nothing() {
         let mut backend = FakeBoot::new();
-        let mut target = backend.begin_update().unwrap();
+        let mut target = backend.begin_update(None).unwrap();
         let image = image();
         let err = install(&mut backend, &mut target, &mut &image[..], Some("0")).unwrap_err();
         assert_eq!(
@@ -265,7 +296,7 @@ mod tests {
             corrupt_read_back: true,
             ..FakeBoot::new()
         };
-        let mut target = backend.begin_update().unwrap();
+        let mut target = backend.begin_update(None).unwrap();
         let image = image();
         let err = install(&mut backend, &mut target, &mut &image[..], None).unwrap_err();
         assert_eq!(err.to_string(), "corrupted write on the boot partition");
@@ -276,7 +307,7 @@ mod tests {
     #[test]
     fn without_an_expected_sha_the_written_hash_is_reported() {
         let mut backend = FakeBoot::new();
-        let mut target = backend.begin_update().unwrap();
+        let mut target = backend.begin_update(None).unwrap();
         let image = image();
         let installed = install(&mut backend, &mut target, &mut &image[..], None).unwrap();
         assert_eq!(installed.sha256, sha_of(&image));
@@ -297,11 +328,39 @@ mod tests {
             }
         }
         let mut backend = FakeBoot::new();
-        let mut target = backend.begin_update().unwrap();
+        let mut target = backend.begin_update(None).unwrap();
         let err = install(&mut backend, &mut target, &mut BrokenStream, None).unwrap_err();
         assert!(err.to_string().contains("upload ended early"));
         assert_eq!(backend.discarded, ["slot-b"]);
         assert!(backend.armed.is_empty());
+    }
+
+    #[test]
+    fn a_full_card_discards_the_slot_and_arms_nothing() {
+        // the card fills up mid-image (no length was known up
+        // front): the partial slot must not survive
+        let mut backend = FakeBoot {
+            capacity: 10_000,
+            ..FakeBoot::new()
+        };
+        let mut target = backend.begin_update(None).unwrap();
+        let image = image();
+        let err = install(&mut backend, &mut target, &mut &image[..], None).unwrap_err();
+        assert!(matches!(err, Error::StorageFull), "{err}");
+        assert_eq!(backend.discarded, ["slot-b"]);
+        assert!(backend.armed.is_empty(), "no trial of a partial write");
+    }
+
+    #[test]
+    fn the_no_space_refusal_names_both_sizes_in_mib() {
+        let err = Error::NoSpace {
+            needed: 80 * MIB + 1,
+            free: 79 * MIB + 5,
+        };
+        assert_eq!(
+            err.to_string(),
+            "not enough space on the boot partition: the update needs 81 MiB, 79 MiB are free"
+        );
     }
 
     #[test]

@@ -260,7 +260,7 @@ fn golden_install(fixture: &[(&str, &[u8])], trial_boot: bool, correct_sha: bool
     let rust = Rig::new(fixture, trial_boot);
     let mut firmware = rust.firmware();
     firmware.mount().unwrap();
-    let mut target = firmware.begin_update().unwrap();
+    let mut target = firmware.begin_update(None).unwrap();
     let result = install(&mut firmware, &mut target, &mut &image[..], Some(&want));
     if correct_sha {
         let installed = result.unwrap();
@@ -366,7 +366,7 @@ fn install_without_a_sha_still_arms_the_trial() {
     let rust = Rig::new(fixture, false);
     let mut firmware = rust.firmware();
     firmware.mount().unwrap();
-    let mut target = firmware.begin_update().unwrap();
+    let mut target = firmware.begin_update(None).unwrap();
     let installed = install(&mut firmware, &mut target, &mut &image[..], None).unwrap();
     firmware.release();
     assert_eq!(installed.sha256, sha_of(image));

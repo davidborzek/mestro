@@ -50,6 +50,10 @@ const PLAIN_IMAGE: &str = "Image";
 /// binary for every board)
 const BOOT_DEVICES: &[&str] = &["/dev/mmcblk0p1", "/dev/nvme0n1p1", "/dev/sda1"];
 
+/// what an update keeps free on top of the image: FAT cluster
+/// rounding and the trial file
+const SPACE_MARGIN: u64 = 1024 * 1024;
+
 /// how long one boot device may take to mount
 const MOUNT_TIMEOUT: Duration = Duration::from_secs(10);
 /// the sync before letting go of the store
@@ -66,11 +70,17 @@ const EXTERNAL_MOUNT: usize = 0;
 const EXTERNAL_SYNC: usize = 1;
 const EXTERNAL_UMOUNT: usize = 2;
 
+/// how the free space of the store at a path is read
+type FreeSpaceFn = Box<dyn Fn(&Path) -> io::Result<u64> + Send>;
+
 /// the Raspberry Pi firmware's A/B boot control
 pub struct RpiFirmware {
     boot_dir: PathBuf,
     drop_caches: PathBuf,
     tryboot_flag: PathBuf,
+    /// the bytes available to an unprivileged writer on the store at
+    /// a path — statvfs on the image, a fixed number in tests
+    free_space: FreeSpaceFn,
     /// true when this control mounted the boot partition itself (and
     /// unmounts it again)
     mounted_here: bool,
@@ -98,6 +108,7 @@ impl RpiFirmware {
             boot_dir: boot_dir.into(),
             drop_caches: drop_caches.into(),
             tryboot_flag: tryboot_flag.into(),
+            free_space: Box::new(free_space_on),
             mounted_here: false,
             external: DEFAULT_EXTERNAL.iter().map(OsString::from).collect(),
         })
@@ -154,6 +165,31 @@ impl RpiFirmware {
 
     fn slot_path(&self, slot: &str) -> PathBuf {
         self.boot_dir.join(slot)
+    }
+
+    /// refuse an image that does not fit, before anything on the
+    /// store is touched. What the update replaces counts as free:
+    /// the old file of the target slot and, on a card that still
+    /// boots the un-slotted `Image`, the manual fallback it drops
+    fn ensure_space(&self, slot: &str, plain_image: bool, image_len: u64) -> Result<(), Error> {
+        let size_of = |name: &str| {
+            fs::metadata(self.slot_path(name))
+                .map(|meta| meta.len())
+                .unwrap_or(0)
+        };
+        let mut reclaimed = size_of(slot);
+        if plain_image {
+            reclaimed += size_of("Image.old");
+        }
+        let needed = (image_len + SPACE_MARGIN).saturating_sub(reclaimed);
+        let free = (self.free_space)(&self.boot_dir)?;
+        if needed > free {
+            return Err(Error::NoSpace {
+                needed: image_len + SPACE_MARGIN,
+                free: free + reclaimed,
+            });
+        }
+        Ok(())
     }
 
     /// run one of this backend's external commands (mount, sync,
@@ -243,16 +279,19 @@ impl BootControl for RpiFirmware {
             && u32::from_be_bytes(flag) == 1
     }
 
-    fn begin_update(&mut self) -> Result<UpdateTarget, Error> {
+    fn begin_update(&mut self, image_len: Option<u64>) -> Result<UpdateTarget, Error> {
         let running = self.active()?;
         let (slot, plain_image) = self.update_target(&running);
+        if slot == running {
+            return Err(Error::RunningSlot(running));
+        }
+        if let Some(image_len) = image_len {
+            self.ensure_space(&slot, plain_image, image_len)?;
+        }
         if plain_image {
             // the manual fallback of the un-slotted Image has no
             // slot to fall back into — make room for the new one
             let _ = fs::remove_file(self.slot_path("Image.old"));
-        }
-        if slot == running {
-            return Err(Error::RunningSlot(running));
         }
         // a stale trial and a stale slot must not survive into the
         // new update
@@ -329,6 +368,12 @@ impl BootControl for RpiFirmware {
     fn reboot(&mut self, into_trial: bool) -> io::Result<()> {
         reboot::reboot(into_trial)
     }
+}
+
+/// the bytes free for writing on the filesystem holding `path`
+fn free_space_on(path: &Path) -> io::Result<u64> {
+    let stat = rustix::fs::statvfs(path)?;
+    Ok(stat.f_bavail.saturating_mul(stat.f_frsize))
 }
 
 /// the sha256 of a file, streaming
@@ -464,7 +509,7 @@ mod tests {
             ("config.txt", b"kernel=Image.a\n"),
             ("Image.a", b"the running slot"),
         ]);
-        let target = firmware.begin_update().unwrap();
+        let target = firmware.begin_update(None).unwrap();
         assert_eq!(target.slot, "Image.b");
         assert_eq!(target.running, "Image.a");
 
@@ -472,11 +517,134 @@ mod tests {
             ("config.txt", b"kernel=Image.b\n"),
             ("Image.b", b"the running slot"),
         ]);
-        assert_eq!(firmware.begin_update().unwrap().slot, "Image.a");
+        assert_eq!(firmware.begin_update(None).unwrap().slot, "Image.a");
 
         // no kernel line at all: the A slot is the free one
         let (_dir, mut firmware) = rig(&[("config.txt", b"arm_64bit=1\n")]);
-        assert_eq!(firmware.begin_update().unwrap().slot, "Image.a");
+        assert_eq!(firmware.begin_update(None).unwrap().slot, "Image.a");
+    }
+
+    /// the store reports `free` bytes available, whatever is on it
+    fn with_free_space(firmware: &mut RpiFirmware, free: u64) {
+        firmware.free_space = Box::new(move |_| Ok(free));
+    }
+
+    /// every file on the fixture's boot partition with its content
+    fn boot_files(firmware: &RpiFirmware) -> Vec<(String, Vec<u8>)> {
+        let mut files: Vec<(String, Vec<u8>)> = fs::read_dir(&firmware.boot_dir)
+            .unwrap()
+            .map(|entry| {
+                let path = entry.unwrap().path();
+                (
+                    path.file_name().unwrap().to_string_lossy().into_owned(),
+                    fs::read(&path).unwrap(),
+                )
+            })
+            .collect();
+        files.sort();
+        files
+    }
+
+    const MIB: u64 = 1024 * 1024;
+
+    #[test]
+    fn an_image_that_does_not_fit_is_refused_and_nothing_is_touched() {
+        let (_dir, mut firmware) = rig(&[
+            ("config.txt", b"kernel=Image.a\n"),
+            ("Image.a", b"the running slot"),
+            ("Image.b", b"the old other slot"),
+            ("tryboot.txt", b"kernel=Image.b\n"),
+        ]);
+        let before = boot_files(&firmware);
+        // 10 MiB free, the old slot file is a few bytes: a 20 MiB
+        // image cannot fit
+        with_free_space(&mut firmware, 10 * MIB);
+        let err = firmware.begin_update(Some(20 * MIB)).err().unwrap();
+        match err {
+            Error::NoSpace { needed, free } => {
+                assert_eq!(needed, 21 * MIB, "the image plus the margin");
+                assert_eq!(free, 10 * MIB + "the old other slot".len() as u64);
+            }
+            other => panic!("expected NoSpace, got {other}"),
+        }
+        assert_eq!(boot_files(&firmware), before, "the store is untouched");
+    }
+
+    #[test]
+    fn an_image_that_fits_proceeds_and_the_old_slot_counts_as_free() {
+        // the old file of the target slot is replaced, so its size
+        // is available to the new one: 30 MiB free + 30 MiB old
+        // slot hold a 55 MiB image, which 30 MiB alone would not
+        let (_dir, mut firmware) = rig(&[
+            ("config.txt", b"kernel=Image.a\n"),
+            ("Image.a", b"the running slot"),
+        ]);
+        let old_slot = firmware.slot_path(SLOT_B);
+        let file = File::create(&old_slot).unwrap();
+        file.set_len(30 * MIB).unwrap();
+        drop(file);
+        with_free_space(&mut firmware, 30 * MIB);
+
+        assert!(matches!(
+            firmware.begin_update(Some(60 * MIB)),
+            Err(Error::NoSpace { .. })
+        ));
+        assert!(old_slot.exists(), "the refusal left the old slot alone");
+
+        let target = firmware.begin_update(Some(55 * MIB)).unwrap();
+        assert_eq!(target.slot, "Image.b");
+        assert_eq!(
+            fs::metadata(&old_slot).unwrap().len(),
+            0,
+            "the old slot file was replaced by the fresh one"
+        );
+    }
+
+    #[test]
+    fn an_unknown_length_is_not_checked_up_front() {
+        let (_dir, mut firmware) = rig(&[
+            ("config.txt", b"kernel=Image.a\n"),
+            ("Image.a", b"the running slot"),
+        ]);
+        with_free_space(&mut firmware, 0);
+        assert!(firmware.begin_update(None).is_ok());
+    }
+
+    #[test]
+    fn the_manual_fallback_of_a_pre_ab_card_counts_as_free() {
+        let (_dir, mut firmware) = rig(&[
+            ("config.txt", b"kernel=Image\n"),
+            ("Image", b"the original"),
+        ]);
+        let fallback = firmware.boot_dir.join("Image.old");
+        let file = File::create(&fallback).unwrap();
+        file.set_len(40 * MIB).unwrap();
+        drop(file);
+        with_free_space(&mut firmware, 5 * MIB);
+        assert!(firmware.begin_update(Some(30 * MIB)).is_ok());
+        assert!(!fallback.exists(), "the fallback made room, as before");
+    }
+
+    #[test]
+    fn an_image_that_does_not_fit_leaves_the_pre_ab_fallback_alone() {
+        let (_dir, mut firmware) = rig(&[
+            ("config.txt", b"kernel=Image\n"),
+            ("Image", b"the original"),
+            ("Image.old", b"the manual fallback"),
+        ]);
+        with_free_space(&mut firmware, MIB);
+        assert!(matches!(
+            firmware.begin_update(Some(100 * MIB)),
+            Err(Error::NoSpace { .. })
+        ));
+        assert!(firmware.boot_dir.join("Image.old").exists());
+    }
+
+    #[test]
+    fn the_real_free_space_of_a_directory_is_readable() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(free_space_on(dir.path()).is_ok());
+        assert!(free_space_on(&dir.path().join("missing")).is_err());
     }
 
     #[test]
@@ -488,7 +656,7 @@ mod tests {
             ("tryboot.txt", b"kernel=Image.b\n"),
         ]);
         assert!(firmware.boot_dir.join("Image.old").exists());
-        let target = firmware.begin_update().unwrap();
+        let target = firmware.begin_update(None).unwrap();
         assert_eq!(target.slot, "Image.b");
         // the fallback is gone, the original stays until the commit
         assert!(!firmware.boot_dir.join("Image.old").exists());
@@ -543,7 +711,7 @@ mod tests {
     #[test]
     fn read_back_hashes_the_file_behind_the_cache_drop() {
         let (_dir, mut firmware) = rig(&[("config.txt", b"kernel=Image.a\n")]);
-        let mut target = firmware.begin_update().unwrap();
+        let mut target = firmware.begin_update(None).unwrap();
         target.sink.write_all(b"an image").unwrap();
         // close the slot file, like the install loop does at its end
         target.sink = Box::new(std::io::sink());
@@ -562,7 +730,7 @@ mod tests {
         // the card — the update must fail, not verify nothing
         let (_dir, mut firmware) = rig(&[("config.txt", b"kernel=Image.a\n")]);
         fs::create_dir_all(&firmware.drop_caches).unwrap();
-        let mut target = firmware.begin_update().unwrap();
+        let mut target = firmware.begin_update(None).unwrap();
         let err =
             crate::install(&mut firmware, &mut target, &mut &b"an image"[..], None).unwrap_err();
         assert!(matches!(err, crate::Error::Io(_)), "{err}");
@@ -600,7 +768,7 @@ mod tests {
             ("config.txt", b"kernel=Image.a\n"),
             ("Image.a", b"the running slot"),
         ]);
-        let target = firmware.begin_update().unwrap();
+        let target = firmware.begin_update(None).unwrap();
         fail_dir_syncs(&firmware.boot_dir, 1);
         let err = firmware.arm_trial(&target).unwrap_err();
         assert_eq!(err.to_string(), "directory sync failed (injected)");
@@ -619,7 +787,7 @@ mod tests {
             ("config.txt", b"kernel=Image.a\n"),
             ("Image.a", b"the running slot"),
         ]);
-        let target = firmware.begin_update().unwrap();
+        let target = firmware.begin_update(None).unwrap();
         fail_dir_syncs(&firmware.boot_dir, 2);
         let err = firmware.arm_trial(&target).unwrap_err();
         assert!(err.to_string().contains("trial state unknown"), "{err}");

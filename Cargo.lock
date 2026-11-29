@@ -2953,6 +2953,7 @@ dependencies = [
  "clap",
  "libc",
  "mestro-os",
+ "rustix 1.1.6",
  "sha2",
  "tempfile",
 ]

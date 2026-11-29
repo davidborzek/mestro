@@ -9,8 +9,106 @@ system that runs entirely from RAM — piCorePlayer-style.
 
 | Partition | Type | Content |
 |---|---|---|
-| 1 (boot) | FAT32 | the system in two slots `Image.a`/`Image.b` (kernel with embedded initramfs), DTBs, firmware, `config.txt` |
-| 2 (data) | FAT32 `MESTRODATA` | `wpa_supplicant.conf` (written by the setup hotspot), mestro state/config (settings, the env files mestro writes) — survives reflashes, editable on Windows/macOS |
+| 1 (boot) | FAT32, 512 MiB | the system in two slots `Image.a`/`Image.b` (kernel with embedded initramfs), DTBs, firmware, `config.txt` |
+| 2 (data) | FAT32 `MESTRODATA`, 32 MiB in the image, the rest of the card after the first boot (the `GROW-DATA` request, see [First boot](#first-boot-the-data-partition-grows)) | `wpa_supplicant.conf` (written by the setup hotspot), mestro state/config (settings, the env files mestro writes) — survives reflashes, editable on Windows/macOS |
+
+The image file is about 545 MiB raw; the unused space compresses
+away, so the `.img.xz` stays small. The boot partition has room for
+two growing kernel slots. Cards flashed from an older image keep
+their 256 MiB boot partition (the layout only changes on a flash);
+the update's free-space check, see [Upgrades](#upgrades), protects
+them.
+
+### Flashing
+
+Write the decompressed `.img` to the card with Etcher, Raspberry Pi
+Imager ("Use custom") or `dd`. Without any of them, python3 and its
+standard library are enough (Windows, macOS, Linux). **Double-check
+the device path: this overwrites the whole device, and writing to
+the wrong one destroys its data.** Unmount the card's partitions
+first and run it with the rights to write the raw device (root /
+administrator):
+
+Save this as `flash.py`:
+
+```python
+import lzma, os, sys
+
+image_path, device = sys.argv[1], sys.argv[2]
+with lzma.open(image_path) as image, open(device, "r+b", buffering=0) as card:
+    while chunk := image.read(4 << 20):
+        card.write(chunk)
+    card.flush()
+    os.fsync(card.fileno())
+```
+
+and run it as `python3 flash.py mestro-<version>-pi4.img.xz <device>`
+(`python` on Windows).
+
+- Linux: `/dev/sdX` or `/dev/mmcblkN` (`lsblk` lists them)
+- macOS: `/dev/rdiskN` (the raw device; `diskutil list` shows N,
+  `diskutil unmountDisk /dev/diskN` first)
+- Windows: `\\.\PhysicalDriveN` (`N` from Disk Management), in an
+  elevated prompt
+
+Wait for the script to return: it flushes what it wrote
+(`os.fsync`), but the operating system may still hold the card's
+other state, so eject the card safely (`udisksctl power-off`,
+"Eject" in the file manager, "Safely Remove Hardware") before
+pulling it.
+
+### First boot: the data partition grows
+
+The image's data partition is 32 MiB and holds an empty file
+`GROW-DATA` in its root: the request to take the whole card. On every
+boot, `/usr/libexec/mestro/grow-data` (shell, called by `kinit` and
+by `S02data` right before they mount the partition, exit status
+ignored) extends p2 to the end of the card — and only when that
+file is there. A card without it is never written, whatever it
+holds.
+
+**A card flashed from an older image does not grow by itself.** To
+grow it on purpose: copy an empty file named `GROW-DATA` (exactly
+that, no extension) to the data partition (`MESTRODATA`, it shows up
+on any PC) and reboot the player.
+
+1. it only acts when `GROW-DATA` is on p2, p2 is the last partition
+   of a dos table, more than 64 MiB of the card follow it, p2 is not
+   mounted and holds at most 8 MiB — a fresh flash, with the wifi
+   template and whatever a headless setup put there before the
+   first boot (`wpa_supplicant.conf`, `authorized_keys`,
+   `mestro.env`, `timezone`). Anything else is left alone, so every
+   later boot skips it;
+2. it copies the files to RAM and verifies the copy;
+3. `sfdisk` extends p2 (type 0xC kept), `partx -u` makes the kernel
+   see it without a reboot;
+4. `mkfs.vfat -F 32 -n MESTRODATA` creates the new filesystem (FAT
+   cannot be grown in place with the tools on the image) and the
+   files are copied back and compared — all but `GROW-DATA`: the
+   request is consumed by a successful grow and never copied back.
+
+On a refusal (more than 8 MiB, a missing tool, …) and on a failure
+the file stays, so a later boot tries again once the cause is gone.
+What happened goes to the kernel log (`dmesg | grep grow-data`).
+The boot partition is never written.
+
+If a step fails (not a power cut) the old table is put back and
+p2's start and size are read back from sysfs; only when they match
+the original is a filesystem made again and the files copied back.
+If the table does not come back, or a `umount` fails, nothing more
+is written and nothing is deleted: the files stay in RAM in
+`/tmp/grow-data.*/stash`, and the kernel log names the path (`kinit`'s
+`/tmp` is the initramfs root, which stays readable after boot at
+the same path; for `S02data` it is the chroot's `/tmp`). The files
+are removed only once they are verified on the card.
+
+A power cut between steps 3 and 4 — a window of seconds — leaves p2
+without a valid filesystem: the player still boots (it only needs
+p1), but runs without `/data` — the setup hotspot comes up,
+settings and wifi are not kept. Re-flash the card, or create the
+filesystem again from another machine (`mkfs.vfat -F 32 -n
+MESTRODATA` on p2) and set up again. Before step 3 nothing on the
+card has changed.
 
 - No root partition: the rootfs is an initramfs inside the kernel
   image. The SD card is only read at boot; zero wear afterwards.
@@ -210,6 +308,21 @@ the daemon does not start and port 22 stays closed
 (`S50dropbear`). The host keys live on the data partition too, so
 `known_hosts` survives upgrades.
 
+**Free space:** before the new slot file is written, the update
+checks that the image fits on the boot partition (`statvfs`): the
+image size (the upload's `Content-Length`, or the file's size for
+`mestro-update install <file>`) plus 1 MiB for FAT clusters and the
+trial file, minus the old file in the target slot, which is replaced.
+If it does not fit the update stops before anything is touched — the
+web answers `507 Insufficient Storage` (docs/remote.md), the CLI
+prints the needed and free MiB and exits 1. A stream from stdin
+(`install -`) has no length up front: it is checked while writing,
+and a partition that runs full removes the partial slot file and
+fails the same way. The running slot is never in play. Cards with the
+old 256 MiB boot partition (two kernel slots of about 80 MB plus
+firmware) fit today's images; the check turns a too-big future image
+into a clear refusal instead of a half-written slot.
+
 The whole system is one file — the rootfs lives in the initramfs
 embedded in the kernel image. The boot partition holds two of them,
 `Image.a` and `Image.b`; `kernel=` in `config.txt` names the
@@ -217,7 +330,7 @@ running one. An upgrade writes the other slot and boots it once on
 trial, no re-flashing. The upgrade itself is Rust —
 `/usr/sbin/mestro-update` (`crates/mestro-update`, the Raspberry Pi
 firmware's config.txt/tryboot.txt A/B scheme behind a boot-control
-trait); `/usr/sbin/mestro-upgrade` and `mestro-reboot` stay as thin
+trait; it checks the boot partition's free space first — see below); `/usr/sbin/mestro-upgrade` and `mestro-reboot` stay as thin
 wrappers with the old flags (SSH habits). One updater at a time,
 across processes: the CLI, the web OTA and the trial guard
 serialize on a lock at `/run/mestro-update.lock`. An

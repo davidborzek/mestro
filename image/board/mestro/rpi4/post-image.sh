@@ -29,14 +29,15 @@ cp "${BINARIES_DIR}/Image" "${BINARIES_DIR}/Image.a"
 	cat <<-'EOF'
 		}
 				}
-				size = 256M
+				size = 512M
 				}
 
 				image data.vfat {
 				vfat {
 		label = "MESTRODATA"
 		files = {
-			"mestro-data/wpa_supplicant.conf"
+			"mestro-data/wpa_supplicant.conf",
+			"mestro-data/GROW-DATA"
 		}
 				}
 				empty = false
@@ -69,6 +70,10 @@ cp "${BINARIES_DIR}/Image" "${BINARIES_DIR}/Image.a"
 mkdir -p "${BINARIES_DIR}/mestro-data"
 cp "${TARGET_DIR}/etc/mestro-defaults/wpa_supplicant.conf" \
 	"${BINARIES_DIR}/mestro-data/"
+
+# the request for grow-data: a fresh flash takes the whole card on
+# its first boot; the script removes the file once it has grown p2
+: >"${BINARIES_DIR}/mestro-data/GROW-DATA"
 
 rm -rf "${GENIMAGE_TMP}" "${BUILD_DIR}/genimage.root"
 mkdir -p "${BUILD_DIR}/genimage.root"
