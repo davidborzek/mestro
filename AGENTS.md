@@ -26,6 +26,7 @@ nix develop -c cargo test -p mestro-os --features wifi-setup,audio-output,timezo
 nix develop -c cargo test -p mestro-remote --features ota,wifi-setup,audio-output,timezone
 nix develop -c cargo test -p mestro-update --features cli,rpi  # the A/B update + its golden test against the old shell script
 nix develop -c cargo test -p mestro-ipc              # the wire protocol + its golden
+nix develop -c cargo test -p mestro-plugin-host      # plugin manifests, discovery, the supervisor
 nix develop -c cargo clippy --all-targets
 nix develop -c cargo clippy -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone --all-targets
 nix develop -c cargo clippy -p mestro-os --features wifi-setup,audio-output,timezone --all-targets

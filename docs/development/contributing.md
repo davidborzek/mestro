@@ -47,6 +47,8 @@ crates/
                        (ctl) — pure data, no sibling crate
   mestro-player/      the playback domain: source contract, state
                        machine, shell, cover seam, artwork palette
+  mestro-plugin-host/ the plugin host: manifests, discovery and the
+                       supervised plugin processes — no Slint
 web/               the companion web app (Svelte PWA)
 image/             the Buildroot player image (see the [image docs](image/index.md))
 ```
@@ -90,6 +92,7 @@ call sites read the constants.
 | `MESTRO_LOCALTIME` | `/etc/localtime` | mestro-os (`timezone`) | the system zone link, read to learn the running zone when `TZ` is unset |
 | `MESTRO_LOG_DIR` | `/tmp` | mestro-os (`logs`) | where the init scripts log: `mestro.log` and the previous run `mestro.log.old` (S50mestro), `ota.log` (S04trial, which starts `mestro-update trial`, and the update commands); the diagnostics download tails them, plus the last trial boot's copies under `$XDG_STATE_HOME/mestro/trial-boot/` — must match the scripts |
 | `MESTRO_STATUS_COMMAND` | `/usr/sbin/mestro-update status` | mestro-os (`logs`) | the command whose output joins the diagnostics download (split on whitespace, no shell, 5 s budget); empty = none |
+| `MESTRO_PLUGIN_DIR` | `/usr/lib/mestro/plugins` | mestro-plugin-host (`manifest`) | where plugins live: `<dir>/<name>/plugin.toml` plus the executable; tcz extensions drop plugins here |
 | `MESTRO_WPA_CTRL_DIR` | `/run/wpa_supplicant` | mestro-os (`wifi::paths`) | wpa_supplicant's control socket directory (the wifi setup lane) |
 | `MESTRO_WPA_CONF` | `/data/wpa_supplicant.conf` | mestro-os (`wifi::paths`) | the persistent STA conf; must match what the boot scripts start wpa_supplicant with |
 | `MESTRO_WPA_TEMPLATE` | `/etc/mestro-defaults/wpa_supplicant.conf` | mestro-os (`wifi::paths`) | the image's seeded default conf the factory reset restores (setup lane); a missing template means the credentials are removed instead |
