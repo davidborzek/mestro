@@ -1973,37 +1973,48 @@
 
 <h1 id="flash-the-image">Flash the image<a class="headerlink" href="#flash-the-image" title="Permanent link">&para;</a></h1>
 <h2 id="flashing">Flashing<a class="headerlink" href="#flashing" title="Permanent link">&para;</a></h2>
-<p>Write the decompressed <code>.img</code> to the card with Etcher, Raspberry Pi
-Imager ("Use custom") or <code>dd</code>. Without any of them, python3 and its
-standard library are enough (Windows, macOS, Linux). <strong>Double-check
-the device path: this overwrites the whole device, and writing to
-the wrong one destroys its data.</strong> Unmount the card's partitions
-first and run it with the rights to write the raw device (root /
-administrator):</p>
-<p>Save this as <code>flash.py</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">lzma</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">image_path</span><span class="p">,</span> <span class="n">device</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">with</span> <span class="n">lzma</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">image_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">image</span><span class="p">,</span> <span class="nb">open</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="s2">"r+b"</span><span class="p">,</span> <span class="n">buffering</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="k">as</span> <span class="n">card</span><span class="p">:</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="n">image</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">4</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">):</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">card</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">card</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">os</span><span class="o">.</span><span class="n">fsync</span><span class="p">(</span><span class="n">card</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>
-</span></code></pre></div>
-<p>and run it as <code>python3 flash.py mestro-&lt;version&gt;-pi4.img.xz &lt;device&gt;</code>
-(<code>python</code> on Windows).</p>
+<p>Download <code>mestro-&lt;version&gt;-pi4.img.xz</code> from the
+<a href="https://github.com/davidborzek/mestro/releases">releases</a> and write
+it to an SD card (8 GB or more). Both tools below take the <code>.img.xz</code>
+as it is, no need to unpack it first.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Raspberry Pi Imager</label><label for="__tabbed_1_2">balenaEtcher</label><label for="__tabbed_1_3">dd (Linux, macOS)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>The easiest way, on Windows, macOS and Linux:
+<a href="https://www.raspberrypi.com/software/">raspberrypi.com/software</a>.</p>
+<ol>
+<li><em>Choose Device</em>: Raspberry Pi 4.</li>
+<li><em>Choose OS</em>: scroll down to <strong>Use Custom</strong> and pick the
+   downloaded <code>.img.xz</code>.</li>
+<li><em>Choose Storage</em>: the SD card.</li>
+<li>When it asks about OS customisation, choose <strong>No</strong>: mestro sets
+   itself up from your phone on the first boot.</li>
+<li><em>Write</em>, then wait for the verification to finish.</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<p><a href="https://etcher.balena.io/">etcher.balena.io</a>, on Windows, macOS
+and Linux: <em>Flash from file</em> → the <code>.img.xz</code>, <em>Select target</em> →
+the SD card, <em>Flash!</em>. Etcher checks the written card afterwards.</p>
+</div>
+<div class="tabbed-block">
+<p>Find the card first, and double-check it: <code>dd</code> overwrites
+whatever device you name.</p>
 <ul>
-<li>Linux: <code>/dev/sdX</code> or <code>/dev/mmcblkN</code> (<code>lsblk</code> lists them)</li>
-<li>macOS: <code>/dev/rdiskN</code> (the raw device; <code>diskutil list</code> shows N,
-  <code>diskutil unmountDisk /dev/diskN</code> first)</li>
-<li>Windows: <code>\\.\PhysicalDriveN</code> (<code>N</code> from Disk Management), in an
-  elevated prompt</li>
+<li>Linux: <code>lsblk</code> shows it as <code>/dev/sdX</code> or <code>/dev/mmcblkN</code>.</li>
+<li>macOS: <code>diskutil list</code> shows it as <code>/dev/diskN</code>; unmount it with
+  <code>diskutil unmountDisk /dev/diskN</code> and write to the raw device
+  <code>/dev/rdiskN</code>.</li>
 </ul>
-<p>Wait for the script to return: it flushes what it wrote
-(<code>os.fsync</code>), but the operating system may still hold the card's
-other state, so eject the card safely (<code>udisksctl power-off</code>,
-"Eject" in the file manager, "Safely Remove Hardware") before
-pulling it.</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>xzcat<span class="w"> </span>mestro-&lt;version&gt;-pi4.img.xz<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>dd<span class="w"> </span><span class="nv">of</span><span class="o">=</span>/dev/sdX<span class="w"> </span><span class="nv">bs</span><span class="o">=</span>4M<span class="w"> </span><span class="nv">conv</span><span class="o">=</span>fsync<span class="w"> </span><span class="nv">status</span><span class="o">=</span>progress
+</span></code></pre></div>
+<p>On macOS use <code>bs=4m</code> and drop <code>status=progress</code> if your <code>dd</code> does
+not know it.</p>
+</div>
+</div>
+</div>
+<p>Eject the card safely before pulling it, then put it into the Pi and
+power it on.</p>
 <h2 id="first-boot-the-data-partition-grows">First boot: the data partition grows<a class="headerlink" href="#first-boot-the-data-partition-grows" title="Permanent link">&para;</a></h2>
 <p>The image's data partition is 32 MiB and holds an empty file
 <code>GROW-DATA</code> in its root: the request to take the whole card. On every
