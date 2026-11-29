@@ -5,9 +5,21 @@
 //! that starts the real plugin without `exec` leaves nothing behind;
 //! the unit tests launch in-memory fakes, which keeps every timing
 //! rule testable under paused time.
+//!
+//! The invariant that keeps a group signal safe: **the leader stays
+//! unreaped until the last group signal has been sent.** A zombie
+//! leader still owns its pid, and Linux hands out no pid that is the
+//! id of an existing group, so `kill(-pgid)` cannot reach a stranger.
+//! That is why the leader's exit is only *observed* (`waitid` with
+//! `WNOWAIT`), then the group is killed, and only then is the leader
+//! reaped by `Child::wait`. The `Child` we own is the single reaper:
+//! tokio reaps only through the `Child` (and, after a drop, its orphan
+//! queue), never on its own.
 
 use crate::manifest::Plugin;
+use rustix::process::{waitid, Pid, WaitId, WaitIdOptions};
 use std::process::Stdio;
+use std::sync::Arc;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{mpsc, oneshot};
 
@@ -38,24 +50,35 @@ pub(crate) trait Launch: Send + Sync + 'static {
     fn launch(&self, plugin: &Plugin) -> std::io::Result<Process>;
 }
 
-/// kill(2) with a negative pid signals the whole group. Linux never
-/// hands out a pid that is still the id of a live group, so while the
-/// leader is unreaped (or a descendant lives) this cannot hit a stranger
+/// kill(2) with a negative pid signals the whole group; only called
+/// while the leader is unreaped (see the module doc)
 fn signal_group(pgid: i32, signal: i32) {
     let _ = mestro_os::signal(-pgid, signal);
 }
 
+/// how a signal reaches a group: `(pgid, signal)`
+pub(crate) type GroupSignal = Arc<dyn Fn(i32, i32) + Send + Sync>;
+
 /// SIGKILLs the group when dropped while armed: the safety net for a
 /// reaper task that is dropped (the runtime going down) before it ran
-/// its final kill. Disarmed once the group has been cleaned up, so a
-/// recycled pid is never signalled.
-struct GroupGuard(Option<i32>);
+/// its final kill. Disarmed once the group has been cleaned up. Owned
+/// beside the `Child` and declared before it, so it drops first: the
+/// kill happens while the leader is still unreaped.
+struct GroupGuard {
+    pgid: Option<i32>,
+    signal: GroupSignal,
+}
 
 impl GroupGuard {
     fn kill_and_disarm(&mut self) {
-        if let Some(pgid) = self.0.take() {
-            signal_group(pgid, SIGKILL);
+        if let Some(pgid) = self.pgid.take() {
+            (self.signal)(pgid, SIGKILL);
         }
+    }
+
+    /// no group signal may follow (the leader's number is not ours any more)
+    fn disarm(&mut self) {
+        self.pgid = None;
     }
 }
 
@@ -65,9 +88,49 @@ impl Drop for GroupGuard {
     }
 }
 
+/// the leader: the guard first, then the child (field drop order)
+struct Leader {
+    guard: GroupGuard,
+    child: tokio::process::Child,
+}
+
+/// block until `pid` has exited, WITHOUT reaping it; whether it did
+fn wait_for_exit_without_reaping(pid: i32) -> bool {
+    let Some(pid) = Pid::from_raw(pid) else {
+        return false;
+    };
+    loop {
+        match waitid(
+            WaitId::Pid(pid),
+            WaitIdOptions::EXITED | WaitIdOptions::NOWAIT,
+        ) {
+            Ok(_) => return true,
+            Err(rustix::io::Errno::INTR) => {}
+            Err(_) => return false,
+        }
+    }
+}
+
 /// spawns the plugin's executable in its own directory and its own
 /// process group
-pub(crate) struct ProcessLauncher;
+pub(crate) struct ProcessLauncher {
+    signal: GroupSignal,
+}
+
+impl ProcessLauncher {
+    pub(crate) fn new() -> Self {
+        Self {
+            signal: Arc::new(signal_group),
+        }
+    }
+
+    /// a launcher whose group signals go through `signal` (tests watch
+    /// the order of events around them)
+    #[cfg(test)]
+    pub(crate) fn with_signal(signal: GroupSignal) -> Self {
+        Self { signal }
+    }
+}
 
 impl Launch for ProcessLauncher {
     fn launch(&self, plugin: &Plugin) -> std::io::Result<Process> {
@@ -88,22 +151,44 @@ impl Launch for ProcessLauncher {
             return Err(std::io::Error::other("the child's pipes are missing"));
         };
         // the group id is the leader's pid; never 0 or init's
-        let pgid = child
+        let pid = child
             .id()
             .and_then(|pid| i32::try_from(pid).ok())
             .filter(|pid| *pid > 1);
-        let mut guard = GroupGuard(pgid);
+        let signal_fn = self.signal.clone();
+        let mut leader = Leader {
+            guard: GroupGuard {
+                pgid: pid,
+                signal: signal_fn.clone(),
+            },
+            child,
+        };
         let (exit_tx, exit) = oneshot::channel();
         let (signals, mut signal_rx) = mpsc::unbounded_channel();
 
-        // the one owner of the child: it signals the group and reaps
-        // the leader, so no zombie outlives its run; a dropped
-        // `signals` sender kills the group
+        // the leader's exit, observed but not consumed; the blocking
+        // thread ends with the leader (or at once for an unusable pid)
+        let (seen_tx, mut seen) = oneshot::channel::<bool>();
+        match pid {
+            Some(pid) => {
+                tokio::task::spawn_blocking(move || {
+                    let _ = seen_tx.send(wait_for_exit_without_reaping(pid));
+                });
+            }
+            None => {
+                let _ = seen_tx.send(false);
+            }
+        }
+
+        // the one owner of the child: it signals the group, sees the
+        // leader exit, kills what is left of the group, and only then
+        // reaps; a dropped `signals` sender kills the group
         tokio::spawn(async move {
             let mut listening = true;
-            let status = loop {
+            let observed = loop {
                 tokio::select! {
-                    status = child.wait() => break status,
+                    // the blocking thread (a closed channel means it died)
+                    exited = &mut seen => break exited.unwrap_or(false),
                     signal = signal_rx.recv(), if listening => {
                         let signal = match signal {
                             Some(Signal::Term) => SIGTERM,
@@ -113,19 +198,26 @@ impl Launch for ProcessLauncher {
                                 SIGKILL
                             }
                         };
-                        match pgid {
-                            Some(pgid) => signal_group(pgid, signal),
+                        match leader.guard.pgid {
+                            Some(pgid) => signal_fn(pgid, signal),
                             None if signal == SIGKILL => {
-                                let _ = child.start_kill();
+                                let _ = leader.child.start_kill();
                             }
                             None => {}
                         }
                     }
                 }
             };
-            // the leader is reaped, a crash or a normal exit: whatever
-            // it left running dies with its group
-            guard.kill_and_disarm();
+            if observed {
+                // the leader is a zombie, its number still ours: whatever
+                // it left running dies with its group
+                leader.guard.kill_and_disarm();
+            } else {
+                // nothing was observed, so nothing may be signalled
+                leader.guard.disarm();
+            }
+            // only now is the leader reaped
+            let status = leader.child.wait().await;
             let _ = exit_tx.send(match status {
                 Ok(status) => status.to_string(),
                 Err(e) => format!("wait failed: {e}"),

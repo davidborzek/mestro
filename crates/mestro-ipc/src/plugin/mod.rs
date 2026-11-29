@@ -70,7 +70,8 @@ pub enum LogLevel {
     Error,
 }
 
-/// why a line did not parse into a message
+/// why a line did not parse into a message; the texts inside are
+/// capped (a few hundred bytes), never the peer's whole line
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LineError {
     /// not JSON at all
@@ -120,18 +121,34 @@ pub fn encode_line<T: Serialize>(message: &T) -> Result<String, serde_json::Erro
     Ok(line)
 }
 
+/// how much of a parser's text or of a peer's type name an error keeps
+const MAX_ERROR_BYTES: usize = 200;
+
+/// `text` cut at a character boundary: serde's messages quote the
+/// offending input, which a peer controls
+fn capped(text: &str) -> String {
+    if text.len() <= MAX_ERROR_BYTES {
+        return text.to_string();
+    }
+    let mut end = MAX_ERROR_BYTES;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", text.get(..end).unwrap_or_default())
+}
+
 fn parse_tagged<T: DeserializeOwned>(line: &str, known: &[&str]) -> Result<T, LineError> {
-    let value: serde_json::Value =
-        serde_json::from_str(line.trim()).map_err(|e| LineError::InvalidJson(e.to_string()))?;
+    let value: serde_json::Value = serde_json::from_str(line.trim())
+        .map_err(|e| LineError::InvalidJson(capped(&e.to_string())))?;
     let kind = value
         .as_object()
         .and_then(|object| object.get("type"))
         .and_then(|kind| kind.as_str())
         .ok_or_else(|| LineError::Malformed("no string \"type\" field".into()))?;
     if !known.contains(&kind) {
-        return Err(LineError::UnknownType(kind.to_string()));
+        return Err(LineError::UnknownType(capped(kind)));
     }
-    serde_json::from_value(value).map_err(|e| LineError::Malformed(e.to_string()))
+    serde_json::from_value(value).map_err(|e| LineError::Malformed(capped(&e.to_string())))
 }
 
 #[cfg(test)]

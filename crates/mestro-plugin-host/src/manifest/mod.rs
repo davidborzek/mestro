@@ -443,7 +443,10 @@ impl Plugin {
         Ok(Self { dir, manifest })
     }
 
-    /// the executable (its directory is already resolved)
+    /// the executable (its directory is already resolved).
+    /// Known gap: the symlink check in `load` and the spawn are two
+    /// steps, so the files could change in between. Accepted: plugins
+    /// live on a read-only squashfs and run as root anyway.
     pub fn exec_path(&self) -> PathBuf {
         self.dir.join(&self.manifest.exec)
     }

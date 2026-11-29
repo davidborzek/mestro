@@ -83,6 +83,36 @@ fn a_known_type_with_wrong_fields_is_malformed() {
 }
 
 #[test]
+fn an_error_never_embeds_unbounded_input() {
+    let huge = "x".repeat(60_000);
+    for line in [
+        format!(r#"{{"type":"log","level":"{huge}","msg":""}}"#),
+        format!(r#"{{"type":"command","cmd":7,"junk":"{huge}"}}"#),
+        format!("{{\"type\":\"{huge}"),
+        format!("{huge} not json"),
+    ] {
+        let Err(error) = PluginMessage::parse_line(&line) else {
+            panic!("accepted a bad line");
+        };
+        let text = error.to_string();
+        assert!(text.len() < 400, "{} bytes: {error:?}", text.len());
+    }
+}
+
+#[test]
+fn a_capped_error_message_cuts_at_a_character_boundary() {
+    let line = format!(
+        r#"{{"type":"log","level":"{}","msg":""}}"#,
+        "ä".repeat(5_000)
+    );
+    let Err(LineError::Malformed(text)) = PluginMessage::parse_line(&line) else {
+        panic!("expected a malformed message");
+    };
+    assert!(text.ends_with('…'), "{text}");
+    assert!(text.len() < 400);
+}
+
+#[test]
 fn a_message_of_the_other_direction_is_unknown() {
     assert_eq!(
         PluginMessage::parse_line("{\"type\":\"shutdown\"}"),
