@@ -289,7 +289,7 @@ fn run_update(job: Job) -> Result<(), String> {
     };
     let outcome = {
         let mut backend = backend.lock();
-        let outcome = install_from(&mut **backend, &mut body, sha256.as_deref());
+        let outcome = install_from(&mut **backend, &mut body, total, sha256.as_deref());
         backend.release();
         outcome
     };
@@ -330,11 +330,12 @@ fn run_update(job: Job) -> Result<(), String> {
     }
 }
 
-/// mount, refuse an undecided trial, prepare the inactive slot and
-/// stream the body into it
+/// mount, refuse an undecided trial, prepare the inactive slot (the
+/// `total` body bytes must fit) and stream the body into it
 fn install_from(
     backend: &mut dyn BootControl,
     body: &mut Body<'_>,
+    total: u64,
     sha256: Option<&str>,
 ) -> Result<update::Installed, update::Error> {
     backend.mount()?;
@@ -344,7 +345,9 @@ fn install_from(
     if update::undecided_trial(backend)? {
         return Err(update::Error::UndecidedTrial);
     }
-    let mut target = backend.begin_update()?;
+    // the upload's Content-Length is known: a full boot partition
+    // refuses here, before the old slot is touched
+    let mut target = backend.begin_update(Some(total))?;
     update::install(backend, &mut target, body, sha256)
 }
 
@@ -434,13 +437,19 @@ impl Read for Body<'_> {
 }
 
 /// the reply an installer failure becomes: the trial refusal is a
-/// refusal, everything else is the server's own trouble
+/// refusal, a full boot partition is 507, everything else is the
+/// server's own trouble
 fn install_failure(e: update::Error, unread_body: bool) -> Failure {
     let (status, message) = match e {
         update::Error::UndecidedTrial => (
             "409 Conflict",
             "this boot is an undecided trial — commit or abandon it first".to_string(),
         ),
+        // the boot partition cannot hold the image: the card is too
+        // full (or too small), not a server fault
+        e @ (update::Error::NoSpace { .. } | update::Error::StorageFull) => {
+            ("507 Insufficient Storage", e.to_string())
+        }
         e => ("500 Internal Server Error", e.to_string()),
     };
     Failure {
@@ -573,6 +582,9 @@ mod tests {
         card: Vec<u8>,
         mounted: bool,
         begin_update_calls: usize,
+        /// the image length the endpoint announced to the boot chain
+        announced_len: Option<u64>,
+        capacity: Option<usize>,
         armed: Vec<String>,
         discarded: Vec<String>,
         rebooted: bool,
@@ -588,6 +600,10 @@ mod tests {
         failing_cache_drop: bool,
         /// the boot chain dies while preparing the slot
         panics_at_begin: bool,
+        /// the boot partition has no room for the announced image
+        refuses_for_space: bool,
+        /// the card reports it is full after this many bytes
+        capacity: Option<usize>,
         /// letting go of the store never finishes — the real backend
         /// bounds its external sync/umount, and so must this fake
         stall_in_release: Option<stall::Wait>,
@@ -647,7 +663,14 @@ mod tests {
 
     impl Write for CardSink {
         fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            self.0.lock().card.extend_from_slice(bytes);
+            let mut probe = self.0.lock();
+            if probe
+                .capacity
+                .is_some_and(|capacity| probe.card.len() + bytes.len() > capacity)
+            {
+                return Err(io::ErrorKind::StorageFull.into());
+            }
+            probe.card.extend_from_slice(bytes);
             Ok(bytes.len())
         }
 
@@ -676,10 +699,18 @@ mod tests {
         fn trial_boot(&self) -> bool {
             self.quirks.undecided_trial_behind_mount
         }
-        fn begin_update(&mut self) -> Result<UpdateTarget, update::Error> {
+        fn begin_update(&mut self, image_len: Option<u64>) -> Result<UpdateTarget, update::Error> {
             assert!(!self.quirks.panics_at_begin, "the boot chain died");
             let mut probe = self.probe.lock();
             probe.begin_update_calls += 1;
+            probe.announced_len = image_len;
+            if self.quirks.refuses_for_space {
+                return Err(update::Error::NoSpace {
+                    needed: 6 << 20,
+                    free: 1 << 20,
+                });
+            }
+            probe.capacity = self.quirks.capacity;
             probe.card.clear();
             Ok(UpdateTarget {
                 slot: "slot-b".into(),
@@ -1025,6 +1056,61 @@ mod tests {
             let probe = rig.probe.lock();
             assert_eq!(probe.discarded, ["slot-b"]);
             assert!(probe.armed.is_empty(), "no trial of an unverified write");
+            assert!(!probe.rebooted);
+        });
+    }
+
+    #[test]
+    fn an_image_that_does_not_fit_is_a_507_and_touches_nothing() {
+        run(async {
+            let rig = Rig::with(Quirks {
+                refuses_for_space: true,
+                ..Quirks::default()
+            });
+            let mut server = start(rig.ota.clone()).await;
+            let body = image(5 * MIB);
+            let mut client = connect(server.addr, &request_head(Some(body.len()), ""), &body).await;
+            let (status, reply) = response(&mut client).await;
+            assert_eq!(status, 507);
+            assert!(reply.contains("not enough space"), "{reply}");
+            assert!(server.done.recv().await.unwrap().is_err());
+            {
+                let probe = rig.probe.lock();
+                assert_eq!(
+                    probe.announced_len,
+                    Some(body.len() as u64),
+                    "the Content-Length is what the boot chain checks"
+                );
+                assert!(probe.card.is_empty(), "nothing was written");
+                assert!(probe.armed.is_empty());
+                assert!(!probe.rebooted);
+            }
+            assert!(matches!(
+                server.phases.lock().last(),
+                Some(OtaPhase::Failed(m)) if m.contains("not enough space")
+            ));
+            assert!(!BUSY.load(Ordering::Acquire));
+            assert!(lock_is_free(&rig.lock_path()));
+        });
+    }
+
+    #[test]
+    fn a_card_that_fills_up_mid_upload_is_a_507_and_discards_the_slot() {
+        run(async {
+            let rig = Rig::with(Quirks {
+                capacity: Some(2 * MIB),
+                ..Quirks::default()
+            });
+            let mut server = start(rig.ota.clone()).await;
+            let body = image(5 * MIB);
+            let mut client = connect(server.addr, &request_head(Some(body.len()), ""), &body).await;
+            let (status, reply) = response(&mut client).await;
+            assert_eq!(status, 507);
+            assert!(reply.contains("ran full"), "{reply}");
+            assert!(server.done.recv().await.unwrap().is_err());
+            let probe = rig.probe.lock();
+            assert_eq!(probe.discarded, ["slot-b"], "the partial slot is removed");
+            assert!(probe.armed.is_empty(), "no trial of a partial write");
             assert!(!probe.rebooted);
         });
     }

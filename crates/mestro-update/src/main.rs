@@ -194,7 +194,8 @@ fn install(
         backend.release();
         return 1;
     }
-    let result = install_image(&mut out, backend, &mut source, expected_sha256);
+    let image_len = source.len;
+    let result = install_image(&mut out, backend, &mut source, image_len, expected_sha256);
     backend.release();
     match result {
         Ok(()) if reboot_after => {
@@ -213,16 +214,26 @@ fn install(
 }
 
 /// where the image comes from: a file, or stdin
-struct Source(Box<dyn Read>);
+struct Source {
+    reader: Box<dyn Read>,
+    /// the file's size; stdin's length is not known up front
+    len: Option<u64>,
+}
 
 impl Source {
     /// `Err(())`: the file does not exist (the message is printed)
     fn open(file: &str) -> Result<Self, ()> {
         if file == "-" {
-            Ok(Self(Box::new(std::io::stdin())))
+            Ok(Self {
+                reader: Box::new(std::io::stdin()),
+                len: None,
+            })
         } else if Path::new(file).is_file() {
             match std::fs::File::open(file) {
-                Ok(f) => Ok(Self(Box::new(f))),
+                Ok(f) => Ok(Self {
+                    len: f.metadata().ok().map(|meta| meta.len()),
+                    reader: Box::new(f),
+                }),
                 Err(e) => {
                     eprintln!("cannot read {file}: {e}");
                     Err(())
@@ -237,18 +248,21 @@ impl Source {
 
 impl Read for Source {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        self.0.read(buf)
+        self.reader.read(buf)
     }
 }
 
-/// stream the image in, with the progress lines the image's logs know
+/// stream the image in, with the progress lines the image's logs
+/// know. `image_len` is the size when known up front: an image that
+/// does not fit is refused before the store is touched
 fn install_image(
     out: &mut dyn Write,
     backend: &mut dyn BootControl,
     image: &mut dyn Read,
+    image_len: Option<u64>,
     expected_sha256: Option<&str>,
 ) -> Result<(), Error> {
-    let mut target = backend.begin_update()?;
+    let mut target = backend.begin_update(image_len)?;
     writeln!(
         out,
         "writing {} (running: {}) …",
@@ -814,7 +828,7 @@ mod tests {
         fn trial_boot(&self) -> bool {
             self.undecided_trial
         }
-        fn begin_update(&mut self) -> Result<UpdateTarget, Error> {
+        fn begin_update(&mut self, _image_len: Option<u64>) -> Result<UpdateTarget, Error> {
             Ok(UpdateTarget {
                 slot: self.slot.clone(),
                 running: self.running.clone(),
@@ -856,7 +870,7 @@ mod tests {
         let mut backend = FakeBoot::new();
         let mut out = Vec::new();
         let sha = sha_of(b"image");
-        install_image(&mut out, &mut backend, &mut &b"image"[..], Some(&sha)).unwrap();
+        install_image(&mut out, &mut backend, &mut &b"image"[..], None, Some(&sha)).unwrap();
         assert_eq!(
             String::from_utf8(out).unwrap(),
             format!("writing Image.b (running: Image.a) …\nready: Image.b ({sha})\n")
@@ -867,7 +881,7 @@ mod tests {
     fn install_without_a_sha_prints_the_written_hash() {
         let mut backend = FakeBoot::new();
         let mut out = Vec::new();
-        install_image(&mut out, &mut backend, &mut &b"image"[..], None).unwrap();
+        install_image(&mut out, &mut backend, &mut &b"image"[..], None, None).unwrap();
         let sha = sha_of(b"image");
         assert_eq!(
             String::from_utf8(out).unwrap(),
@@ -881,7 +895,8 @@ mod tests {
     fn a_failed_install_prints_nothing_but_the_writing_line() {
         let mut backend = FakeBoot::new();
         let mut out = Vec::new();
-        let err = install_image(&mut out, &mut backend, &mut &b"image"[..], Some("0")).unwrap_err();
+        let err =
+            install_image(&mut out, &mut backend, &mut &b"image"[..], None, Some("0")).unwrap_err();
         assert_eq!(
             err.to_string(),
             format!("sha256 mismatch: got {}, want 0", sha_of(b"image"))
