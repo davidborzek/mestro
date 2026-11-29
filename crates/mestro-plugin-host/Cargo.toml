@@ -6,21 +6,38 @@ license = "GPL-3.0-or-later"
 # never published to crates.io
 publish = false
 
+[[bin]]
+# the scripted plugin of the supervisor's integration tests, driven
+# by FAKE_* variables (tests/support/fake_plugin.rs). Nothing ships
+# it: the image builds `-p mestro` and `-p mestro-update` only
+name = "fake-plugin"
+path = "tests/support/fake_plugin.rs"
+test = false
+doc = false
+
 [dependencies]
-# the plugin protocol version and the control vocabulary a plugin
-# speaks (the `command` setting kind expands from it)
+# the plugin protocol and the control vocabulary a plugin speaks
+# (the `command` setting kind expands from it)
 mestro-ipc = { path = "../mestro-ipc", version = "0.1.0" }
-# the build-time path helper (`paths::setting`)
+# the build-time path helper (`paths::setting`) and the audited
+# kill(2) wrapper — this crate itself forbids unsafe
 mestro-os = { path = "../mestro-os", version = "0.1.0" }
 # the manifest's derives
 serde = { workspace = true }
 # plugin.toml
 toml = "1"
+# the supervisor: child processes, line I/O, timers, the per-plugin
+# channels and tasks
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "process", "io-util"] }
 tracing = { workspace = true }
 
 [dev-dependencies]
+# the config values the tests send
+serde_json = "1"
 # plugin dirs
 tempfile = "3"
+# paused time for the backoff and kill-grace tests
+tokio = { version = "1", features = ["test-util"] }
 
 [lints.rust]
 # a process boundary, no unsafe anywhere
