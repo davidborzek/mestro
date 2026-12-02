@@ -1544,6 +1544,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#boot-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boot messages
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bug-reports-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1854,6 +1865,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#boot-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boot messages
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#bug-reports-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1954,6 +1976,23 @@
 
 
 <h1 id="troubleshooting-and-logs">Troubleshooting and logs<a class="headerlink" href="#troubleshooting-and-logs" title="Permanent link">&para;</a></h1>
+<h2 id="boot-messages">Boot messages<a class="headerlink" href="#boot-messages" title="Permanent link">&para;</a></h2>
+<p>The panel stays black from power-on until the boot splash: the
+kernel console runs on <code>tty3</code> (the panel shows <code>tty1</code>), with <code>quiet
+loglevel=3</code>, no kernel logo (<code>logo.nologo</code>) and no cursor
+(<code>vt.global_cursor_default=0</code>). Nothing is lost, it only doesn't
+reach the screen:</p>
+<ul>
+<li><code>dmesg</code> over <a href="../ssh/">SSH</a> shows the kernel log of the running boot.</li>
+<li>After an update, the trial boot keeps a copy in
+  <code>/data/state/mestro/trial-boot/dmesg.txt</code>.</li>
+<li>A serial cable on the GPIO header (<code>ttyAMA0</code>, 115200 baud) always
+  shows everything.</li>
+</ul>
+<p>To see the messages on the panel again, edit <code>cmdline.txt</code> on the
+boot partition (FAT, readable on any computer): change
+<code>console=tty3</code> back to <code>console=tty1</code> and remove <code>quiet loglevel=3</code>
+and <code>logo.nologo</code>. An OTA update leaves this file alone.</p>
 <h2 id="bug-reports-diagnostics">Bug reports (diagnostics)<a class="headerlink" href="#bug-reports-diagnostics" title="Permanent link">&para;</a></h2>
 <p>The web app's Settings → Info → <em>Download diagnostics</em> saves one
 JSON file (<code>GET /diagnostics</code>, paired phones only): the version,

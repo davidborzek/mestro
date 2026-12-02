@@ -2090,6 +2090,13 @@ stamps: nothing is recompiled, every package installs again into the
 fresh target — what CI's clean build gives. <code>-fast</code> skips that for
 a quick edit-and-flash loop; use the plain target before an image
 you ship.</p>
+<p>Neither target re-runs a package that is already built, so a local
+<code>output/</code> keeps two things a defconfig or board edit should change:
+changed package options (util-linux's <code>partx</code>, say) and the boot
+splash, which psplash copies only when it unpacks its source. After
+such an edit, clean that package first:
+<code>image/scripts/enter.sh make util-linux-dirclean psplash-dirclean</code>.
+CI builds from scratch and never hits this.</p>
 <h2 id="the-buildroot-pin">The Buildroot pin<a class="headerlink" href="#the-buildroot-pin" title="Permanent link">&para;</a></h2>
 <p><code>buildroot/</code> is a git submodule pinned to a stable tag
 (2026.08.x). Buildroot releases quarterly; a regular series gets
