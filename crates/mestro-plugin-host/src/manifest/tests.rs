@@ -1,6 +1,7 @@
 use super::*;
 use mestro_ipc::command::Command;
 use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
 
 const GPIO: &str = r#"
 name = "gpio"
@@ -520,4 +521,158 @@ fn build_rs_reruns_on_every_variable_read_here() {
             "build.rs must emit rerun-if-env-changed for {var}"
         );
     }
+}
+
+// --- the log cannot be filled from a manifest --------------------------
+
+#[derive(Clone, Default)]
+struct Captured(Arc<Mutex<Vec<String>>>);
+
+struct Capture(Captured);
+
+struct MessageOf(String);
+
+impl tracing::field::Visit for MessageOf {
+    fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+        if field.name() == "message" {
+            self.0 = format!("{value:?}");
+        }
+    }
+}
+
+impl tracing::Subscriber for Capture {
+    fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+        true
+    }
+    fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+    fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+    fn event(&self, event: &tracing::Event<'_>) {
+        let mut message = MessageOf(String::new());
+        event.record(&mut message);
+        self.0 .0.lock().unwrap().push(message.0);
+    }
+    fn enter(&self, _: &tracing::span::Id) {}
+    fn exit(&self, _: &tracing::span::Id) {}
+}
+
+/// capture this thread's log until the guard drops
+fn capture_log() -> (Captured, tracing::subscriber::DefaultGuard) {
+    let captured = Captured::default();
+    let guard = tracing::subscriber::set_default(Capture(captured.clone()));
+    (captured, guard)
+}
+
+impl Captured {
+    fn containing(&self, needle: &str) -> Vec<String> {
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|line| line.contains(needle))
+            .cloned()
+            .collect()
+    }
+}
+
+#[test]
+fn an_over_large_manifest_is_rejected_without_its_content() {
+    let root = tempfile::tempdir().unwrap();
+    install(root.path(), "big", &manifest_for("big"), Some("run"));
+    let path = root.path().join("big/plugin.toml");
+    let mut text = std::fs::read_to_string(&path).unwrap();
+    text.push_str(&"x".repeat(1024 * 1024));
+    std::fs::write(&path, &text).unwrap();
+    let message = Plugin::load(&root.path().join("big"))
+        .unwrap_err()
+        .to_string();
+    assert!(message.contains("64 KiB"), "{message}");
+    assert!(message.len() < 200, "{message}");
+    assert!(!message.contains("xxxx"), "the content reaches the error");
+}
+
+#[test]
+fn a_huge_name_or_kind_yields_a_short_error() {
+    let text = format!(
+        "name = \"{}\"\nversion = \"1\"\nexec = \"run\"\nprotocol = 1\n",
+        "a".repeat(50_000)
+    );
+    let message = Manifest::parse(&text, "amp").unwrap_err().to_string();
+    assert!(message.len() < 300, "{} bytes: {message}", message.len());
+    assert!(message.contains("is not the directory name"), "{message}");
+
+    let kind = format!("{{ type = \"{}\" }}", "x".repeat(50_000));
+    let text = format!(
+        "name = \"amp\"\nversion = \"1\"\nexec = \"run\"\nprotocol = 1\n[[setting]]\nkey = \"a\"\nlabel = \"L\"\nkind = {kind}\n"
+    );
+    let message = Manifest::parse(&text, "amp").unwrap_err().to_string();
+    assert!(message.len() < 300, "{} bytes: {message}", message.len());
+    assert!(message.contains("is not supported"), "{message}");
+}
+
+#[test]
+fn a_huge_invalid_manifest_yields_a_short_error() {
+    let text = format!("name = \"{}\"", "a".repeat(50_000));
+    let message = Manifest::parse(&text, "amp").unwrap_err().to_string();
+    assert!(message.len() < 300, "{} bytes: {message}", message.len());
+}
+
+#[test]
+fn many_unknown_keys_yield_one_capped_line() {
+    let (log, _guard) = capture_log();
+    let mut text = String::from("name = \"amp\"\nversion = \"1\"\nexec = \"run\"\nprotocol = 1\n");
+    text.push_str(&format!("{} = 1\n", "k".repeat(50_000)));
+    for n in 0..10_000 {
+        text.push_str(&format!("k{n} = 1\n"));
+    }
+    Manifest::parse(&text, "amp").unwrap();
+    // the same manifest again: nothing is re-logged
+    Manifest::parse(&text, "amp").unwrap();
+    let lines = log.containing("unknown manifest keys");
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].len() < 300,
+        "{} bytes: {}",
+        lines[0].len(),
+        lines[0]
+    );
+    assert!(lines[0].contains("+9993 more"), "{}", lines[0]);
+}
+
+#[test]
+fn a_broken_dir_is_logged_once_per_distinct_error() {
+    let (log, _guard) = capture_log();
+    let root = tempfile::tempdir().unwrap();
+    install(root.path(), "hollow", &manifest_for("hollow"), None);
+    for _ in 0..25 {
+        discover(root.path());
+    }
+    assert_eq!(
+        log.containing("skipped").len(),
+        1,
+        "once, not per discovery"
+    );
+    // a different problem in the same dir is a new line…
+    std::fs::write(root.path().join("hollow/plugin.toml"), "name = ").unwrap();
+    for _ in 0..25 {
+        discover(root.path());
+    }
+    assert_eq!(log.containing("skipped").len(), 2);
+    // …and nothing is re-logged after that
+    for _ in 0..25 {
+        discover(root.path());
+    }
+    assert_eq!(log.containing("skipped").len(), 2);
+}
+
+#[test]
+fn a_missing_plugin_dir_is_logged_once() {
+    let (log, _guard) = capture_log();
+    let root = tempfile::tempdir().unwrap();
+    for _ in 0..25 {
+        assert!(discover(&root.path().join("nope")).is_empty());
+    }
+    assert_eq!(log.containing("no plugins").len(), 1);
 }
