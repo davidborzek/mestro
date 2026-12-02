@@ -131,18 +131,41 @@ Lint policy:
 
 ## Slint comes from crates.io at an exact pin
 
-`Cargo.toml` pins every slint crate (`slint`, `slint-interpreter`,
-`slint-build` and the internal `i-slint-core`/`i-slint-compiler`)
-to the same exact version (`=x.y.z`) of the latest crates.io
-release; the internal crates must match `slint`'s version exactly.
-Renovate updates them all in one PR together with the `slint-lsp`
-CI pin — never automerged, because a bump can change rendering:
-re-run the snapshot tests (`--ignored`, see AGENTS.md) and
-re-export the mock previews, then compare against the previous
-renders. Consequences:
+`crates/mestro/Cargo.toml` pins every slint crate (`slint`,
+`slint-interpreter`, `slint-build` and the internal
+`i-slint-core`/`i-slint-compiler`) to the same exact version
+(`=x.y.z`) of the latest crates.io release. The internal crates are
+there only to name `InternalToken` and `ComponentSelection` for the
+runtime VU skins (`crates/mestro/src/vu/`), and they must match
+`slint`'s version exactly. Renovate updates them all in one PR
+together with the `slint-lsp` CI pin — never automerged, because a
+bump can change rendering: re-run the snapshot tests (`--ignored`,
+see AGENTS.md) and re-export the mock previews, then compare against
+the previous renders.
 
-- build variants: base = player (linuxkms only,
-  `--no-default-features`), the `desktop` feature adds winit
+## Build variants
+
+The `mestro` crate builds two ways:
+
+- **desktop** (the default): the winit backend with the skia
+  renderer, a window under a compositor, for development. Plain
+  `cargo build` / `cargo run`.
+- **player** (the Pi image): `--no-default-features --features
+  linuxkms,ota,rpi,wifi-setup,audio-output,timezone`, straight on
+  DRM with femtovg.
+
+| feature | what it adds |
+|---|---|
+| `desktop` | the winit backend and the skia renderer (femtovg's glutin lacks wayland EGL) |
+| `linuxkms` | the DRM/KMS backend and the `--output` flag (`SLINT_DRM_OUTPUT`) |
+| `ota` | the web app's system update (`POST /ota`, through `mestro-update`); answers "unavailable" without a boot backend |
+| `rpi` | the Raspberry Pi firmware boot control for the A/B update (the `config.txt`/`tryboot.txt` slots, the tryboot reboot) |
+| `wifi-setup` | the setup hotspot, the wpa_supplicant client, the captive portal and the factory reset's wifi half |
+| `audio-output` | the web app's audio output picker and squeezelite's env file |
+| `timezone` | the web app's time zone picker (a desktop follows the OS zone) |
+
+The feature comments in `crates/mestro/Cargo.toml` are the source of
+truth; CI builds and lints both variants.
 
 ## Music Assistant protocol notes
 
