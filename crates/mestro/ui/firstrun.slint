@@ -43,28 +43,38 @@ export component FirstRunView inherits Rectangle {
     // it, so it must not come from their own size)
     property <length> text-w: Math.min(260px, root.width - 2 * root.pad - root.gap - root.qr-size);
 
+    // the row fills the screen and centers its content both ways
+    // (with only x/y set it took its natural height and stuck to
+    // the top edge)
     HorizontalLayout {
         x: 0px;
         y: 0px;
+        width: root.width;
+        height: root.height;
         padding: root.pad;
         spacing: root.gap;
         alignment: center;
 
         // the QR plate: quiet zone is baked into the image, the
-        // white plate keeps it scannable on the dark UI
-        if root.remote-url != "": Rectangle {
-            width: root.qr-size;
-            height: self.width;
-            border-radius: 10px;
-            background: #ffffff;
+        // white plate keeps it scannable on the dark UI; centered
+        // in the full-height row
+        if root.remote-url != "": VerticalLayout {
+            alignment: center;
 
-            Image {
-                x: 8px;
-                y: 8px;
-                width: parent.width - 16px;
-                height: parent.height - 16px;
-                source: root.qr;
-                image-rendering: pixelated;
+            Rectangle {
+                width: root.qr-size;
+                height: self.width;
+                border-radius: 10px;
+                background: #ffffff;
+
+                Image {
+                    x: 8px;
+                    y: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height - 16px;
+                    source: root.qr;
+                    image-rendering: pixelated;
+                }
             }
         }
 
