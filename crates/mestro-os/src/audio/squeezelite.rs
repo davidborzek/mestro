@@ -69,6 +69,8 @@ struct Paths<'a> {
     /// keyed by it
     env_file: &'a Path,
     asound_dir: &'a Path,
+    /// where the HDMI connectors' `status` lives
+    drm_dir: &'a Path,
 }
 
 /// what mestro derives without a setting: decided once, at startup (a
@@ -82,6 +84,9 @@ struct Derived {
 /// the device a startup run derives `OUTPUT` from
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Pick {
+    /// where the card stands in the automatic pick ([`pick_rank`]),
+    /// best first
+    rank: u8,
     id: String,
     usb: bool,
 }
@@ -138,11 +143,18 @@ fn is_usb(card: &Card) -> bool {
     card.driver.eq_ignore_ascii_case("USB-Audio")
 }
 
-/// the Pi's own jack and HDMI ports: never a default, squeezelite's
-/// own default does as well
+/// the Pi's own jack and HDMI ports: the automatic pick's last
+/// ranks (a USB DAC, a HAT and a connected HDMI port come first)
 fn is_builtin(card: &Card) -> bool {
-    let driver = card.driver.to_ascii_lowercase();
-    driver.starts_with("bcm2835") || driver.starts_with("vc4-hdmi")
+    is_hdmi(card) || is_jack(card)
+}
+
+fn is_hdmi(card: &Card) -> bool {
+    card.driver.to_ascii_lowercase().starts_with("vc4-hdmi")
+}
+
+fn is_jack(card: &Card) -> bool {
+    card.driver.to_ascii_lowercase().starts_with("bcm2835")
 }
 
 /// the card's first playback device (`hw:CARD=<id>`, `,DEV=<n>`
@@ -156,34 +168,54 @@ fn first_output(card: &Card, outputs: &[Output]) -> Option<String> {
         .map(|output| output.id.clone())
 }
 
-/// the best card to default to: a USB DAC, else any card that is
-/// not the built-in jack or HDMI (an I2S HAT). Cards without a
-/// playback device are no candidates; ties go to the lower card
-fn pick_output(cards: &[Card], outputs: &[Output]) -> Option<Pick> {
+/// where a card stands in the automatic pick, best first: a USB
+/// DAC, any other card that is not built in (an I2S HAT), an HDMI
+/// port with a connected sink, the headphone jack. An HDMI port
+/// with nothing connected has no rank at all: it is never picked
+fn pick_rank(card: &Card, drm_dir: &Path) -> Option<u8> {
+    if is_usb(card) {
+        Some(0)
+    } else if !is_builtin(card) {
+        Some(1)
+    } else if is_hdmi(card) {
+        outputs::hdmi_connected(drm_dir, card).then_some(2)
+    } else if is_jack(card) {
+        Some(3)
+    } else {
+        None
+    }
+}
+
+/// the best card to default to: the ranking of [`pick_rank`] — a
+/// USB DAC, else a HAT, else a connected HDMI port, else the
+/// headphone jack. Cards without a playback device are no
+/// candidates; ties go to the lower card
+fn pick_output(cards: &[Card], outputs: &[Output], drm_dir: &Path) -> Option<Pick> {
     cards
         .iter()
-        .filter(|card| !is_builtin(card))
         .filter_map(|card| {
             Some(Pick {
+                rank: pick_rank(card, drm_dir)?,
                 id: first_output(card, outputs)?,
                 usb: is_usb(card),
             })
         })
-        .min_by_key(|pick| !pick.usb)
+        .min_by_key(|pick| pick.rank)
 }
 
-fn current_pick(asound_dir: &Path) -> Option<Pick> {
+fn current_pick(asound_dir: &Path, drm_dir: &Path) -> Option<Pick> {
     pick_output(
         &outputs::list_cards(asound_dir),
         &outputs::list_outputs(asound_dir),
+        drm_dir,
     )
 }
 
 /// give a card that is still enumerating its time: poll until a USB
 /// DAC (the best there is) is there, for at most [`SETTLE_POLLS`] steps
-fn settle_output(asound_dir: &Path, runner: &mut dyn Squeezelite) {
+fn settle_output(asound_dir: &Path, drm_dir: &Path, runner: &mut dyn Squeezelite) {
     for poll in 0..=SETTLE_POLLS {
-        if current_pick(asound_dir).is_some_and(|pick| pick.usb) {
+        if current_pick(asound_dir, drm_dir).is_some_and(|pick| pick.usb) {
             return;
         }
         if poll < SETTLE_POLLS {
@@ -194,12 +226,17 @@ fn settle_output(asound_dir: &Path, runner: &mut dyn Squeezelite) {
 
 /// what the startup derives: the output (after the wait for a slow
 /// DAC) and the name
-fn derive(asound_dir: &Path, suffix: &str, runner: &mut dyn Squeezelite) -> Derived {
-    settle_output(asound_dir, runner);
-    let output = current_pick(asound_dir).map(|pick| pick.id);
+fn derive(
+    asound_dir: &Path,
+    drm_dir: &Path,
+    suffix: &str,
+    runner: &mut dyn Squeezelite,
+) -> Derived {
+    settle_output(asound_dir, drm_dir, runner);
+    let output = current_pick(asound_dir, drm_dir).map(|pick| pick.id);
     if output.is_none() {
         tracing::warn!(
-            "squeezelite: no sound card besides the built-in jack and HDMI — OUTPUT stays empty, squeezelite uses its own default"
+            "squeezelite: no sound card at all — OUTPUT stays empty, squeezelite uses its own default"
         );
     }
     Derived {
@@ -346,7 +383,7 @@ fn run(
     runner: &mut dyn Squeezelite,
 ) -> Result<(), String> {
     if let Some(suffix) = startup_suffix {
-        let derived = derive(paths.asound_dir, suffix, runner);
+        let derived = derive(paths.asound_dir, paths.drm_dir, suffix, runner);
         *DERIVED.lock() = Some(derived);
     }
     // the slot before the turn, like the switch (which holds the slot
@@ -386,6 +423,7 @@ fn device_paths() -> Paths<'static> {
     Paths {
         env_file: Path::new(SQUEEZELITE_ENV),
         asound_dir: Path::new(outputs::ASOUND_DIR),
+        drm_dir: Path::new(outputs::DRM_DIR),
     }
 }
 
@@ -521,16 +559,39 @@ mod tests {
         dir
     }
 
+    /// a fake /sys/class/drm: one connector directory per entry
+    /// (`("HDMI-A-1", "connected")` → `card1-HDMI-A-1/status`)
+    fn drm(entries: &[(&str, &str)]) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        for (connector, status) in entries {
+            let path = dir.path().join(format!("card1-{connector}"));
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(path.join("status"), status).unwrap();
+        }
+        dir
+    }
+
     fn pick(cards: &str, playback: &[u32], capture: &[u32]) -> Option<String> {
+        pick_with_drm(cards, playback, capture, &[])
+    }
+
+    /// the pick with a drm tree: one connector status per entry
+    fn pick_with_drm(
+        cards: &str,
+        playback: &[u32],
+        capture: &[u32],
+        entries: &[(&str, &str)],
+    ) -> Option<String> {
         let dir = asound(cards, playback, capture);
-        current_pick(dir.path()).map(|pick| pick.id)
+        let tree = drm(entries);
+        current_pick(dir.path(), tree.path()).map(|pick| pick.id)
     }
 
     #[test]
     fn a_usb_dac_beats_hdmi_and_the_headphone_jack() {
         let cards = format!("{BUILTIN}{USB_DAC}");
         assert_eq!(
-            pick(&cards, &[0, 1, 2, 3], &[]).as_deref(),
+            pick_with_drm(&cards, &[0, 1, 2, 3], &[], &[("HDMI-A-1", "connected")]).as_deref(),
             Some("hw:CARD=S3")
         );
     }
@@ -539,7 +600,7 @@ mod tests {
     fn a_hat_beats_hdmi_and_the_headphone_jack() {
         let cards = format!("{BUILTIN}{HAT}");
         assert_eq!(
-            pick(&cards, &[0, 1, 2, 3], &[]).as_deref(),
+            pick_with_drm(&cards, &[0, 1, 2, 3], &[], &[("HDMI-A-1", "connected")]).as_deref(),
             Some("hw:CARD=sndrpihifiberry")
         );
     }
@@ -551,14 +612,59 @@ mod tests {
     }
 
     #[test]
-    fn only_the_builtin_cards_leave_nothing_to_pick() {
-        assert_eq!(pick(BUILTIN, &[0, 1, 2], &[]), None);
+    fn a_connected_hdmi_beats_the_jack() {
+        assert_eq!(
+            pick_with_drm(BUILTIN, &[0, 1, 2], &[], &[("HDMI-A-1", "connected")]).as_deref(),
+            Some("hw:CARD=vc4hdmi0")
+        );
     }
 
     #[test]
-    fn a_capture_only_usb_card_is_no_output() {
+    fn the_second_hdmi_port_is_picked_when_only_it_is_connected() {
+        assert_eq!(
+            pick_with_drm(
+                BUILTIN,
+                &[0, 1, 2],
+                &[],
+                &[("HDMI-A-1", "disconnected"), ("HDMI-A-2", "connected")]
+            )
+            .as_deref(),
+            Some("hw:CARD=vc4hdmi1")
+        );
+    }
+
+    #[test]
+    fn a_disconnected_hdmi_is_skipped_the_jack_is_left() {
+        assert_eq!(
+            pick_with_drm(
+                BUILTIN,
+                &[0, 1, 2],
+                &[],
+                &[("HDMI-A-1", "disconnected"), ("HDMI-A-2", "disconnected")]
+            )
+            .as_deref(),
+            Some("hw:CARD=Headphones")
+        );
+    }
+
+    #[test]
+    fn without_a_drm_dir_hdmi_is_never_picked_the_jack_still_is() {
+        let dir = asound(BUILTIN, &[0, 1, 2], &[]);
+        assert_eq!(
+            current_pick(dir.path(), Path::new("/no/such/drm/dir"))
+                .map(|pick| pick.id)
+                .as_deref(),
+            Some("hw:CARD=Headphones")
+        );
+    }
+
+    #[test]
+    fn a_capture_only_usb_card_is_no_output_the_jack_is_picked() {
         let cards = format!("{BUILTIN}{USB_MIC}");
-        assert_eq!(pick(&cards, &[0, 1, 2], &[5]), None);
+        assert_eq!(
+            pick(&cards, &[0, 1, 2], &[5]).as_deref(),
+            Some("hw:CARD=Headphones")
+        );
     }
 
     #[test]
@@ -646,19 +752,28 @@ mod tests {
 
     struct Fixture {
         _asound: tempfile::TempDir,
+        _drm: tempfile::TempDir,
         _dir: tempfile::TempDir,
         env_file: PathBuf,
         asound_dir: PathBuf,
+        drm_dir: PathBuf,
     }
 
     impl Fixture {
         fn new(cards: &str, playback: &[u32]) -> Self {
+            Self::with_drm(cards, playback, &[])
+        }
+        /// with a drm tree: one connector status per entry
+        fn with_drm(cards: &str, playback: &[u32], entries: &[(&str, &str)]) -> Self {
             let asound = asound(cards, playback, &[]);
+            let tree = drm(entries);
             let dir = tempfile::tempdir().unwrap();
             Self {
                 env_file: dir.path().join("state/mestro/squeezelite.env"),
                 asound_dir: asound.path().to_path_buf(),
+                drm_dir: tree.path().to_path_buf(),
                 _asound: asound,
+                _drm: tree,
                 _dir: dir,
             }
         }
@@ -666,11 +781,12 @@ mod tests {
             Paths {
                 env_file: &self.env_file,
                 asound_dir: &self.asound_dir,
+                drm_dir: &self.drm_dir,
             }
         }
         /// what the startup derives on this machine
         fn derived(&self, suffix: &str) -> Derived {
-            derive(&self.asound_dir, suffix, &mut Fake::new())
+            derive(&self.asound_dir, &self.drm_dir, suffix, &mut Fake::new())
         }
         fn apply(&self, derived: &Derived, inputs: &Inputs, runner: &mut Fake) {
             apply(&self.paths(), derived, inputs, Trigger::Background, runner).unwrap();
@@ -688,7 +804,7 @@ mod tests {
     fn without_settings_the_file_holds_the_derived_values_and_squeezelite_restarts_once() {
         let fx = usb_fixture();
         let mut fake = Fake::new();
-        let derived = derive(&fx.asound_dir, "6BEC", &mut fake);
+        let derived = derive(&fx.asound_dir, &fx.drm_dir, "6BEC", &mut fake);
         assert_eq!(fake.settle_polls, 0, "a USB DAC needs no wait");
         fx.apply(
             &derived,
@@ -807,10 +923,10 @@ mod tests {
     }
 
     #[test]
-    fn only_builtin_cards_and_nothing_else_to_say_write_no_file_and_no_restart() {
-        let fx = Fixture::new(BUILTIN, &[0, 1, 2]);
+    fn no_sound_card_at_all_writes_no_file_and_no_restart() {
+        let fx = Fixture::new("--- no soundcards ---\n", &[]);
         let mut fake = Fake::new();
-        let derived = derive(&fx.asound_dir, "", &mut fake);
+        let derived = derive(&fx.asound_dir, &fx.drm_dir, "", &mut fake);
         assert_eq!(fake.settle_polls, SETTLE_POLLS, "a slow DAC is waited for");
         fx.apply(&derived, &settings("", "", "", "", ""), &mut fake);
         assert!(!fx.env_file.exists());
@@ -818,15 +934,37 @@ mod tests {
     }
 
     #[test]
-    fn only_builtin_cards_leave_output_empty_but_the_rest_still_applies() {
-        let fx = Fixture::new(BUILTIN, &[0, 1, 2]);
+    fn builtin_cards_only_derive_the_jack_with_no_extra_settle_wait() {
+        let fx = Fixture::with_drm(
+            BUILTIN,
+            &[0, 1, 2],
+            &[("HDMI-A-1", "disconnected"), ("HDMI-A-2", "disconnected")],
+        );
+        let mut fake = Fake::new();
+        let derived = derive(&fx.asound_dir, &fx.drm_dir, "", &mut fake);
+        assert_eq!(derived.output, "hw:CARD=Headphones");
+        assert_eq!(
+            fake.settle_polls, SETTLE_POLLS,
+            "the settle window still waits only for a USB DAC, as before"
+        );
+        fx.apply(&derived, &settings("", "", "", "", ""), &mut fake);
+        assert_eq!(fx.text(), file("hw:CARD=Headphones", "", "", ""));
+        assert_eq!(fake.restarts, 1);
+    }
+
+    #[test]
+    fn builtin_cards_only_derive_the_connected_hdmi_and_the_rest_still_applies() {
+        let fx = Fixture::with_drm(BUILTIN, &[0, 1, 2], &[("HDMI-A-2", "connected")]);
         let mut fake = Fake::new();
         fx.apply(
             &fx.derived("6BEC"),
             &settings("", "", "", "", "http://192.168.3.13:8095"),
             &mut fake,
         );
-        assert_eq!(fx.text(), file("", "mestro-6BEC", "192.168.3.13", ""));
+        assert_eq!(
+            fx.text(),
+            file("hw:CARD=vc4hdmi1", "mestro-6BEC", "192.168.3.13", "")
+        );
         assert_eq!(fake.restarts, 1);
     }
 
@@ -834,7 +972,7 @@ mod tests {
     fn a_hat_waits_for_a_late_usb_dac_then_takes_the_hat() {
         let fx = Fixture::new(&format!("{BUILTIN}{HAT}"), &[0, 1, 2, 3]);
         let mut fake = Fake::new();
-        let derived = derive(&fx.asound_dir, "", &mut fake);
+        let derived = derive(&fx.asound_dir, &fx.drm_dir, "", &mut fake);
         assert_eq!(derived.output, "hw:CARD=sndrpihifiberry");
         assert_eq!(fake.settle_polls, SETTLE_POLLS, "the whole window ran");
     }
@@ -852,7 +990,7 @@ mod tests {
                 std::fs::create_dir_all(dir.join("card4/pcm0p")).unwrap();
             }
         });
-        let derived = derive(&fx.asound_dir, "", &mut fake);
+        let derived = derive(&fx.asound_dir, &fx.drm_dir, "", &mut fake);
         assert_eq!(derived.output, "hw:CARD=S3");
         assert_eq!(fake.settle_polls, 3, "it stops as soon as the DAC is there");
     }
