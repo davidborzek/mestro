@@ -2807,7 +2807,7 @@ and nothing is touched.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>// → {"id": 13, "op": "audio", "action": "outputs"}
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{"id": 13, "ok": true, "data": {
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  "outputs": [
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    {"id": "hw:CARD=Headphones", "name": "bcm2835 Headphones", "current": false},
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    {"id": "hw:CARD=Headphones", "name": "Headphones", "current": false},
 </span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    {"id": "hw:CARD=S3", "name": "Topping S3", "current": true}
 </span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>  ],
 </span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>  "current": "hw:CARD=S3"    // the output squeezelite plays on (the audio.output setting, else the derived one), null when unknown
@@ -2821,7 +2821,8 @@ and nothing is touched.</p>
 plus <code>card&lt;N&gt;/pcm&lt;D&gt;p</code>; capture-only cards are no output). A
 card's first playback device is <code>hw:CARD=&lt;id&gt;</code>, further ones
 <code>hw:CARD=&lt;id&gt;,DEV=&lt;n&gt;</code>; <code>current</code> marks the entry squeezelite plays on
-(<code>,DEV=0</code> is the plain card).</p>
+(<code>,DEV=0</code> is the plain card). The built-in jack and HDMI ports get
+readable labels (<code>Headphones</code>, <code>HDMI 1</code>).</p>
 <p><code>set</code> accepts only an id from that list (anything else:
 <code>unknown audio output …</code>, nothing touched) and sets the <code>audio.output</code>
 setting through the normal settings write path (the settings push

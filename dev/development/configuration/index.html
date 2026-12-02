@@ -2774,7 +2774,7 @@ device settings the web app writes; <code>extra</code> is config-file only.</p>
 <tbody>
 <tr>
 <td><code>output</code></td>
-<td><code>hw:CARD=&lt;id&gt;</code> of a USB DAC (card driver <code>USB-Audio</code>), else an I2S/HAT card — never the built-in jack (<code>bcm2835…</code>) or HDMI (<code>vc4-hdmi</code>); nothing to pick → squeezelite's own default (a warning is logged). A DAC that enumerates slowly gets ~10 s before mestro decides; no hotplug — a DAC plugged in later is chosen in the web app, or found on the next boot</td>
+<td><code>hw:CARD=&lt;id&gt;</code> of the best card there is: a USB DAC (card driver <code>USB-Audio</code>), else an I2S/HAT card, else an HDMI port with something connected, else the built-in headphone jack (<code>bcm2835…</code>; the HDMI port is the <code>vc4-hdmi</code> card). An HDMI port with nothing plugged in is never picked; no card at all → squeezelite's own default (a warning is logged). A DAC that enumerates slowly gets ~10 s before mestro decides; no hotplug — a DAC plugged in later is chosen in the web app, or found on the next boot</td>
 <td>an ALSA device, e.g. <code>hw:CARD=S3</code>. The output picker in the web app sets it</td>
 </tr>
 <tr>
