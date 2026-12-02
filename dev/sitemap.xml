@@ -7,82 +7,112 @@
         <loc>https://davidborzek.github.io/mestro/dev/get-started/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/get-started/hardware/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/get-started/what-you-need/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/get-started/flash-the-image/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/get-started/put-mestro-on-the-sd-card/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/get-started/first-setup/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/get-started/set-up-your-player/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/get-started/try-it-on-a-desktop/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/get-started/install-the-app-on-your-phone/</loc>
       </url>
       <url>
         <loc>https://davidborzek.github.io/mestro/dev/using/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/using/now-playing/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/using/playing-music/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/using/queue-and-library/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/using/the-vu-meters/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/using/vu-meters/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/using/standby-and-the-clock/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/using/standby/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/using/the-screen/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/using/web-app/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/using/sound-output/</loc>
       </url>
       <url>
         <loc>https://davidborzek.github.io/mestro/dev/using/remote-control/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/using/home-assistant/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/using/updating-mestro/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/configuration/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/help/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/configuration/settings/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/help/troubleshooting/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/configuration/audio-output/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/help/report-a-problem/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/customization/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/customization/vu-skins/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/customization/standby-faces/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/image/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/image/layout/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/image/updates/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/image/wifi-setup/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/image/ssh/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/image/extensions/</loc>
-      </url>
-      <url>
-        <loc>https://davidborzek.github.io/mestro/dev/image/troubleshooting/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/help/starting-over/</loc>
       </url>
       <url>
         <loc>https://davidborzek.github.io/mestro/dev/development/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/configuration/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/audio-output/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/hardware/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/layout/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/updates/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/wifi-setup/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/ssh/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/extensions/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/image/troubleshooting/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/vu-skins/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/standby-faces/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/remote-protocol/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/remote-control/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/web-app-install/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/setup-wizard/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/now-playing-config/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/vu-cycle/</loc>
+      </url>
+      <url>
+        <loc>https://davidborzek.github.io/mestro/dev/development/standby-background/</loc>
       </url>
       <url>
         <loc>https://davidborzek.github.io/mestro/dev/development/architecture/</loc>
@@ -94,7 +124,7 @@
         <loc>https://davidborzek.github.io/mestro/dev/development/building-the-image/</loc>
       </url>
       <url>
-        <loc>https://davidborzek.github.io/mestro/dev/development/remote-protocol/</loc>
+        <loc>https://davidborzek.github.io/mestro/dev/development/try-it-on-a-desktop/</loc>
       </url>
       <url>
         <loc>https://davidborzek.github.io/mestro/dev/brand/</loc>
