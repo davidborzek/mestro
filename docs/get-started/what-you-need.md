@@ -4,15 +4,19 @@
 
 - **A Raspberry Pi 4.** The image is built for the Pi 4; other
   models are not supported yet.
-- **A touch screen**: the official Raspberry Pi 7" display, or a
-  compatible 5"/7" DSI panel. It connects to the Pi's display
-  connector, not to the HDMI port.
-- **Sound**: a USB DAC (a small box between the Pi and your amp,
-  or a USB headset DAC) works out of the box. A sound-card HAT
-  that sits on the Pi's pins works too, with one extra setting —
-  see [Sound output](../using/sound-output.md). The headphone
-  jack is not supported.
-- **An SD card**, 8 GB or more.
+- **A screen**: the official Raspberry Pi 7" touch display, or a
+  compatible 5"/7" DSI panel, is what mestro is built and tested
+  for; touch and brightness work out of the box. An HDMI screen
+  shows mestro too: touch works if the screen has USB touch, and
+  its brightness is set on the screen itself.
+- **Sound**: for good sound, a USB DAC (a small box between the Pi
+  and your amp) works out of the box. A sound-card HAT that sits
+  on the Pi's pins works too, with one extra setting — see
+  [Sound output](../using/sound-output.md). The Pi's own headphone
+  jack and HDMI audio work as well, but they are off by default and
+  sound noticeably worse.
+- **An SD card**, any size from 1 GB up: mestro runs from memory
+  and barely uses the card.
 - **Power** for the Pi (its own supply) and for the screen, if it
   needs one.
 

@@ -22,9 +22,10 @@ mestro picks the output at startup (feature `audio-output`):
   is the `overlays/` folder next to it; its kernel driver must be in
   the image — the four above are). Reboot. The card appears as a
   sound card, and mestro picks it. The
-  image ships `dtparam=audio=off` (no headphone jack card); remove
-  that line to get the Pi's jack back, then choose it under
-  Settings → Audio.
+  image ships `dtparam=audio=off` (no headphone jack card, the
+  Pi's analog output is noisy); remove that line to get the jack
+  back, then choose it under Settings → Audio. HDMI audio appears
+  with the KMS driver either way.
 - The built-in headphone jack and the HDMI ports are never picked
   automatically — with only those present `OUTPUT` stays empty and
   squeezelite uses its own default (mestro logs a warning).

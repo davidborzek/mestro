@@ -34,11 +34,11 @@ your phone.
 ## What you need
 
 - a **Raspberry Pi 4**;
-- a **touch screen**: the official Raspberry Pi 7" display, or a
-  compatible 5"/7" DSI panel;
+- a **screen**: the official Raspberry Pi 7" touch display or a
+  compatible 5"/7" DSI panel (an HDMI screen works too);
 - **sound**: a USB DAC or a sound-card HAT that sits on the Pi's
-  pins — the headphone jack is not supported;
-- an **SD card**, 8 GB or more;
+  pins, for good sound;
+- an **SD card**, any size from 1 GB up;
 - [Music Assistant](https://music-assistant.io/) running
   somewhere on your network.
 

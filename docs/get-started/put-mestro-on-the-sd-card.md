@@ -2,7 +2,7 @@
 
 Download `mestro-<version>-pi4.img.xz` from the
 [releases page](https://github.com/davidborzek/mestro/releases) and write
-it to an SD card (8 GB or more). Both tools below take the `.img.xz`
+it to an SD card (any size from 1 GB up). Both tools below take the `.img.xz`
 as it is, no need to unpack it first.
 
 === "Raspberry Pi Imager"

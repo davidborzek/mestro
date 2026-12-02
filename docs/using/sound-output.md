@@ -8,8 +8,11 @@
   the file lives on the SD card and opens in any editor on any
   computer. Step by step:
   [audio and the player](../development/audio-output.md).
-- The **headphone jack** and the HDMI ports are never used for
-  music.
+- The Pi's **headphone jack** and **HDMI audio** are off by default,
+  because they sound noticeably worse than a DAC. To use them
+  anyway: open `config.txt` on the SD card in any editor, delete the
+  line `dtparam=audio=off`, start the player again and choose the
+  output under *Settings → Audio*.
 
 ## Picking the output
 
