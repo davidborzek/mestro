@@ -6,15 +6,16 @@ squeezelite with the VISEXPORT shm ring for the VU meters, and a
 system that runs entirely from RAM — piCorePlayer-style.
 
 This section covers the image as it runs on the player. Flashing it and
-the first boot are in [Get started](../get-started/flash-the-image.md);
-building it yourself is in [Building the image](../development/building-the-image.md).
+the first boot are in [Get started](../../get-started/put-mestro-on-the-sd-card.md);
+building it yourself is in [Building the image](../building-the-image.md).
 
+- [Hardware](hardware.md) — the board, the panel, where settings live
 - [Layout and partitions](layout.md) — the two partitions, what lives on /data
 - [Updates](updates.md) — OTA, the A/B slots, the trial boot
 - [WiFi setup (hotspot)](wifi-setup.md)
 - [SSH access](ssh.md)
 - [Extensions (tcz)](extensions.md)
-- [Sound card / HAT](../configuration/audio-output.md)
+- [Sound card / HAT](../audio-output.md)
 - [Troubleshooting and logs](troubleshooting.md)
 
 ## Known limits

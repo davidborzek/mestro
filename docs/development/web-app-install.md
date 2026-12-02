@@ -4,7 +4,7 @@ An installable app (add it to your home
 screen) for what Music Assistant does not cover: the player's power,
 what the display shows, the VU skin, the backlight, every device
 setting, system updates. How the pairing works and what it can do:
-[the web protocol reference](../development/remote-protocol.md#auth-model).
+[the web protocol reference](remote-protocol.md#auth-model).
 
 ## Installing on a phone
 

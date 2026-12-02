@@ -2,7 +2,7 @@
 
 Analog faceplates, a spectrum analyzer, an inline
 LED meter; fed from squeezelite. Custom faceplates are a manifest
-plus SVG art ([VU skins](../customization/vu-skins.md)).
+plus SVG art ([VU skins](vu-skins.md)).
 
 ## The cycle
 

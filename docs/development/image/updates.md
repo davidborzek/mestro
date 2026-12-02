@@ -1,6 +1,6 @@
 # Updates (OTA, A/B, trial boot)
 
-From the web app: Settings → Info → System update, pick the
+From the web app: Settings → About → System update, pick the
 `Image` file. The upload streams straight into the inactive slot.
 
 
@@ -11,7 +11,7 @@ image size (the upload's `Content-Length`, or the file's size for
 `mestro-update install <file>`) plus 1 MiB for FAT clusters and the
 trial file, minus the old file in the target slot, which is replaced.
 If it does not fit the update stops before anything is touched — the
-web answers `507 Insufficient Storage` ([web protocol](../development/remote-protocol.md)), the CLI
+web answers `507 Insufficient Storage` ([web protocol](../remote-protocol.md)), the CLI
 prints the needed and free MiB and exits 1. A stream from stdin
 (`install -`) has no length up front: it is checked while writing,
 and a partition that runs full removes the partial slot file and

@@ -1,6 +1,6 @@
-# First setup
+# The setup wizard
 
-1. Flash the image to an SD card and boot ([Flash the image](flash-the-image.md)).
+1. Flash the image to an SD card and boot ([Put mestro on an SD card](../get-started/put-mestro-on-the-sd-card.md)).
 2. The screen shows a WiFi QR code: join the hotspot `mestro-XXXX`
    with your phone. The setup page opens by itself (otherwise open
    `mestro.setup` in the browser) — pick your network and enter its
@@ -15,7 +15,7 @@ player. No SSH, no editing files on the SD card.
 If the player later loses its network, it opens the hotspot again
 and keeps retrying the saved network every two minutes.
 
-The hotspot in detail: [WiFi setup (hotspot)](../image/wifi-setup.md).
+The hotspot in detail: [WiFi setup (hotspot)](image/wifi-setup.md).
 
 ## The setup wizard
 
@@ -34,10 +34,10 @@ overlay (QR code + wizard URL) until a verified connection exists.
 
 ## Updates
 
-**Updates** install from the web app (Settings → Info → System
+**Updates** install from the web app (Settings → About → System
 update) or over SSH, without re-flashing. Each update boots once on
 trial and falls back to the previous version by itself if it does
 not come up. Building the image yourself and adding extensions:
-[Building the image](../development/building-the-image.md) and
-[Extensions](../image/extensions.md); how updates work:
-[Updates](../image/updates.md).
+[Building the image](building-the-image.md) and
+[Extensions](image/extensions.md); how updates work:
+[Updates](image/updates.md).

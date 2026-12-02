@@ -60,11 +60,14 @@ web change,
 - `cargo deny check` and `cargo machete` clean (both run in the dev
   shell — CI runs the same commands)
 - new behavior has a test (Rust unit/integration or `bun test`)
-- docs updated when behavior or config changes:
-  `docs/configuration/settings.md` (every config key and `MESTRO_*` env
+- docs updated when behavior or config changes — the site is
+  user-first, plain-language pages under `docs/get-started/`,
+  `docs/using/` and `docs/help/`, everything technical under
+  `docs/development/`:
+  `docs/development/configuration.md` (every config key and `MESTRO_*` env
   var), `docs/development/remote-protocol.md` (web protocol, auth
-  model), `docs/image/` (image, OTA, recovery; flashing is
-  `docs/get-started/flash-the-image.md`, building
+  model), `docs/development/image/` (image, OTA, recovery; flashing is
+  `docs/get-started/put-mestro-on-the-sd-card.md`, building
   `docs/development/building-the-image.md`), and `docs/` builds
   clean with `zensical build --clean --strict`
 - CI (`.github/workflows/ci.yml`) runs on plain GitHub-hosted

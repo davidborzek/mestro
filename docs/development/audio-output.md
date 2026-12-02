@@ -6,7 +6,7 @@ config: it writes `/data/state/mestro/squeezelite.env` (`OUTPUT`, `NAME`,
 in the config file); an empty setting falls back to what mestro derives,
 and squeezelite restarts once when the file changes. Nothing on the data
 partition to edit. The details:
-[configuration](settings.md#audio).
+[configuration](configuration.md#audio).
 
 mestro picks the output at startup (feature `audio-output`):
 

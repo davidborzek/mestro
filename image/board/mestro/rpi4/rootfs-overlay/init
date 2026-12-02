@@ -16,7 +16,7 @@
 #      initramfs must stay mounted: it is the overlay's lower layer
 #
 # Extensions are the piCore-style package model: drop a squashfs
-# file on the data partition, reboot, done. See docs/get-started/flash-the-image.md.
+# file on the data partition, reboot, done. See docs/development/image/layout.md.
 
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 

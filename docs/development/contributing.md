@@ -48,7 +48,7 @@ crates/
   mestro-player/      the playback domain: source contract, state
                        machine, shell, cover seam, artwork palette
 web/               the companion web app (Svelte PWA)
-image/             the Buildroot player image (see the [image docs](../image/index.md))
+image/             the Buildroot player image (see the [image docs](image/index.md))
 ```
 
 ## Dev setup

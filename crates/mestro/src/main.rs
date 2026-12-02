@@ -197,7 +197,7 @@ fn main() {
     // the now-playing lists the settings UI can edit (chips)
     let np_state = Rc::new(RefCell::new(NpState::from(&config)));
     // the settings handle: UI edits land here — base ⊕ overlay,
-    // debounced persist (docs/configuration/settings.md)
+    // debounced persist (docs/development/configuration.md)
     let settings = Rc::new(Handle::new(overlay, base_tree, base_path));
     let restart = Rc::new(Cell::new(false));
     // the wifi manager's stop handle — set when wire_remote spawns

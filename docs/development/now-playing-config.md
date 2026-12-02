@@ -9,5 +9,5 @@ beside the text, or the cover edge to edge.
 color from the artwork, or stay in a warm amber.
 
 The `[now-playing]`, `[theme]` and `[background]` sections of the
-[config file](../configuration/settings.md#sections) set the layout, the
+[config file](configuration.md#sections) set the layout, the
 accent and the blurred backdrop.

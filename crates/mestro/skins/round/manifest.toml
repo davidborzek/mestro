@@ -1,5 +1,5 @@
 # The round VU as a manifest skin — the same format a custom
-# VU uses (see docs/customization/vu-skins.md "custom VUs" section). All geometry
+# VU uses (see docs/development/vu-skins.md "custom VUs" section). All geometry
 # is in faceplate design units; the engine scales the whole
 # faceplate uniformly to fit any window and centers the
 # meters+info group vertically.

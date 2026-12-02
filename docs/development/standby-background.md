@@ -2,7 +2,7 @@
 
 A dim clock (digital, analog or your own face) over
 black, the cover or a slideshow of your pictures
-([standby faces](../customization/standby-faces.md)). Dims the backlight.
+([standby faces](standby-faces.md)). Dims the backlight.
 
 ## Background
 

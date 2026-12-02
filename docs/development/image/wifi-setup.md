@@ -13,7 +13,7 @@ portal URI carry no port. A fallback hotspot retries the saved
 network every two minutes (never while a phone is connected to
 it); a hotspot that cannot start falls back to the last working
 network. The addresses are configurable in `[wifi]`
-([configuration](../configuration/settings.md)).
+([configuration](../configuration.md)).
 
 The image ships `regulatory.db` (wireless-regdb) — without it the
 kernel stays on the passive world regdom `00` and 5 GHz stays
