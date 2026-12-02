@@ -1,3 +1,5 @@
 # the whole system runs from the initramfs inside the kernel image —
 # no root device. ttyAMA0 for a serial console cable on the GPIO header.
-console=tty1 console=ttyAMA0,115200 net.ifnames=0 quiet loglevel=3
+# A silent panel from power-on to the splash: the console lives on
+# tty3 (the panel shows tty1), no kernel logo, no cursor
+console=tty3 console=ttyAMA0,115200 net.ifnames=0 quiet loglevel=3 logo.nologo vt.global_cursor_default=0

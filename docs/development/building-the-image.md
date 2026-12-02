@@ -65,6 +65,14 @@ fresh target — what CI's clean build gives. `-fast` skips that for
 a quick edit-and-flash loop; use the plain target before an image
 you ship.
 
+Neither target re-runs a package that is already built, so a local
+`output/` keeps two things a defconfig or board edit should change:
+changed package options (util-linux's `partx`, say) and the boot
+splash, which psplash copies only when it unpacks its source. After
+such an edit, clean that package first:
+`image/scripts/enter.sh make util-linux-dirclean psplash-dirclean`.
+CI builds from scratch and never hits this.
+
 ## The Buildroot pin
 
 `buildroot/` is a git submodule pinned to a stable tag
