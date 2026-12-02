@@ -8,11 +8,14 @@
   the file lives on the SD card and opens in any editor on any
   computer. Step by step:
   [audio and the player](../development/audio-output.md).
-- The Pi's **headphone jack** and **HDMI audio** are off by default,
-  because they sound noticeably worse than a DAC. To use them
-  anyway: open `config.txt` on the SD card in any editor, delete the
-  line `dtparam=audio=off`, start the player again and choose the
-  output under *Settings → Audio*.
+- **HDMI** works too: plug the Pi into a receiver or TV and the
+  music goes there, digital and lossless.
+- The Pi's **headphone jack** works as well, good enough for a
+  small speaker; a DAC sounds clearly better.
+
+With several outputs connected, mestro takes them in this order:
+USB DAC, HAT, HDMI (only a port with something plugged in), the
+headphone jack. You can always pick another one yourself.
 
 ## Picking the output
 

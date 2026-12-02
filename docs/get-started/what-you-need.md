@@ -9,12 +9,10 @@
   for; touch and brightness work out of the box. An HDMI screen
   shows mestro too: touch works if the screen has USB touch, and
   its brightness is set on the screen itself.
-- **Sound**: for good sound, a USB DAC (a small box between the Pi
-  and your amp) works out of the box. A sound-card HAT that sits
-  on the Pi's pins works too, with one extra setting — see
-  [Sound output](../using/sound-output.md). The Pi's own headphone
-  jack and HDMI audio work as well, but they are off by default and
-  sound noticeably worse.
+- **Sound**, any of these: a USB DAC (a small box between the Pi
+  and your amp), a sound-card HAT on the Pi's pins (one extra
+  setting), HDMI into a receiver or TV (digital, lossless), or the
+  Pi's headphone jack. See [Sound output](../using/sound-output.md).
 - **An SD card**, any size from 1 GB up: mestro runs from memory
   and barely uses the card.
 - **Power** for the Pi (its own supply) and for the screen, if it
