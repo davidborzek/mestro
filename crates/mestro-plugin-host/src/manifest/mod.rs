@@ -119,15 +119,116 @@ fn short(text: &str, max: usize) -> String {
 /// re-log the same broken manifest forever. The keys are path
 /// segments and the texts are capped, so the registry stays small.
 /// Returns whether the diagnostic is new.
-fn note_diagnostic(key: &str, text: &str) -> bool {
-    static REPORTED: OnceLock<Mutex<BTreeMap<String, BTreeSet<String>>>> = OnceLock::new();
-    let reported = REPORTED.get_or_init(|| Mutex::new(BTreeMap::new()));
+/// how many distinct diagnostics one key (a plugin dir or the root)
+/// is ever logged for
+const MAX_DIAGNOSTICS_PER_KEY: usize = 8;
+/// how many keys the registry ever tracks
+const MAX_TRACKED_KEYS: usize = 256;
+
+/// what the caller does with a diagnostic
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Note {
+    /// first time for this key: log it
+    Log,
+    /// seen before, or everything for this key is over: log nothing
+    Mute,
+    /// the key's budget is used up: log the one suppression line —
+    /// nothing after
+    Suppress,
+    /// more keys than the registry tracks: the one global
+    /// suppression line — no new key is logged after it
+    Capped,
+}
+
+/// the diagnostics already logged for one key
+struct KeyDiagnostics {
+    texts: BTreeSet<String>,
+    /// the suppression line for this key was logged
+    suppressed: bool,
+}
+
+/// the process-wide discovery registry
+struct Registry {
+    keys: BTreeMap<String, KeyDiagnostics>,
+    /// the global suppression line was logged
+    capped: bool,
+}
+
+fn registry() -> &'static Mutex<Registry> {
+    static REPORTED: OnceLock<Mutex<Registry>> = OnceLock::new();
+    REPORTED.get_or_init(|| {
+        Mutex::new(Registry {
+            keys: BTreeMap::new(),
+            capped: false,
+        })
+    })
+}
+
+/// which diagnostics were already logged for which keys (a plugin
+/// dir or the plugin root): a diagnostic is logged the first time its
+/// text is seen for that key, so repeated discovery cannot re-log
+/// the same broken manifest forever. Both the registry and the log
+/// are bounded — per key and in the number of keys; past either,
+/// one suppression line and then silence. Nothing is ever evicted,
+/// which would allow re-logging.
+fn note_diagnostic(key: &str, text: &str) -> Note {
     // plain inserts: a poisoned registry is still consistent
-    let mut reported = reported.lock().unwrap_or_else(PoisonError::into_inner);
-    reported
-        .entry(key.to_string())
-        .or_default()
-        .insert(text.to_string())
+    let mut registry = registry().lock().unwrap_or_else(PoisonError::into_inner);
+    // a new key beyond the cap: announced once, then silence — the
+    // tracked keys keep working
+    if registry.keys.len() >= MAX_TRACKED_KEYS && !registry.keys.contains_key(key) {
+        if registry.capped {
+            return Note::Mute;
+        }
+        registry.capped = true;
+        return Note::Capped;
+    }
+    if let Some(key_reported) = registry.keys.get_mut(key) {
+        if key_reported.suppressed || key_reported.texts.contains(text) {
+            return Note::Mute;
+        }
+        if key_reported.texts.len() >= MAX_DIAGNOSTICS_PER_KEY {
+            key_reported.suppressed = true;
+            return Note::Suppress;
+        }
+        key_reported.texts.insert(text.to_string());
+        return Note::Log;
+    }
+    registry.keys.insert(
+        key.to_string(),
+        KeyDiagnostics {
+            texts: BTreeSet::from([text.to_string()]),
+            suppressed: false,
+        },
+    );
+    Note::Log
+}
+
+/// the line to log for a diagnostic, if any: the text itself the
+/// first time per key (`shown` is the clipped prefix), a per-key or
+/// global suppression line past the bounds, nothing after
+fn diagnostic_line(key: &str, shown: &str, text: &str) -> Option<String> {
+    match note_diagnostic(key, text) {
+        Note::Log => Some(format!("{shown}: {text}")),
+        Note::Suppress => Some(format!("{shown}: further manifest problems suppressed")),
+        Note::Capped => Some(format!(
+            "more broken plugin dirs than {MAX_TRACKED_KEYS}: further ones suppressed"
+        )),
+        Note::Mute => None,
+    }
+}
+
+/// how many keys and distinct diagnostics the discovery registry
+/// holds — its bounds, for tests. Hidden: not part of the public
+/// surface.
+#[doc(hidden)]
+pub fn diagnostic_registry_size() -> (usize, usize) {
+    // plain reads: a poisoned registry is still consistent
+    let registry = registry().lock().unwrap_or_else(PoisonError::into_inner);
+    (
+        registry.keys.len(),
+        registry.keys.values().map(|key| key.texts.len()).sum(),
+    )
 }
 
 /// how many unknown manifest keys one log line names
@@ -190,10 +291,13 @@ impl Manifest {
             .collect();
         if !unknown.is_empty() {
             let listing = unknown_keys_line(&unknown);
-            // once per dir: repeated discovery must not re-log the
-            // same manifest's unknown keys forever
-            if note_diagnostic(dir_name, &format!("unknown keys: {listing}")) {
-                tracing::debug!("plugin {dir_name}: ignoring unknown manifest keys: {listing}");
+            let shown = format!("plugin {}", short(dir_name, 64));
+            if let Some(line) = diagnostic_line(
+                dir_name,
+                &shown,
+                &format!("ignoring unknown manifest keys: {listing}"),
+            ) {
+                tracing::debug!("{line}");
             }
         }
         let raw: RawManifest = table
@@ -581,10 +685,10 @@ pub fn discover(root: &Path) -> Vec<Plugin> {
     let entries = match std::fs::read_dir(root) {
         Ok(entries) => entries,
         Err(e) => {
-            // once per root: repeated discovery must not re-log it
-            let why = format!("no plugins in {}: {e}", root.display());
-            if note_diagnostic(&root.display().to_string(), &why) {
-                tracing::debug!("{why}");
+            let root_shown = root.display().to_string();
+            let shown = format!("no plugins in {}", short(&root_shown, 128));
+            if let Some(line) = diagnostic_line(&root_shown, &shown, &e.to_string()) {
+                tracing::debug!("{line}");
             }
             return Vec::new();
         }
@@ -602,11 +706,10 @@ pub fn discover(root: &Path) -> Vec<Plugin> {
         .filter_map(|dir| match Plugin::load(&dir) {
             Ok(plugin) => Some(plugin),
             Err(e) => {
-                // once per distinct error: repeated discovery must not
-                // re-log the same broken manifest forever
-                let why = e.to_string();
-                if note_diagnostic(&dir.display().to_string(), &format!("skipped: {why}")) {
-                    tracing::warn!("plugin {}: skipped: {why}", dir.display());
+                let dir_shown = dir.display().to_string();
+                let shown = format!("plugin {}", short(&dir_shown, 128));
+                if let Some(line) = diagnostic_line(&dir_shown, &shown, &format!("skipped: {e}")) {
+                    tracing::warn!("{line}");
                 }
                 None
             }
