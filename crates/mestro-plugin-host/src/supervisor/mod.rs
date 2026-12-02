@@ -308,6 +308,15 @@ impl Supervisor {
         self.confirmed_gone(name)
     }
 
+    /// tests: ask one plugin's task to stop without waiting for it
+    /// (its run ends on its own, the entry stays)
+    #[cfg(test)]
+    pub(crate) fn stop_signal_only(&mut self, name: &str) {
+        if let Some(running) = self.plugins.get(name) {
+            running.stop.send_replace(true);
+        }
+    }
+
     /// signal one plugin's task, wait for it in place, and hand its
     /// pending exit receiver over; the entry is removed only after
     /// the wait, never before
@@ -316,7 +325,10 @@ impl Supervisor {
             return;
         };
         running.stop.send_replace(true);
-        let _ = (&mut running.task).await;
+        // a JoinHandle must not be polled again once it completed
+        if !running.task.is_finished() {
+            let _ = (&mut running.task).await;
+        }
         let exit = running.ctx.take_unreaped();
         self.plugins.remove(name);
         if let Some(exit) = exit {
@@ -326,23 +338,17 @@ impl Supervisor {
 
     /// stop every plugin, all at once, within the grace periods;
     /// returns the names of the plugins whose process did not exit
-    /// (empty when all are gone). Like `stop`, the entries stay in
-    /// the map until each wait completed: a cancelled shutdown
-    /// leaves every plugin its start lock.
+    /// (empty when all are gone). Every plugin is signalled first,
+    /// then each one is waited for and handed over completely (entry
+    /// removed, pending exit adopted) before the next wait: a shutdown
+    /// cancelled at any point leaves every plugin its start lock.
     pub async fn shutdown(&mut self) -> Vec<String> {
         for running in self.plugins.values_mut() {
             running.stop.send_replace(true);
         }
-        let mut exits = Vec::new();
-        for (name, running) in self.plugins.iter_mut() {
-            let _ = (&mut running.task).await;
-            if let Some(exit) = running.ctx.take_unreaped() {
-                exits.push((name.clone(), exit));
-            }
-        }
-        self.plugins.clear();
-        for (name, exit) in exits {
-            self.unreaped.insert(name, exit);
+        let names: Vec<String> = self.plugins.keys().cloned().collect();
+        for name in names {
+            self.stop_and_adopt(&name).await;
         }
         let held: Vec<String> = self.unreaped.keys().cloned().collect();
         held.into_iter()
