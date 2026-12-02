@@ -67,7 +67,7 @@ let tzCurrent = "Europe/Berlin";
 // the audio picker: three devices, the last one never starts
 const BROKEN_OUTPUT = "hw:CARD=DAC2";
 const MOCK_OUTPUTS = [
-  { id: "hw:CARD=Headphones", name: "bcm2835 Headphones" },
+  { id: "hw:CARD=Headphones", name: "Headphones" },
   { id: "hw:CARD=S3", name: "Topping S3" },
   { id: BROKEN_OUTPUT, name: "Broken DAC (opens never)" },
 ];
