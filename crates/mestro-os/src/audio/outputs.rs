@@ -550,37 +550,38 @@ mod tests {
     }
 
     /// the Pi's two HDMI cards, in order
-    fn hdmi_cards() -> Vec<Card> {
-        parse_cards(PI_CARDS)
+    fn hdmi_cards() -> [Card; 2] {
+        let cards: Vec<Card> = parse_cards(PI_CARDS)
             .into_iter()
             .filter(|card| card.driver == "vc4-hdmi")
-            .collect()
+            .collect();
+        cards.try_into().expect("the Pi has two HDMI cards")
     }
 
     #[test]
     fn vc4hdmi0_is_connector_hdmi_a_1_and_vc4hdmi1_hdmi_a_2() {
-        let cards = hdmi_cards();
-        assert_eq!(hdmi_port(&cards[0]), Some(0));
-        assert_eq!(hdmi_port(&cards[1]), Some(1));
+        let [hdmi0, hdmi1] = hdmi_cards();
+        assert_eq!(hdmi_port(&hdmi0), Some(0));
+        assert_eq!(hdmi_port(&hdmi1), Some(1));
         let tree = drm(&[("HDMI-A-1", "connected"), ("HDMI-A-2", "disconnected")]);
-        assert!(hdmi_connected(tree.path(), &cards[0]));
-        assert!(!hdmi_connected(tree.path(), &cards[1]));
+        assert!(hdmi_connected(tree.path(), &hdmi0));
+        assert!(!hdmi_connected(tree.path(), &hdmi1));
         // the status decides, its trailing newline and all
         let tree = drm(&[("HDMI-A-1", "disconnected\n")]);
-        assert!(!hdmi_connected(tree.path(), &cards[0]));
+        assert!(!hdmi_connected(tree.path(), &hdmi0));
         // a status that is not `connected` never counts
         let tree = drm(&[("HDMI-A-1", "unknown")]);
-        assert!(!hdmi_connected(tree.path(), &cards[0]));
+        assert!(!hdmi_connected(tree.path(), &hdmi0));
     }
 
     #[test]
     fn without_the_connector_no_hdmi_port_counts_as_connected() {
-        let cards = hdmi_cards();
-        assert!(!hdmi_connected(Path::new("/no/such/drm/dir"), &cards[0]));
+        let [hdmi0, _] = hdmi_cards();
+        assert!(!hdmi_connected(Path::new("/no/such/drm/dir"), &hdmi0));
         // a connector directory without its status file
         let empty = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(empty.path().join("card1-HDMI-A-1")).unwrap();
-        assert!(!hdmi_connected(empty.path(), &cards[0]));
+        assert!(!hdmi_connected(empty.path(), &hdmi0));
     }
 
     #[test]
