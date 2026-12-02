@@ -3,7 +3,7 @@ import { audioTextFields, currentOutput, outputLabel, switchOutput, type AudioSe
 import type { AudioOutput, Field, Schema } from "./protocol";
 
 const OUTPUTS: AudioOutput[] = [
-  { id: "hw:CARD=Headphones", name: "bcm2835 Headphones", current: true },
+  { id: "hw:CARD=Headphones", name: "Headphones", current: true },
   { id: "hw:CARD=S3", name: "Topping S3", current: false },
 ];
 
@@ -17,7 +17,7 @@ describe("currentOutput", () => {
 
 describe("outputLabel", () => {
   test("names the current device, else the placeholder", () => {
-    expect(outputLabel(OUTPUTS, "none")).toBe("bcm2835 Headphones");
+    expect(outputLabel(OUTPUTS, "none")).toBe("Headphones");
     expect(outputLabel([OUTPUTS[1]], "none")).toBe("none");
   });
 });

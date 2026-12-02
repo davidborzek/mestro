@@ -312,7 +312,7 @@ and nothing is touched.
 // → {"id": 13, "op": "audio", "action": "outputs"}
 {"id": 13, "ok": true, "data": {
   "outputs": [
-    {"id": "hw:CARD=Headphones", "name": "bcm2835 Headphones", "current": false},
+    {"id": "hw:CARD=Headphones", "name": "Headphones", "current": false},
     {"id": "hw:CARD=S3", "name": "Topping S3", "current": true}
   ],
   "current": "hw:CARD=S3"    // the output squeezelite plays on (the audio.output setting, else the derived one), null when unknown
@@ -327,7 +327,8 @@ and nothing is touched.
 plus `card<N>/pcm<D>p`; capture-only cards are no output). A
 card's first playback device is `hw:CARD=<id>`, further ones
 `hw:CARD=<id>,DEV=<n>`; `current` marks the entry squeezelite plays on
-(`,DEV=0` is the plain card).
+(`,DEV=0` is the plain card). The built-in jack and HDMI ports get
+readable labels (`Headphones`, `HDMI 1`).
 
 `set` accepts only an id from that list (anything else:
 `unknown audio output …`, nothing touched) and sets the `audio.output`

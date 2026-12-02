@@ -211,7 +211,7 @@ device settings the web app writes; `extra` is config-file only.
 
 | key | empty means | set |
 |---|---|---|
-| `output` | `hw:CARD=<id>` of a USB DAC (card driver `USB-Audio`), else an I2S/HAT card — never the built-in jack (`bcm2835…`) or HDMI (`vc4-hdmi`); nothing to pick → squeezelite's own default (a warning is logged). A DAC that enumerates slowly gets ~10 s before mestro decides; no hotplug — a DAC plugged in later is chosen in the web app, or found on the next boot | an ALSA device, e.g. `hw:CARD=S3`. The output picker in the web app sets it |
+| `output` | `hw:CARD=<id>` of the best card there is: a USB DAC (card driver `USB-Audio`), else an I2S/HAT card, else an HDMI port with something connected, else the built-in headphone jack (`bcm2835…`; the HDMI port is the `vc4-hdmi` card). An HDMI port with nothing plugged in is never picked; no card at all → squeezelite's own default (a warning is logged). A DAC that enumerates slowly gets ~10 s before mestro decides; no hotplug — a DAC plugged in later is chosen in the web app, or found on the next boot | an ALSA device, e.g. `hw:CARD=S3`. The output picker in the web app sets it |
 | `name` | `mestro-XXXX`: the last 4 hex digits of the wifi interface's MAC (the player id when there is no wifi), uppercase — the hotspot's name uses the same digits | the player's name in Music Assistant |
 | `server` | the host of `[music-assistant] url` (`http://192.168.3.13:8095` → `192.168.3.13`; slimproto's port 3483 is squeezelite's default); none without a url → squeezelite discovers the server itself | the Music Assistant host (or `host`) to connect to |
 | `extra` | none | further squeezelite flags, passed verbatim and split on whitespace (`-r -Z 100`); not in the web app |

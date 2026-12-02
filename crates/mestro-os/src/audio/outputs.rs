@@ -14,6 +14,10 @@ use std::time::Duration;
 /// Linux fact, not an image choice
 pub const ASOUND_DIR: &str = "/proc/asound";
 
+/// the kernel's DRM connector tree (`card<N>-<connector>/status`):
+/// a Linux fact, not an image choice
+pub const DRM_DIR: &str = "/sys/class/drm";
+
 /// one playback device the picker offers
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Output {
@@ -81,6 +85,53 @@ fn parse_pcm_label(info: &str) -> Option<String> {
         .or_else(|| field("id").filter(|id| !id.is_empty()))
 }
 
+/// the HDMI port of a vc4-hdmi card: the ALSA card `vc4hdmi<n>`
+/// (`vc4-hdmi-<n>`) is the Pi's HDMI port <n>, whose connector the
+/// vc4 driver registers as `HDMI-A-<n+1>` — both ports are of
+/// DRM's HDMIA type, numbered per type in bind order (hdmi0 first)
+fn hdmi_port(card: &Card) -> Option<u32> {
+    card.id
+        .rsplit_once(|c: char| !c.is_ascii_digit())
+        .and_then(|(_, digits)| digits.parse().ok())
+}
+
+/// is something plugged into the HDMI card's connector: a port
+/// with nothing connected is no output. The connector's `status`
+/// file says `connected` only with a sink
+pub(super) fn hdmi_connected(drm_dir: &Path, card: &Card) -> bool {
+    if !card.driver.eq_ignore_ascii_case("vc4-hdmi") {
+        return false;
+    }
+    let Some(port) = hdmi_port(card) else {
+        return false;
+    };
+    let connector = format!("-HDMI-A-{}", port + 1);
+    std::fs::read_dir(drm_dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .any(|entry| {
+            entry.file_name().to_string_lossy().ends_with(&connector)
+                && std::fs::read_to_string(entry.path().join("status"))
+                    .is_ok_and(|status| status.trim() == "connected")
+        })
+}
+
+/// the label the picker shows for a card: readable names for the
+/// Pi's own outputs — `bcm2835 Headphones` and `vc4-hdmi-0` are
+/// kernel ids, not list entries
+fn card_label(card: &Card) -> String {
+    if let Some(port) =
+        hdmi_port(card).filter(|_| card.driver.to_ascii_lowercase().starts_with("vc4-hdmi"))
+    {
+        return format!("HDMI {}", port + 1);
+    }
+    if card.driver.to_ascii_lowercase().starts_with("bcm2835") {
+        return "Headphones".to_string();
+    }
+    card.name.clone()
+}
+
 /// the playback devices under `asound_dir`: every card with at
 /// least one `pcm<N>p` entry (capture-only cards are no output),
 /// in card order. The first device of a card is plain
@@ -111,8 +162,8 @@ pub fn list_outputs(asound_dir: &Path) -> Vec<Output> {
                 format!("hw:CARD={},DEV={device}", card.id)
             };
             let name = match (several, label()) {
-                (true, Some(label)) => format!("{} · {label}", card.name),
-                _ => card.name.clone(),
+                (true, Some(label)) => format!("{} · {label}", card_label(&card)),
+                _ => card_label(&card),
             };
             outputs.push(Output { id, name });
         }
@@ -486,6 +537,52 @@ mod tests {
         assert_eq!(bare.first().map(|c| c.name.as_str()), Some("Just a name"));
     }
 
+    /// a fake /sys/class/drm: one connector directory per entry
+    /// (`("HDMI-A-1", "connected")` → `card1-HDMI-A-1/status`)
+    fn drm(entries: &[(&str, &str)]) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        for (connector, status) in entries {
+            let path = dir.path().join(format!("card1-{connector}"));
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(path.join("status"), status).unwrap();
+        }
+        dir
+    }
+
+    /// the Pi's two HDMI cards, in order
+    fn hdmi_cards() -> Vec<Card> {
+        parse_cards(PI_CARDS)
+            .into_iter()
+            .filter(|card| card.driver == "vc4-hdmi")
+            .collect()
+    }
+
+    #[test]
+    fn vc4hdmi0_is_connector_hdmi_a_1_and_vc4hdmi1_hdmi_a_2() {
+        let cards = hdmi_cards();
+        assert_eq!(hdmi_port(&cards[0]), Some(0));
+        assert_eq!(hdmi_port(&cards[1]), Some(1));
+        let tree = drm(&[("HDMI-A-1", "connected"), ("HDMI-A-2", "disconnected")]);
+        assert!(hdmi_connected(tree.path(), &cards[0]));
+        assert!(!hdmi_connected(tree.path(), &cards[1]));
+        // the status decides, its trailing newline and all
+        let tree = drm(&[("HDMI-A-1", "disconnected\n")]);
+        assert!(!hdmi_connected(tree.path(), &cards[0]));
+        // a status that is not `connected` never counts
+        let tree = drm(&[("HDMI-A-1", "unknown")]);
+        assert!(!hdmi_connected(tree.path(), &cards[0]));
+    }
+
+    #[test]
+    fn without_the_connector_no_hdmi_port_counts_as_connected() {
+        let cards = hdmi_cards();
+        assert!(!hdmi_connected(Path::new("/no/such/drm/dir"), &cards[0]));
+        // a connector directory without its status file
+        let empty = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(empty.path().join("card1-HDMI-A-1")).unwrap();
+        assert!(!hdmi_connected(empty.path(), &cards[0]));
+    }
+
     #[test]
     fn a_pi_lists_headphones_hdmi_and_the_usb_dac_but_not_the_microphone() {
         let dir = pi_asound();
@@ -497,9 +594,9 @@ mod tests {
         assert_eq!(
             listed,
             [
-                ("hw:CARD=Headphones", "bcm2835 Headphones"),
-                ("hw:CARD=vc4hdmi0", "vc4-hdmi-0"),
-                ("hw:CARD=vc4hdmi1", "vc4-hdmi-1"),
+                ("hw:CARD=Headphones", "Headphones"),
+                ("hw:CARD=vc4hdmi0", "HDMI 1"),
+                ("hw:CARD=vc4hdmi1", "HDMI 2"),
                 ("hw:CARD=S3", "Topping S3"),
             ]
         );
