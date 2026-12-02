@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 /// a manifest-driven VU skin. The manifest schema mirrors
 /// skins/round/manifest.toml — the built-in skins and user
-/// skins take the exact same path (see docs/customization/vu-skins.md "custom
+/// skins take the exact same path (see docs/development/vu-skins.md "custom
 /// VUs" section)
 #[derive(serde::Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -33,7 +33,7 @@ pub struct Faceplate {
     pub plate: String,
     /// optional plate art: stretched over the WHOLE zone before
     /// the fitted faceplate — keeps seamless plates band-free
-    /// on any zone aspect (the plate contract, docs/customization/vu-skins.md)
+    /// on any zone aspect (the plate contract, docs/development/vu-skins.md)
     #[serde(rename = "plate-art")]
     pub plate_art: Option<String>,
 }

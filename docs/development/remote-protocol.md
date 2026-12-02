@@ -333,7 +333,7 @@ card's first playback device is `hw:CARD=<id>`, further ones
 `unknown audio output …`, nothing touched) and sets the `audio.output`
 setting through the normal settings write path (the settings push
 follows). mestro then rewrites squeezelite's env file from the settings
-(it owns it, [configuration](../configuration/settings.md#audio)) and runs the
+(it owns it, [configuration](configuration.md#audio)) and runs the
 image's squeezelite restart command. If squeezelite is not running 3 s
 after the restart (or the command fails), the previous setting value
 (empty = automatic) returns, squeezelite is restarted again and the
@@ -456,8 +456,9 @@ coalesced to at most one frame per 100 ms, except player view
 changes (np/queue/vu/standby/vu-index), which are published at
 once. Unpaired sockets (the hotspot's setup clients) receive no
 pushes. A lagged socket gets a fresh snapshot instead of a replay
-burst. After any successful settings write (any source: web,
-player, `ctl`) every paired socket also receives
+burst. After any successful settings write (from the web app or
+the player; the `ctl` socket cannot write settings) every paired
+socket also receives
 `{"event":"settings"}` — no payload, clients refetch the
 settings state.
 

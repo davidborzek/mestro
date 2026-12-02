@@ -1,5 +1,5 @@
 # The night VU as a manifest skin — black glass, amber
-# illumination. Same format as any custom VU (docs/customization/vu-skins.md "custom
+# illumination. Same format as any custom VU (docs/development/vu-skins.md "custom
 # VUs" section); geometry in faceplate design units, the
 # engine scales the faceplate to fit any window.
 

@@ -1,4 +1,4 @@
-//! The device-owned settings layer (see docs/configuration/settings.md): a
+//! The device-owned settings layer (see docs/development/configuration.md): a
 //! sparse TOML tree merged over the read-only config file.
 //!
 //! ONE model: the overlay is not a mirrored struct — it is a

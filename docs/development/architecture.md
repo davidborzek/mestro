@@ -21,9 +21,8 @@ Not structure for its own sake:
   crate pins its sites in a scanner test (`tests/unsafe_pin.rs`).
   Dependency direction is checked by cargo, not review:
   `mestro → {player, os, ipc, web}`, `os → ipc`,
-  `web → {player, os, ipc, update}`; `ipc` and `update` depend on
-  no sibling crate, and no crate ever reaches back
-  into the app.
+  `web → {player, os, ipc, update}`, `update → os`; `ipc` depends
+  on no sibling crate, and no crate ever reaches back into the app.
 - **tests without Slint.** The player domain (state machine, shell,
   the source contract) is pure logic plus tokio channels; its tests
   used to drag in the whole UI build. In the workspace they compile
@@ -48,6 +47,7 @@ graph TD
   web --> ipc
   web --> os
   web --> player
+  update --> os
 ```
 
 ```

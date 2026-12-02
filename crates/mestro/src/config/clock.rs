@@ -14,7 +14,7 @@ pub struct Clock {
     /// "digital", "analog" or a [clock.skins] name
     pub style: String,
     /// custom faces: name -> .slint file implementing the
-    /// StandbySkin contract (docs/customization/standby-faces.md)
+    /// StandbySkin contract (docs/development/standby-faces.md)
     pub skins: BTreeMap<String, PathBuf>,
     /// what sits behind the clock
     pub background: StandbyBackground,

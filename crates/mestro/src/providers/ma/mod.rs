@@ -45,7 +45,7 @@ pub struct Config {
 
 impl Config {
     /// the live connection settings: merged config value over the
-    /// MESTRO_TOKEN env (the headless path, docs/configuration/settings.md).
+    /// MESTRO_TOKEN env (the headless path, docs/development/configuration.md).
     /// Called per attempt — settings edits take effect without an
     /// app restart (see SourceCommand::Reconnect).
     pub fn from_music_assistant(ma: &crate::config::MusicAssistant) -> Self {

@@ -1,6 +1,6 @@
 # The half-round VU ("arc", eversolo-style): two chrome-framed
 # half gauges with a warm dark dial — the same manifest format a
-# custom VU uses (see docs/customization/vu-skins.md). Geometry in faceplate design
+# custom VU uses (see docs/development/vu-skins.md). Geometry in faceplate design
 # units; the engine scales the faceplate uniformly and centers
 # the meters+info group vertically.
 glow = 0

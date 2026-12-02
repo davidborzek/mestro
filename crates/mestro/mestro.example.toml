@@ -196,7 +196,7 @@ shm_prefix = "squeezelite"
 
 
 # named runtime skins: manifest.toml files (layered SVG art,
-# see docs/customization/vu-skins.md) or .slint files for full control (the VuSkin
+# see docs/development/vu-skins.md) or .slint files for full control (the VuSkin
 # contract, skins/minimal.slint); reference them in cycle by name
 
 # analyzer options — info lines and full-width LED level

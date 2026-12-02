@@ -31,7 +31,7 @@ pub fn render_with_options(
     meters: Option<bool>,
     gradient: Option<bool>,
 ) -> slint::Image {
-    render_buffer(skin, info, glow, meters, gradient)
+    render_buffer(skin, info, glow, meters, gradient, (WIDTH, HEIGHT))
         .map_or_else(slint::Image::default, slint::Image::from_rgb8)
 }
 
@@ -43,8 +43,20 @@ pub fn render_png(
     meters: Option<bool>,
     gradient: Option<bool>,
 ) -> Option<Vec<u8>> {
-    let buffer = render_buffer(skin, info, glow, meters, gradient)?;
-    let image = image::RgbImage::from_raw(WIDTH, HEIGHT, buffer.as_bytes().to_vec())?;
+    render_png_sized(skin, info, glow, meters, gradient, (WIDTH, HEIGHT))
+}
+
+/// the same pose at another size (the docs' full-panel shots)
+pub fn render_png_sized(
+    skin: &Skin,
+    info: &[MetadataField],
+    glow: Option<f64>,
+    meters: Option<bool>,
+    gradient: Option<bool>,
+    (width, height): (u32, u32),
+) -> Option<Vec<u8>> {
+    let buffer = render_buffer(skin, info, glow, meters, gradient, (width, height))?;
+    let image = image::RgbImage::from_raw(width, height, buffer.as_bytes().to_vec())?;
     let mut bytes = std::io::Cursor::new(Vec::new());
     image::DynamicImage::ImageRgb8(image)
         .write_to(&mut bytes, image::ImageFormat::Png)
@@ -58,9 +70,10 @@ fn render_buffer(
     glow: Option<f64>,
     meters: Option<bool>,
     gradient: Option<bool>,
+    (width, height): (u32, u32),
 ) -> Option<slint::SharedPixelBuffer<slint::Rgb8Pixel>> {
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    window.set_size(slint::PhysicalSize::new(WIDTH, HEIGHT));
+    window.set_size(slint::PhysicalSize::new(width, height));
     let instance = match skin.definition.create_with_existing_window(&window) {
         Ok(instance) => instance,
         Err(error) => {
@@ -92,9 +105,9 @@ fn render_buffer(
         let _ = instance.set_property("gradient", Value::Bool(value));
     }
     window.request_redraw();
-    let mut pixels = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(WIDTH, HEIGHT);
+    let mut pixels = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(width, height);
     window.draw_if_needed(|renderer| {
-        renderer.render(pixels.make_mut_slice(), WIDTH as usize);
+        renderer.render(pixels.make_mut_slice(), width as usize);
     });
     Some(pixels)
 }
@@ -254,7 +267,8 @@ source = "needle.svg"
         let dir = std::env::temp_dir().join(format!("mestro-preview-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let skin = pointer_skin(&dir);
-        let buffer = render_buffer(&skin, &[], None, None, None).expect("the preview renders");
+        let buffer = render_buffer(&skin, &[], None, None, None, (WIDTH, HEIGHT))
+            .expect("the preview renders");
         // the stem midpoint (20 units above the pivot) rotated by
         // 19.8°: (50 + 20·sin, 50 − 20·cos) ≈ (56.8, 31.2) + 36
         assert!(

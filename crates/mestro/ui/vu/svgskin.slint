@@ -100,13 +100,13 @@ component Dial {
 
 // the manifest-driven VU skin: one generic engine renders any
 // skins/…/manifest.toml (built-in and custom alike — see the
-// docs/customization/vu-skins.md "custom VUs" section). Each dial declares an ordered
+// docs/development/vu-skins.md "custom VUs" section). Each dial declares an ordered
 // layer stack; the geometry arrives as properties (see
 // src/vu/manifest.rs), this component implements the
 // responsive faceplate layout: uniform fit, centered
 // meters+info group, and the fixed info hierarchy.
 //
-// Implements the VuSkin contract (docs/customization/vu-skins.md) plus the manifest
+// Implements the VuSkin contract (docs/development/vu-skins.md) plus the manifest
 // setup properties.
 export component SvgSkin inherits Rectangle {
     in property <float> level-l: 0;
@@ -161,7 +161,7 @@ export component SvgSkin inherits Rectangle {
     // faceplate and letterbox bands take the plate color — the
     // manifest's plate IS the band tone. Skins stay intact on
     // any zone aspect (rail, kiosk) when it matches the bg
-    // edge color (see docs/customization/vu-skins.md — the plate contract)
+    // edge color (see docs/development/vu-skins.md — the plate contract)
     background: root.m-plate;
 
     if root.m-plate-art.width > 0: Image {

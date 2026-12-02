@@ -2,29 +2,66 @@
 
 **A touchscreen network player for Music Assistant**
 
+mestro turns a Raspberry Pi and a touch panel into a player for
+[Music Assistant](https://music-assistant.io/): the screen shows
+what plays — the cover art, the track, a VU meter, the queue and
+your library — and you control it right there or from your phone.
+
+No browser, no desktop, nothing to click through: the player
+starts in seconds and shows only what it needs to. It ships as a
+ready image for the Raspberry Pi 4, and the whole setup runs from
+your phone.
+
+<div class="grid screens" markdown>
+
+<figure markdown>
+![Now playing](screenshots/now-playing.png)
+<figcaption>Now playing</figcaption>
+</figure>
+
+<figure markdown>
+![Home screen](screenshots/hub.png)
+<figcaption>The home screen</figcaption>
+</figure>
+
+<figure markdown>
+![Standby clock](screenshots/standby.png)
+<figcaption>Standby</figcaption>
+</figure>
+
+</div>
+
+## What you need
+
+- a **Raspberry Pi 4**;
+- a **screen**: the official Raspberry Pi 7" touch display or a
+  compatible 5"/7" DSI panel (an HDMI screen works too);
+- **sound**: a USB DAC or a sound-card HAT that sits on the Pi's
+  pins, for good sound;
+- an **SD card**, any size from 1 GB up;
+- [Music Assistant](https://music-assistant.io/) running
+  somewhere on your network.
+
 [Get started](get-started/index.md){ .md-button .md-button--primary }
-[View on GitHub](https://github.com/davidborzek/mestro){ .md-button }
 
-<p align="center">
-  <img src="screenshots/now-playing.png" width="32%" alt="Now playing">
-  <img src="screenshots/hub.png" width="32%" alt="Home screen">
-  <img src="screenshots/standby.png" width="32%" alt="Standby clock">
-</p>
+## How it works, in order
 
-Build your own network player: a Raspberry Pi, a touch panel and a
-DAC, with [Music Assistant](https://music-assistant.io/) as the
-brain. mestro shows and controls whatever plays — cover art, the
-track, a VU meter, the queue and your library.
+1. [What you need](get-started/what-you-need.md) — the parts
+   that make a player.
+2. [Put mestro on an SD card](get-started/put-mestro-on-the-sd-card.md) — write the image with the standard tools.
+3. [Set up your player](get-started/set-up-your-player.md) — the phone flow: WiFi, pairing, Music Assistant.
+4. [Install the app on your phone](get-started/install-the-app-on-your-phone.md) — Add to Home Screen on Android and iPhone.
 
-mestro is a native Rust/[Slint](https://slint.dev) app that draws
-straight to the display: no browser, no desktop, boots in seconds.
-It ships as a ready-to-flash image for the Raspberry Pi 4 and runs
-on any Linux desktop for trying it out.
+From there, everything is on the screen or in the phone app.
 
-!!! note "Status: alpha"
+## Where to go
 
-    Daily use on one setup (Pi 4 with a 5" DSI
-    panel). Expect rough edges, and please report them.
+- [Get started](get-started/index.md) — from a bag of parts to a working player.
+- [Using mestro](using/index.md) — playing music, the VU meters, standby, updates.
+- [Help](help/index.md) — troubleshooting, bug reports, starting over.
+- [Development](development/index.md) — file formats, protocols and internals, for tinkerers and contributors.
+
+## What you get
 
 <div class="grid cards" markdown>
 
@@ -32,108 +69,79 @@ on any Linux desktop for trying it out.
 
     ---
 
-    Cover art over its own blurred backdrop, stream quality, seekable
-    progress, transport and volume.
+    The cover art over its own blurred backdrop, the track, a
+    seekable progress bar, transport buttons and volume — with an
+    optional line about the stream's quality.
 
-    [Now playing →](using/now-playing.md)
+    [Playing music →](using/playing-music.md)
 
 - **VU meters**
 
     ---
 
-    Analog faceplates, a spectrum analyzer, an inline LED meter — fed from
-    squeezelite.
+    Analog dials, a spectrum analyzer, an LED strip — pick the
+    ones you like, or draw your own.
 
-    [VU meters →](using/vu-meters.md)
+    [The VU meters →](using/the-vu-meters.md)
 
 - **Queue and library**
 
     ---
 
-    Browse, search with an on-screen keyboard, play, add to the queue.
+    Browse artists, albums and playlists, search with the
+    on-screen keyboard, play, add to the queue.
 
-    [Queue and library →](using/queue-and-library.md)
+    [Playing music →](using/playing-music.md)
 
 - **Standby**
 
     ---
 
-    A dim clock over black, the cover or a slideshow of your pictures.
+    Turn it off and the screen becomes a dim clock — over black,
+    the last cover, or a slideshow of your pictures.
 
-    [Standby →](using/standby.md)
+    [Standby and the clock →](using/standby-and-the-clock.md)
 
 - **Set up from your phone**
 
     ---
 
-    The player opens its own WiFi hotspot on first boot. No SSH, no editing
-    files on the SD card.
+    The player opens its own WiFi hotspot on the first boot. No
+    keyboard, no editing files on the SD card.
 
-    [First setup →](get-started/first-setup.md)
+    [Set up your player →](get-started/set-up-your-player.md)
 
-- **Companion web app**
+- **The phone app**
 
     ---
 
-    An installable app for what Music Assistant doesn't cover: power, views,
-    VU skin, backlight, every device setting, system updates.
+    An installable app for what the screen doesn't cover: power,
+    the display, every setting, system updates.
 
-    [The web app →](using/web-app.md)
+    [Install the app →](get-started/install-the-app-on-your-phone.md)
 
 - **Remote control**
 
     ---
 
-    USB remotes and keyboards, `mestro ctl`, and a WebSocket channel on the
-    LAN.
+    USB remotes and keyboards work out of the box, and there is a
+    Home Assistant integration.
 
     [Remote control →](using/remote-control.md)
 
-- **Robust config**
+- **Colors from the cover**
 
     ---
 
-    A broken setting is skipped and reported, never a black screen.
+    The whole look can take its accent color from the artwork,
+    or stay in a warm amber.
 
-    [Configuration →](configuration/index.md)
-
-- **Customization**
-
-    ---
-
-    Custom VU faceplates are a manifest plus SVG art; standby faces are one
-    Slint file.
-
-    [VU skins →](customization/vu-skins.md) ·
-    [Standby faces →](customization/standby-faces.md)
+    [The screen →](using/the-screen.md)
 
 </div>
 
-## Features
+!!! note "Status: alpha"
 
-- **Now playing** — cover art over its own blurred backdrop,
-  title/artist/album, stream quality (codec, sample rate, bit
-  depth), seekable progress, transport, volume. Two layouts: cover
-  beside the text, or the cover edge to edge.
-- **Accent from the cover** — the whole UI can take its accent
-  color from the artwork, or stay in a warm amber.
-- **VU meters** — analog faceplates, a spectrum analyzer, an inline
-  LED meter; fed from squeezelite. Custom faceplates are a manifest
-  plus SVG art ([VU skins](customization/vu-skins.md)).
-- **Queue and library** — browse, search with an on-screen
-  keyboard, play, add to the queue.
-- **Standby** — a dim clock (digital, analog or your own face) over
-  black, the cover or a slideshow of your pictures
-  ([standby faces](customization/standby-faces.md)). Dims the backlight.
-- **Set up from your phone** — on first boot the player opens its own
-  WiFi hotspot; join it and pick your network. Then scan the QR code,
-  sign in to Music Assistant and pick the player. No SSH, no editing
-  files on the SD card.
-- **Companion web app** — an installable app (add it to your home
-  screen) for what Music Assistant doesn't cover: the player's power,
-  what the display shows, the VU skin, the backlight, every device
-  setting, system updates ([web protocol](development/remote-protocol.md)).
-- **Remote control** — USB remotes and keyboards, `mestro ctl`, and a
-  WebSocket channel on the LAN.
-- **Robust config** — a broken setting is skipped and reported,
-  never a black screen.
+    Daily use on one setup (Pi 4 with a 5" DSI panel). Expect
+    rough edges, and please report them — see
+    [Report a problem](help/report-a-problem.md).

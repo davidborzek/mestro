@@ -7,7 +7,7 @@
 # without it (flashed from an older image, or after a successful run)
 # is never written, whatever it holds. A card from an older image
 # grows when somebody copies an empty file named GROW-DATA to p2 by
-# hand (docs/get-started/flash-the-image.md).
+# hand (docs/development/image/layout.md).
 #
 # FAT cannot be grown in place with the tools on the image, so this
 # script

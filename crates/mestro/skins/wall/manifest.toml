@@ -1,6 +1,6 @@
 # The wall VU as a manifest skin. The seamless plate radial
 # ships as ONE stretched plate-art SVG (the plate contract,
-# docs/customization/vu-skins.md): the engine fills the whole zone with it on any
+# docs/development/vu-skins.md): the engine fills the whole zone with it on any
 # aspect — no band tones, no half tiles. The separator rides on
 # the seam as its own layer in the RIGHT dial, so the glow wash
 # (wall-light) can never bury it. Geometry in faceplate design
