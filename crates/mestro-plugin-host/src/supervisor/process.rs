@@ -11,8 +11,11 @@
 //! leader still owns its pid, and Linux hands out no pid that is the
 //! id of an existing group, so `kill(-pgid)` cannot reach a stranger.
 //! That is why the leader's exit is only *observed* (`waitid` with
-//! `WNOWAIT`), then the group is killed, and only then is the leader
-//! reaped by `Child::wait`. The `Child` we own is the single reaper:
+//! `WNOWAIT | WNOHANG`, polled from the async task itself every few
+//! milliseconds and right after each signal — never from a blocking
+//! thread, which a leader surviving SIGKILL would pin and stall the
+//! runtime's shutdown), then the group is killed, and only then is the
+//! leader reaped by `Child::wait`. The `Child` we own is the single reaper:
 //! tokio reaps only through the `Child` (and, after a drop, its orphan
 //! queue), never on its own.
 
@@ -20,6 +23,7 @@ use crate::manifest::Plugin;
 use rustix::process::{waitid, Pid, WaitId, WaitIdOptions};
 use std::process::Stdio;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{mpsc, oneshot};
 
@@ -59,6 +63,31 @@ fn signal_group(pgid: i32, signal: i32) {
 /// how a signal reaches a group: `(pgid, signal)`
 pub(crate) type GroupSignal = Arc<dyn Fn(i32, i32) + Send + Sync>;
 
+/// the leader's exit state, polled: `None` = still running,
+/// `Some(true)` = exited and unreaped, `Some(false)` = not observable
+pub(crate) type ExitCheck = Arc<dyn Fn(i32) -> Option<bool> + Send + Sync>;
+
+/// how often the leader's exit is polled: `waitid` with NOHANG is a
+/// cheap syscall, and polling from the async task keeps it cancellable
+/// (a blocking thread would be pinned forever by a leader that
+/// survives SIGKILL)
+const EXIT_POLL: Duration = Duration::from_millis(50);
+
+fn leader_exited(pid: i32) -> Option<bool> {
+    let Some(pid) = Pid::from_raw(pid) else {
+        return Some(false);
+    };
+    match waitid(
+        WaitId::Pid(pid),
+        WaitIdOptions::EXITED | WaitIdOptions::NOWAIT | WaitIdOptions::NOHANG,
+    ) {
+        Ok(Some(_)) => Some(true),
+        Ok(None) => None,
+        Err(rustix::io::Errno::INTR) => None,
+        Err(_) => Some(false),
+    }
+}
+
 /// SIGKILLs the group when dropped while armed: the safety net for a
 /// reaper task that is dropped (the runtime going down) before it ran
 /// its final kill. Disarmed once the group has been cleaned up. Owned
@@ -94,20 +123,13 @@ struct Leader {
     child: tokio::process::Child,
 }
 
-/// block until `pid` has exited, WITHOUT reaping it; whether it did
-fn wait_for_exit_without_reaping(pid: i32) -> bool {
-    let Some(pid) = Pid::from_raw(pid) else {
-        return false;
-    };
-    loop {
-        match waitid(
-            WaitId::Pid(pid),
-            WaitIdOptions::EXITED | WaitIdOptions::NOWAIT,
-        ) {
-            Ok(_) => return true,
-            Err(rustix::io::Errno::INTR) => {}
-            Err(_) => return false,
-        }
+/// the leader's exit state: `None` = still running, `Some(true)` =
+/// exited and unreaped (a zombie: its number is still ours),
+/// `Some(false)` = not observable (an unusable pid)
+fn exit_state(pid: Option<i32>, exit_check: &ExitCheck) -> Option<bool> {
+    match pid {
+        Some(pid) => exit_check(pid),
+        None => Some(false),
     }
 }
 
@@ -115,12 +137,24 @@ fn wait_for_exit_without_reaping(pid: i32) -> bool {
 /// process group
 pub(crate) struct ProcessLauncher {
     signal: GroupSignal,
+    exit_check: ExitCheck,
 }
 
 impl ProcessLauncher {
     pub(crate) fn new() -> Self {
         Self {
             signal: Arc::new(signal_group),
+            exit_check: Arc::new(leader_exited),
+        }
+    }
+
+    /// a launcher whose leader's exit is observed through
+    /// `exit_check` (tests simulate a process that never exits)
+    #[cfg(test)]
+    pub(crate) fn with_exit_check(exit_check: ExitCheck) -> Self {
+        Self {
+            signal: Arc::new(signal_group),
+            exit_check,
         }
     }
 
@@ -128,7 +162,10 @@ impl ProcessLauncher {
     /// the order of events around them)
     #[cfg(test)]
     pub(crate) fn with_signal(signal: GroupSignal) -> Self {
-        Self { signal }
+        Self {
+            signal,
+            exit_check: Arc::new(leader_exited),
+        }
     }
 }
 
@@ -156,6 +193,7 @@ impl Launch for ProcessLauncher {
             .and_then(|pid| i32::try_from(pid).ok())
             .filter(|pid| *pid > 1);
         let signal_fn = self.signal.clone();
+        let exit_check = self.exit_check.clone();
         let mut leader = Leader {
             guard: GroupGuard {
                 pgid: pid,
@@ -166,29 +204,18 @@ impl Launch for ProcessLauncher {
         let (exit_tx, exit) = oneshot::channel();
         let (signals, mut signal_rx) = mpsc::unbounded_channel();
 
-        // the leader's exit, observed but not consumed; the blocking
-        // thread ends with the leader (or at once for an unusable pid)
-        let (seen_tx, mut seen) = oneshot::channel::<bool>();
-        match pid {
-            Some(pid) => {
-                tokio::task::spawn_blocking(move || {
-                    let _ = seen_tx.send(wait_for_exit_without_reaping(pid));
-                });
-            }
-            None => {
-                let _ = seen_tx.send(false);
-            }
-        }
-
         // the one owner of the child: it signals the group, sees the
         // leader exit, kills what is left of the group, and only then
         // reaps; a dropped `signals` sender kills the group
         tokio::spawn(async move {
             let mut listening = true;
+            // the leader's exit, observed but never consumed: polled
+            // from this very task. The first tick fires at once, so a
+            // short-lived leader is seen immediately.
+            let mut poll = tokio::time::interval(EXIT_POLL);
             let observed = loop {
                 tokio::select! {
-                    // the blocking thread (a closed channel means it died)
-                    exited = &mut seen => break exited.unwrap_or(false),
+                    biased;
                     signal = signal_rx.recv(), if listening => {
                         let signal = match signal {
                             Some(Signal::Term) => SIGTERM,
@@ -204,6 +231,15 @@ impl Launch for ProcessLauncher {
                                 let _ = leader.child.start_kill();
                             }
                             None => {}
+                        }
+                        // the signal may have ended it: look at once
+                        if let Some(exited) = exit_state(pid, &exit_check) {
+                            break exited;
+                        }
+                    }
+                    _ = poll.tick() => {
+                        if let Some(exited) = exit_state(pid, &exit_check) {
+                            break exited;
                         }
                     }
                 }

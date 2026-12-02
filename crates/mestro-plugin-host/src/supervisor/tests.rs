@@ -1640,4 +1640,28 @@ mod real_launcher {
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert_eq!(seen.lock().unwrap().len(), before);
     }
+
+    /// the exit check never reports the leader's exit: like a process
+    /// stuck in uninterruptible I/O, it survives everything mestro
+    /// can send — dropping the runtime must not wait for it
+    #[test]
+    fn a_leader_whose_exit_never_comes_cannot_stall_the_runtime_shutdown() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugin = script_plugin(dir.path(), "exit 0");
+        let launcher = ProcessLauncher::with_exit_check(Arc::new(|_pid: i32| None));
+        let (done, late) = std::sync::mpsc::channel::<()>();
+        let joining = std::thread::spawn(move || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let process = rt.block_on(async { launcher.launch(&plugin).unwrap() });
+            drop(rt);
+            drop(process);
+            let _ = done.send(());
+        });
+        late.recv_timeout(Duration::from_secs(2))
+            .expect("the runtime shut down within the bound");
+        joining.join().unwrap();
+    }
 }

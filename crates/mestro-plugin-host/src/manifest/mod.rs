@@ -7,11 +7,18 @@
 //! The kinds mirror the schema's bool/choice/number/text, plus one
 //! plugin-only kind, `command`: it expands here into a choice of
 //! every control command and an empty "none".
+//!
+//! A manifest is a file someone else wrote: the read is capped and
+//! every diagnostic (the error texts, the log lines) is short, so no
+//! manifest can fill mestro's log.
 
 use mestro_ipc::command::Command;
 use mestro_ipc::plugin::PROTOCOL;
 use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Read as _;
 use std::path::{Component, Path, PathBuf};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 /// where the image keeps plugins (`<dir>/<name>/plugin.toml`);
 /// a build setting, CONTRIBUTING.md "Building for another image"
@@ -84,10 +91,60 @@ pub struct ChoiceOption {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestError(String);
 
+/// how much of a diagnostic is shown: the strings inside (names,
+/// kinds, serde's and toml's messages) are the manifest author's
+const MAX_DIAGNOSTIC_BYTES: usize = 200;
+
 impl std::fmt::Display for ManifestError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        f.write_str(&short(&self.0, MAX_DIAGNOSTIC_BYTES))
     }
+}
+
+/// `text` cut to `max` bytes at a character boundary
+fn short(text: &str, max: usize) -> String {
+    if text.len() <= max {
+        return text.to_string();
+    }
+    let mut end = max;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", text.get(..end).unwrap_or_default())
+}
+
+/// which diagnostics were already logged for one key (a plugin dir or
+/// the root): a repeatable discovery diagnostic is logged the first
+/// time its text is seen for that key, so repeated discovery cannot
+/// re-log the same broken manifest forever. The keys are path
+/// segments and the texts are capped, so the registry stays small.
+/// Returns whether the diagnostic is new.
+fn note_diagnostic(key: &str, text: &str) -> bool {
+    static REPORTED: OnceLock<Mutex<BTreeMap<String, BTreeSet<String>>>> = OnceLock::new();
+    let reported = REPORTED.get_or_init(|| Mutex::new(BTreeMap::new()));
+    // plain inserts: a poisoned registry is still consistent
+    let mut reported = reported.lock().unwrap_or_else(PoisonError::into_inner);
+    reported
+        .entry(key.to_string())
+        .or_default()
+        .insert(text.to_string())
+}
+
+/// how many unknown manifest keys one log line names
+const MAX_LISTED_KEYS: usize = 8;
+
+/// one line naming at most the first keys (each clipped), plus how
+/// many more there are
+fn unknown_keys_line(keys: &[&String]) -> String {
+    let mut listed: Vec<String> = keys
+        .iter()
+        .take(MAX_LISTED_KEYS)
+        .map(|key| short(key, 32))
+        .collect();
+    if keys.len() > MAX_LISTED_KEYS {
+        listed.push(format!("+{} more", keys.len() - MAX_LISTED_KEYS));
+    }
+    listed.join(", ")
 }
 
 impl std::error::Error for ManifestError {}
@@ -127,11 +184,17 @@ impl Manifest {
         let table: toml::Table = text
             .parse()
             .map_err(|e| ManifestError(format!("invalid {MANIFEST_FILE}: {e}")))?;
-        for key in table
+        let unknown: Vec<&String> = table
             .keys()
             .filter(|key| !KNOWN_KEYS.contains(&key.as_str()))
-        {
-            tracing::debug!("plugin {dir_name}: ignoring unknown manifest key {key:?}");
+            .collect();
+        if !unknown.is_empty() {
+            let listing = unknown_keys_line(&unknown);
+            // once per dir: repeated discovery must not re-log the
+            // same manifest's unknown keys forever
+            if note_diagnostic(dir_name, &format!("unknown keys: {listing}")) {
+                tracing::debug!("plugin {dir_name}: ignoring unknown manifest keys: {listing}");
+            }
         }
         let raw: RawManifest = table
             .try_into()
@@ -140,19 +203,22 @@ impl Manifest {
         let name = required(raw.name, "name")?;
         if !is_plain_word(&name) {
             return error(format!(
-                "name {name:?} must be lowercase letters, digits, '-' and '_'"
+                "name {:?} must be lowercase letters, digits, '-' and '_'",
+                short(&name, 60)
             ));
         }
         if name != dir_name {
             return error(format!(
-                "name {name:?} is not the directory name {dir_name:?}"
+                "name {:?} is not the directory name {dir_name:?}",
+                short(&name, 60)
             ));
         }
         let version = required(raw.version, "version")?;
         let exec = required(raw.exec, "exec")?;
         if !stays_inside(&exec) {
             return error(format!(
-                "exec {exec:?} must be a relative path inside the plugin directory"
+                "exec {:?} must be a relative path inside the plugin directory",
+                short(&exec, 60)
             ));
         }
         let Some(protocol) = raw.protocol else {
@@ -212,19 +278,21 @@ impl Setting {
         };
         if !key.split('.').all(is_plain_word) {
             return error(format!(
-                "setting key {key:?} must be dotted lowercase words (letters, digits, '-', '_')"
+                "setting key {:?} must be dotted lowercase words (letters, digits, '-', '_')",
+                short(&key, 60)
             ));
         }
         if key.split('.').next() == Some(RESERVED_KEY) {
             return error(format!(
-                "setting key {key:?} uses the reserved word {RESERVED_KEY:?}"
+                "setting key {:?} uses the reserved word {RESERVED_KEY:?}",
+                short(&key, 60)
             ));
         }
         let Some(label) = raw.label.filter(|label| !label.trim().is_empty()) else {
-            return error(format!("setting {key:?} has no label"));
+            return error(format!("setting {:?} has no label", short(&key, 60)));
         };
         let Some(kind) = raw.kind else {
-            return error(format!("setting {key:?}: missing kind"));
+            return error(format!("setting {:?}: missing kind", short(&key, 60)));
         };
         let kind = SettingKind::from_value(&key, &kind)?;
         Ok(Self {
@@ -239,7 +307,7 @@ impl Setting {
 impl SettingKind {
     fn from_value(key: &str, value: &toml::Value) -> Result<Self, ManifestError> {
         let kind_error = |message: &str| -> Result<Self, ManifestError> {
-            error(format!("setting {key:?}: kind {message}"))
+            error(format!("setting {:?}: kind {message}", short(key, 60)))
         };
         let Some(table) = value.as_table() else {
             return kind_error("must be a table with a type");
@@ -316,9 +384,13 @@ impl SettingKind {
                     unit,
                 })
             }
-            other => kind_error(&format!(
-                "type {other:?} is not supported (bool, choice, number, text or command)"
-            )),
+            other => {
+                let kind = other.to_string();
+                kind_error(&format!(
+                    "type {:?} is not supported (bool, choice, number, text or command)",
+                    short(&kind, 60)
+                ))
+            }
         }
     }
 }
@@ -331,7 +403,10 @@ fn reject_colliding_keys(settings: &[Setting]) -> Result<(), ManifestError> {
         for other in settings.iter().skip(index + 1) {
             let other = other.key.as_str();
             if key == other {
-                return error(format!("setting key {key:?} is declared twice"));
+                return error(format!(
+                    "setting key {:?} is declared twice",
+                    short(key, 60)
+                ));
             }
             for (leaf, group) in [(key, other), (other, key)] {
                 if group
@@ -339,7 +414,9 @@ fn reject_colliding_keys(settings: &[Setting]) -> Result<(), ManifestError> {
                     .is_some_and(|rest| rest.starts_with('.'))
                 {
                     return error(format!(
-                        "setting key {leaf:?} is also a group: {group:?} is nested under it"
+                        "setting key {:?} is also a group: {:?} is nested under it",
+                        short(leaf, 60),
+                        short(group, 60)
                     ));
                 }
             }
@@ -423,8 +500,7 @@ impl Plugin {
             ));
         }
         let path = resolve_inside(&dir, &dir.join(MANIFEST_FILE))?;
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| ManifestError(format!("cannot read {}: {e}", path.display())))?;
+        let text = read_manifest(&path)?;
         let manifest = Manifest::parse(&text, dir_name)?;
         let exec_path = dir.join(&manifest.exec);
         if !exec_path.exists() {
@@ -477,13 +553,39 @@ fn is_executable_file(path: &Path) -> bool {
         .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
 }
 
+/// the largest manifest read; a plugin.toml is a few hundred bytes
+const MAX_MANIFEST_BYTES: usize = 64 * 1024;
+
+/// the manifest text, capped: a larger file is refused before its
+/// content is ever parsed or logged
+fn read_manifest(path: &Path) -> Result<String, ManifestError> {
+    let file = std::fs::File::open(path)
+        .map_err(|e| ManifestError(format!("cannot read {}: {e}", path.display())))?;
+    let mut text = String::new();
+    // one byte more than the limit tells "too big" from "fits"
+    file.take(MAX_MANIFEST_BYTES as u64 + 1)
+        .read_to_string(&mut text)
+        .map_err(|e| ManifestError(format!("cannot read {}: {e}", path.display())))?;
+    if text.len() > MAX_MANIFEST_BYTES {
+        return error(format!(
+            "{MANIFEST_FILE} is larger than {} KiB",
+            MAX_MANIFEST_BYTES / 1024
+        ));
+    }
+    Ok(text)
+}
+
 /// every valid plugin under `root`, sorted by name; a broken one
 /// is logged and left out, a missing `root` is no plugins
 pub fn discover(root: &Path) -> Vec<Plugin> {
     let entries = match std::fs::read_dir(root) {
         Ok(entries) => entries,
         Err(e) => {
-            tracing::debug!("no plugins in {}: {e}", root.display());
+            // once per root: repeated discovery must not re-log it
+            let why = format!("no plugins in {}: {e}", root.display());
+            if note_diagnostic(&root.display().to_string(), &why) {
+                tracing::debug!("{why}");
+            }
             return Vec::new();
         }
     };
@@ -500,7 +602,12 @@ pub fn discover(root: &Path) -> Vec<Plugin> {
         .filter_map(|dir| match Plugin::load(&dir) {
             Ok(plugin) => Some(plugin),
             Err(e) => {
-                tracing::warn!("plugin {}: skipped: {e}", dir.display());
+                // once per distinct error: repeated discovery must not
+                // re-log the same broken manifest forever
+                let why = e.to_string();
+                if note_diagnostic(&dir.display().to_string(), &format!("skipped: {why}")) {
+                    tracing::warn!("plugin {}: skipped: {why}", dir.display());
+                }
                 None
             }
         })
