@@ -1534,7 +1534,7 @@ fn backoff_doubles_caps_and_resets_after_a_stable_run() {
 // --- the real launcher: the leader stays unreaped until the last group signal
 
 mod real_launcher {
-    use super::super::process::{GroupSignal, ProcessLauncher};
+    use super::super::process::{GroupSignal, Process, ProcessLauncher};
     use super::*;
     use std::os::unix::fs::PermissionsExt as _;
 
@@ -1542,6 +1542,22 @@ mod real_launcher {
     fn proc_state(pid: i32) -> Option<char> {
         let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
         stat.rsplit_once(')')?.1.trim_start().chars().next()
+    }
+
+    /// launch, retrying ETXTBSY: a test thread that forks while
+    /// another one still holds its freshly written script open for
+    /// writing leaks that fd into the child, and exec of the script
+    /// fails with "Text file busy" until the fork execs or exits
+    fn launch(launcher: &ProcessLauncher, plugin: &Plugin) -> Process {
+        for _ in 0..50 {
+            match launcher.launch(plugin) {
+                Err(e) if e.raw_os_error() == Some(26) => {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                other => return other.unwrap(),
+            }
+        }
+        panic!("the script stayed busy");
     }
 
     fn script_plugin(dir: &std::path::Path, body: &str) -> Plugin {
@@ -1579,7 +1595,7 @@ mod real_launcher {
         // a leader that exits at once and leaves a sleeper behind
         let plugin = script_plugin(dir.path(), "sleep 300 &\nexit 0");
         let (launcher, seen) = recording_launcher();
-        let mut process = launcher.launch(&plugin).unwrap();
+        let mut process = launch(&launcher, &plugin);
         let how = tokio::time::timeout(Duration::from_secs(10), &mut process.exit)
             .await
             .expect("the leader exits")
@@ -1605,7 +1621,7 @@ mod real_launcher {
         let dir = tempfile::tempdir().unwrap();
         let plugin = script_plugin(dir.path(), "exec sleep 300");
         let (launcher, seen) = recording_launcher();
-        let mut process = launcher.launch(&plugin).unwrap();
+        let mut process = launch(&launcher, &plugin);
         process.signals.send(Signal::Kill).unwrap();
         tokio::time::timeout(Duration::from_secs(10), &mut process.exit)
             .await
@@ -1627,7 +1643,7 @@ mod real_launcher {
         let dir = tempfile::tempdir().unwrap();
         let plugin = script_plugin(dir.path(), "exit 3");
         let (launcher, seen) = recording_launcher();
-        let mut process = launcher.launch(&plugin).unwrap();
+        let mut process = launch(&launcher, &plugin);
         tokio::time::timeout(Duration::from_secs(10), &mut process.exit)
             .await
             .unwrap()
@@ -1665,7 +1681,7 @@ mod real_launcher {
                 .build()
                 .unwrap();
             rt.block_on(async {
-                let process = launcher.launch(&plugin).unwrap();
+                let process = launch(&launcher, &plugin);
                 let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
                 while seen.load(Ordering::SeqCst) < 2 {
                     assert!(
@@ -1702,7 +1718,7 @@ mod real_launcher {
                 .build()
                 .unwrap();
             let process = rt.block_on(async {
-                let process = launcher.launch(&plugin).unwrap();
+                let process = launch(&launcher, &plugin);
                 tokio::time::sleep(Duration::from_millis(120)).await;
                 process
             });
@@ -1788,6 +1804,52 @@ async fn a_cancelled_shutdown_does_not_lose_the_start_locks() {
         h.sup.start(plugin(name), ConfigValues::new());
         h.next_launch().await;
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_shutdown_cancelled_between_two_waits_keeps_the_first_lock() {
+    let mut h = harness();
+    for name in ["amp", "knob"] {
+        h.sup.start(plugin(name), ConfigValues::new());
+    }
+    let amp = h.next_launch().await;
+    let mut knob = h.next_launch().await;
+    knob.ready().await;
+    settle().await;
+
+    // amp's run ends with its process unconfirmed (it survives the
+    // escalation); knob is alive and answers a shutdown only later
+    h.sup.stop_signal_only("amp");
+    for _ in 0..30 {
+        if status_of(&h, "amp").state == RunState::Failed {
+            break;
+        }
+        tokio::time::advance(Duration::from_secs(1)).await;
+        settle().await;
+    }
+    assert_eq!(status_of(&h, "amp").state, RunState::Failed);
+
+    // the shutdown gets through amp (already finished) and is
+    // cancelled while it waits on knob
+    let stopped = tokio::time::timeout(Duration::from_millis(100), h.sup.shutdown()).await;
+    assert!(stopped.is_err(), "the shutdown did not finish");
+
+    // amp's process is still unconfirmed: no replacement
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    settle().await;
+    assert!(h.plugins.try_recv().is_err(), "no replacement for amp");
+
+    // a second shutdown neither panics nor loses anything
+    tokio::time::advance(Duration::from_secs(10)).await;
+    knob.die("killed");
+    settle().await;
+    let held = h.sup.shutdown().await;
+    assert_eq!(held, vec!["amp".to_string()], "amp is still held");
+
+    amp.die("signal: 9 (SIGKILL)");
+    settle().await;
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    h.next_launch().await;
 }
 
 // --- the per-name gates are bounded too ---------------------------------
