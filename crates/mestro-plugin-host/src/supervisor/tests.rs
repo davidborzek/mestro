@@ -1643,21 +1643,40 @@ mod real_launcher {
 
     /// the exit check never reports the leader's exit: like a process
     /// stuck in uninterruptible I/O, it survives everything mestro
-    /// can send — dropping the runtime must not wait for it
+    /// can send — dropping the runtime must not wait for it. The
+    /// reaper is driven until it has polled the exit at least twice
+    /// (once at once, once from the 50 ms interval), so the drop is
+    /// proven against an actively waiting task, not an unpolled one
     #[test]
-    fn a_leader_whose_exit_never_comes_cannot_stall_the_runtime_shutdown() {
+    fn an_actively_waiting_reaper_cannot_stall_the_runtime_shutdown() {
         let dir = tempfile::tempdir().unwrap();
         let plugin = script_plugin(dir.path(), "exit 0");
-        let launcher = ProcessLauncher::with_exit_check(Arc::new(|_pid: i32| None));
+        let polls = Arc::new(AtomicUsize::new(0));
+        let seen = polls.clone();
+        let exit_check = move |_pid: i32| {
+            polls.fetch_add(1, Ordering::SeqCst);
+            None
+        };
+        let launcher = ProcessLauncher::with_exit_check(Arc::new(exit_check));
         let (done, late) = std::sync::mpsc::channel::<()>();
         let joining = std::thread::spawn(move || {
             let rt = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
                 .unwrap();
-            let process = rt.block_on(async { launcher.launch(&plugin).unwrap() });
+            rt.block_on(async {
+                let process = launcher.launch(&plugin).unwrap();
+                let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+                while seen.load(Ordering::SeqCst) < 2 {
+                    assert!(
+                        tokio::time::Instant::now() < deadline,
+                        "the reaper never polled the leader's exit"
+                    );
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+                drop(process);
+            });
             drop(rt);
-            drop(process);
             let _ = done.send(());
         });
         late.recv_timeout(Duration::from_secs(2))
