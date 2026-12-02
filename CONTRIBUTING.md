@@ -12,5 +12,5 @@ The hard rules, in short:
 - Conventional Commits in English (`feat(web): …`, `fix(wifi): …`);
 - run everything through the dev shell, the checks are listed in
   [AGENTS.md](AGENTS.md);
-- update the docs when behavior or config changes: `docs/configuration/settings.md`,
-  `docs/development/remote-protocol.md` and `docs/image/` (see AGENTS.md).
+- update the docs when behavior or config changes: `docs/development/configuration.md`,
+  `docs/development/remote-protocol.md` and `docs/development/image/` (see AGENTS.md).

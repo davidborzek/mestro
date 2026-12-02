@@ -18,7 +18,7 @@ pub struct Vu {
     /// (fixed by its output_vis.c); mestro resolves it by prefix
     pub shm_prefix: String,
     /// named registry of runtime skin paths (.slint files
-    /// implementing the VuSkin contract — docs/customization/vu-skins.md documents it);
+    /// implementing the VuSkin contract — docs/development/vu-skins.md documents it);
     /// list entries in `cycle` to show them
     #[serde(default)]
     pub skins: std::collections::BTreeMap<String, std::path::PathBuf>,

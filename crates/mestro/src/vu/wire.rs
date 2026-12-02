@@ -359,10 +359,24 @@ impl Vui {
     /// thumbnails): rendered on demand from the CURRENT effective
     /// config, so the thumbnails track info/glow/meter edits
     pub fn preview_png(&self, name: &str, config: &Config) -> Option<Vec<u8>> {
+        self.preview_png_sized(
+            name,
+            config,
+            (super::preview::WIDTH, super::preview::HEIGHT),
+        )
+    }
+
+    /// the same preview at another size (the docs' full-panel shots)
+    pub fn preview_png_sized(
+        &self,
+        name: &str,
+        config: &Config,
+        size: (u32, u32),
+    ) -> Option<Vec<u8>> {
         let inner = &self.0;
         let view = inner.compiled.iter().position(|skin| skin.name == name)?;
         let (info, glow, meters, gradient) = preview_inputs(name, config);
-        super::preview::render_png(&inner.compiled[view], info, glow, meters, gradient)
+        super::preview::render_png_sized(&inner.compiled[view], info, glow, meters, gradient, size)
     }
 
     /// Render each cycle view once and retain its image until the

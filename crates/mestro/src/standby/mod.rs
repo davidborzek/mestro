@@ -1,7 +1,7 @@
 //! runtime standby clock skins
 //!
 //! A skin is a .slint file implementing the StandbySkin contract
-//! (docs/customization/standby-faces.md): in-properties hour/minute (int), time-label/
+//! (docs/development/standby-faces.md): in-properties hour/minute (int), time-label/
 //! date-label (string), accent (color) and a power-on() callback.
 //! It renders fullscreen inside the standby view via a
 //! ComponentContainer; mestro owns the black ground, the tap-to-
