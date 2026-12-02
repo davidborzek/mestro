@@ -1683,4 +1683,151 @@ mod real_launcher {
             .expect("the runtime shut down within the bound");
         joining.join().unwrap();
     }
+
+    /// the real launcher, a real live leader (`exec sleep 300`), and
+    /// no seam: the reaper's own waitid must not block — it polls the
+    /// running leader (twice, under a short real sleep), then the
+    /// runtime drops under an independent watchdog. Without NOHANG
+    /// the first poll would block the runtime thread and the
+    /// watchdog fires.
+    #[test]
+    fn a_live_leader_under_the_real_launcher_does_not_stall_the_runtime() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugin = script_plugin(dir.path(), "exec sleep 300");
+        let launcher = ProcessLauncher::new();
+        let (done, late) = std::sync::mpsc::channel::<()>();
+        let joining = std::thread::spawn(move || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let process = rt.block_on(async {
+                let process = launcher.launch(&plugin).unwrap();
+                tokio::time::sleep(Duration::from_millis(120)).await;
+                process
+            });
+            drop(rt);
+            drop(process);
+            let _ = done.send(());
+        });
+        late.recv_timeout(Duration::from_secs(3))
+            .expect("the runtime shut down within the watchdog");
+        joining.join().unwrap();
+    }
+}
+
+// --- a cancelled stop or shutdown keeps the start lock ---------------
+
+#[tokio::test(start_paused = true)]
+async fn a_cancelled_stop_does_not_lose_the_start_lock() {
+    let mut h = harness();
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    // never ready, never exiting: whatever mestro sends, it stays
+    let first = h.next_launch().await;
+
+    // the stop is cancelled mid-escalation
+    let stopped = tokio::time::timeout(Duration::from_millis(100), h.sup.stop("amp")).await;
+    assert!(stopped.is_err(), "the stop did not finish");
+
+    // while the old process is unconfirmed, no replacement starts
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    settle().await;
+    assert!(h.plugins.try_recv().is_err(), "no second process");
+
+    // the abandoned stop runs its course on its own: SIGTERM, SIGKILL,
+    // still no exit — Failed, never Backoff. The escalation is a chain
+    // of timers, so the clock advances until it is through.
+    let mut state = status_of(&h, "amp").state;
+    for _ in 0..30 {
+        if state == RunState::Failed {
+            break;
+        }
+        tokio::time::advance(Duration::from_secs(1)).await;
+        settle().await;
+        state = status_of(&h, "amp").state;
+    }
+    let status = status_of(&h, "amp");
+    assert_eq!(status.state, RunState::Failed);
+    assert!(status.last_error.unwrap().contains("did not exit"));
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    settle().await;
+    assert!(h.plugins.try_recv().is_err(), "still refused");
+
+    // the reaper finally reports: now a start goes through
+    first.die("signal: 9 (SIGKILL)");
+    settle().await;
+    h.sup.start(plugin("amp"), ConfigValues::new());
+    h.next_launch().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_cancelled_shutdown_does_not_lose_the_start_locks() {
+    let mut h = harness();
+    for name in ["amp", "knob"] {
+        h.sup.start(plugin(name), ConfigValues::new());
+    }
+    let first = h.next_launch().await;
+    let second = h.next_launch().await;
+
+    let stopped = tokio::time::timeout(Duration::from_millis(100), h.sup.shutdown()).await;
+    assert!(stopped.is_err(), "the shutdown did not finish");
+
+    // no replacement while the old processes are unconfirmed
+    for name in ["amp", "knob"] {
+        h.sup.start(plugin(name), ConfigValues::new());
+    }
+    settle().await;
+    assert!(h.plugins.try_recv().is_err(), "no replacements");
+
+    // the abandoned stops finish; the exits confirm; starts go through
+    tokio::time::advance(Duration::from_secs(10)).await;
+    first.die("killed");
+    second.die("killed");
+    settle().await;
+    for name in ["amp", "knob"] {
+        h.sup.start(plugin(name), ConfigValues::new());
+        h.next_launch().await;
+    }
+}
+
+// --- the per-name gates are bounded too ---------------------------------
+
+#[tokio::test(start_paused = true)]
+async fn beyond_a_lifetime_of_names_new_ones_share_one_bounded_gate() {
+    let (log, _guard) = capture_log();
+    let mut h = harness_with(timings_with_budget(4), 64 * 1024, 16);
+    // every name gets its own gate, up to the lifetime cap
+    for n in 0..256 {
+        h.sup
+            .start(plugin(&format!("p{n:03}")), ConfigValues::new());
+    }
+    assert_eq!(log.containing("share one log budget").len(), 0);
+
+    // the 257th name shares the overflow gate and uses up its budget;
+    // the earlier launches are kept alive so only over1(s output
+    // counts against the shared budget
+    h.sup.start(plugin("over1"), ConfigValues::new());
+    let mut earlier = Vec::new();
+    for _ in 0..256 {
+        earlier.push(h.next_launch().await);
+    }
+    let mut first = h.next_launch().await;
+    first.ready().await;
+    for n in 0..10 {
+        first
+            .stderr
+            .write_all(format!("L-over1 {n}\n").as_bytes())
+            .await
+            .unwrap();
+    }
+    settle().await;
+    assert_eq!(log.containing("share one log budget").len(), 1);
+    assert_eq!(log.containing("plugin over1: starting version").len(), 1);
+    assert_eq!(log.containing("further output suppressed").len(), 1);
+
+    // the 258th name gets nothing: the shared budget is used up
+    h.sup.start(plugin("over2"), ConfigValues::new());
+    settle().await;
+    assert_eq!(log.containing("plugin over2").len(), 0);
+    assert_eq!(log.containing("share one log budget").len(), 1, "once");
 }

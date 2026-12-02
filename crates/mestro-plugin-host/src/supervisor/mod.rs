@@ -137,8 +137,14 @@ pub struct Supervisor {
     last_state: Option<StateFrame>,
     plugins: BTreeMap<String, Running>,
     /// per plugin name, for the whole lifetime: a restart or a
-    /// stop/start does not refill the log budget
+    /// stop/start does not refill the log budget. At most
+    /// [`MAX_GATES`] names get their own gate; every name beyond
+    /// that shares one.
     gates: BTreeMap<String, Arc<LogGate>>,
+    /// the one gate every name beyond the cap shares
+    overflow_gate: Option<Arc<LogGate>>,
+    /// the overflow announcement was logged
+    overflow_announced: bool,
     /// processes that were not confirmed gone after SIGKILL; their
     /// reaper still waits, and the name is not started again until it
     /// reports
@@ -153,7 +159,10 @@ struct Running {
 }
 
 impl Drop for Running {
-    // the hard stop: aborting drops the process handle, which kills it
+    // the last resort: an entry whose task was never awaited — only
+    // the whole supervisor being dropped does that (stop and shutdown
+    // keep the entry until the wait completed). Aborting drops the
+    // process handle, which kills the process group.
     fn drop(&mut self) {
         self.task.abort();
     }
@@ -172,6 +181,8 @@ impl Supervisor {
             last_state: None,
             plugins: BTreeMap::new(),
             gates: BTreeMap::new(),
+            overflow_gate: None,
+            overflow_announced: false,
             unreaped: BTreeMap::new(),
         }
     }
@@ -200,11 +211,29 @@ impl Supervisor {
                 return;
             }
         }
-        let gate = self
-            .gates
-            .entry(name.clone())
-            .or_insert_with(|| Arc::new(LogGate::new(&name, self.timings.log_budget)))
-            .clone();
+        let gate = match self.gates.get(&name) {
+            Some(gate) => gate.clone(),
+            None if self.gates.len() < MAX_GATES => {
+                let gate = Arc::new(LogGate::new(&name, self.timings.log_budget));
+                self.gates.insert(name.clone(), gate.clone());
+                gate
+            }
+            // beyond the lifetime cap every new name draws from one
+            // shared budget; no gate is ever replaced or reset
+            None => {
+                if !self.overflow_announced {
+                    self.overflow_announced = true;
+                    tracing::warn!(
+                        "more than {MAX_GATES} plugin names: further ones share one log budget"
+                    );
+                }
+                self.overflow_gate
+                    .get_or_insert_with(|| {
+                        Arc::new(LogGate::new("others", self.timings.log_budget))
+                    })
+                    .clone()
+            }
+        };
         self.adopt_unreaped(&name);
         if self.unreaped.get_mut(&name).is_some_and(still_running) {
             if gate.admit() {
@@ -268,31 +297,52 @@ impl Supervisor {
     /// stop one plugin gracefully; returns within the grace periods.
     /// `true`: its process is confirmed gone (or there was none);
     /// `false`: it survived SIGKILL, and the name cannot be started
-    /// again until the process is reaped
+    /// again until the process is reaped.
+    ///
+    /// The entry stays in the map until the wait completed: a
+    /// cancelled stop must not lose the start lock. The task keeps
+    /// finishing the stop on its own, and a later `start()` adopts
+    /// its pending exit through `adopt_unreaped`.
     pub async fn stop(&mut self, name: &str) -> bool {
-        if let Some(mut running) = self.plugins.remove(name) {
-            running.stop.send_replace(true);
-            let _ = (&mut running.task).await;
-            if let Some(exit) = running.ctx.take_unreaped() {
-                self.unreaped.insert(name.to_string(), exit);
-            }
-        }
+        self.stop_and_adopt(name).await;
         self.confirmed_gone(name)
+    }
+
+    /// signal one plugin's task, wait for it in place, and hand its
+    /// pending exit receiver over; the entry is removed only after
+    /// the wait, never before
+    async fn stop_and_adopt(&mut self, name: &str) {
+        let Some(running) = self.plugins.get_mut(name) else {
+            return;
+        };
+        running.stop.send_replace(true);
+        let _ = (&mut running.task).await;
+        let exit = running.ctx.take_unreaped();
+        self.plugins.remove(name);
+        if let Some(exit) = exit {
+            self.unreaped.insert(name.to_string(), exit);
+        }
     }
 
     /// stop every plugin, all at once, within the grace periods;
     /// returns the names of the plugins whose process did not exit
-    /// (empty when all are gone)
+    /// (empty when all are gone). Like `stop`, the entries stay in
+    /// the map until each wait completed: a cancelled shutdown
+    /// leaves every plugin its start lock.
     pub async fn shutdown(&mut self) -> Vec<String> {
-        let mut all = std::mem::take(&mut self.plugins);
-        for running in all.values() {
+        for running in self.plugins.values_mut() {
             running.stop.send_replace(true);
         }
-        for (name, running) in &mut all {
+        let mut exits = Vec::new();
+        for (name, running) in self.plugins.iter_mut() {
             let _ = (&mut running.task).await;
             if let Some(exit) = running.ctx.take_unreaped() {
-                self.unreaped.insert(name.clone(), exit);
+                exits.push((name.clone(), exit));
             }
+        }
+        self.plugins.clear();
+        for (name, exit) in exits {
+            self.unreaped.insert(name, exit);
         }
         let held: Vec<String> = self.unreaped.keys().cloned().collect();
         held.into_iter()
@@ -347,6 +397,9 @@ struct Ctx {
 
 /// at most this many distinct unknown types are remembered
 const MAX_REMEMBERED_TYPES: usize = 16;
+/// how many distinct plugin names ever get their own log gate; every
+/// name beyond shares one overflow gate with one budget
+const MAX_GATES: usize = 256;
 /// plugin text is clipped to this many bytes before it is logged
 const MAX_LOGGED_BYTES: usize = 512;
 
