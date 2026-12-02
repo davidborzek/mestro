@@ -12,7 +12,7 @@ with its default and an explanation. This page is the map.
 
 | | Path | Written by |
 |---|---|---|
-| config file | `$MESTRO_CONFIG`, else `$XDG_CONFIG_HOME/mestro/config.toml` (on the player image: `/data/config/mestro/`) | you |
+| config file | `$MESTRO_CONFIG` (a file or a directory), else the directory `$XDG_CONFIG_HOME/mestro/`, every `*.toml` in it merged in name order (on the player image: `/data/config/mestro/`) | you |
 | device settings | `$XDG_STATE_HOME/mestro/settings.toml` (on the player image: `/data/state/mestro/`) | the settings page, the web app |
 
 The **config file** is yours: mestro never writes it. It can also
@@ -32,7 +32,7 @@ From weakest to strongest; a later one wins:
 1. built-in defaults
 2. the config file
 3. the device settings
-4. `MESTRO_*` environment variables
+4. `MESTRO_*` environment variables (except `MESTRO_TOKEN`, which is only a fallback for an empty `token`)
 5. command-line flags
 
 ## When something is wrong

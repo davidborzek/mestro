@@ -1,7 +1,7 @@
 # The image
 
 A flash-and-go SD image for Raspberry Pi 4 (aarch64): mestro on
-the DRM plane (linuxkms, GPU-accelerated via vc4/v3d + Skia GL),
+the DRM plane (linuxkms, GPU-accelerated via vc4/v3d + femtovg),
 squeezelite with the VISEXPORT shm ring for the VU meters, and a
 system that runs entirely from RAM — piCorePlayer-style.
 
@@ -32,4 +32,3 @@ building it yourself is in [Building the image](../building-the-image.md).
 - settings UI: `[window] scale` picker (needs the app restart
   flow — SLINT_SCALE_FACTOR is read at backend init)
 - USB-C gadget network as a rescue path
-- release pipeline: versioned images + checksums as release assets

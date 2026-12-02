@@ -12,10 +12,10 @@ scp my-thing.tcz root@<pi>:/data/tce/
 ssh root@<pi> mestro-reboot   # active after the next boot
 ```
 
-Loading order: name order; `/data/tce/onboot.lst` (one filename
-per line, `#` comments) limits the selection. Earlier extensions
-shadow later ones; the base system always loses against an
-extension (leftmost layer wins).
+Loading order: filename order, or the order of
+`/data/tce/onboot.lst` (one filename per line, `#` comments) when it
+exists, which also limits the selection. A later extension shadows
+an earlier one; the base system always loses against an extension.
 
 Building a tcz needs any Linux box with `squashfs-tools`:
 
@@ -31,5 +31,6 @@ Three sourcing recipes, pick by situation:
 | Prebuilt standalone tarball (python-build-standalone, Go tools, …) | unpack, mksquashfs — binaries built against older glibc run against the image's glibc 2.41 |
 | Your own files | arrange a directory tree as it should appear under /, mksquashfs |
 
-Everything on `/data` survives re-flashes and OTA upgrades — the
-upgrade only swaps the kernel image, never the data partition.
+Everything on `/data` survives OTA upgrades — the upgrade only swaps
+the kernel image, never the data partition. Re-flashing the card
+writes a fresh data partition: copy `/data/tce` off first.

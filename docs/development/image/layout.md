@@ -3,7 +3,7 @@
 | Partition | Type | Content |
 |---|---|---|
 | 1 (boot) | FAT32, 512 MiB | the system in two slots `Image.a`/`Image.b` (kernel with embedded initramfs), DTBs, firmware, `config.txt` |
-| 2 (data) | FAT32 `MESTRODATA`, 32 MiB in the image, the rest of the card after the first boot (the `GROW-DATA` request, see [First boot](#first-boot-the-data-partition-grows)) | `wpa_supplicant.conf` (written by the setup hotspot), mestro state/config (settings, the env files mestro writes) — survives reflashes, editable on Windows/macOS |
+| 2 (data) | FAT32 `MESTRODATA`, 32 MiB in the image, the rest of the card after the first boot (the `GROW-DATA` request, see [First boot](#first-boot-the-data-partition-grows)) | `wpa_supplicant.conf` (written by the setup hotspot), mestro state/config (settings, the env files mestro writes) — survives OTA updates (re-flashing the card writes a fresh one: back it up first), editable on Windows/macOS |
 
 The image file is about 545 MiB raw; the unused space compresses
 away, so the `.img.xz` stays small. The boot partition has room for
@@ -15,7 +15,8 @@ them.
 ## What the system looks like
 
 - No root partition: the rootfs is an initramfs inside the kernel
-  image. The SD card is only read at boot; zero wear afterwards.
+  image, so the system runs from RAM. The card is written only by
+  settings changes and updates.
 - **No mestro config file, no CLI flags**: the service runs bare
   `mestro` — the linuxkms backend picks the connector's preferred
   DRM mode itself (`SLINT_DRM_MODE` overrides). First boot shows

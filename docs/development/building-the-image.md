@@ -111,7 +111,8 @@ lists.
 
 ## Quick tests on a running kiosk
 
-Skip the image: `nix develop .#pi -c cargo build --profile pi`
+Skip the image:
+`nix develop .#pi -c cargo build --profile pi -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone`
 links against the container-built toolchain in `output/host`
 (build the image once first) and produces a binary for the exact
 libs the image ships — swap `/usr/bin/mestro` live (the root is a

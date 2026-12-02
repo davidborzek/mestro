@@ -456,8 +456,9 @@ coalesced to at most one frame per 100 ms, except player view
 changes (np/queue/vu/standby/vu-index), which are published at
 once. Unpaired sockets (the hotspot's setup clients) receive no
 pushes. A lagged socket gets a fresh snapshot instead of a replay
-burst. After any successful settings write (any source: web,
-player, `ctl`) every paired socket also receives
+burst. After any successful settings write (from the web app or
+the player; the `ctl` socket cannot write settings) every paired
+socket also receives
 `{"event":"settings"}` — no payload, clients refetch the
 settings state.
 

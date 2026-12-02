@@ -54,8 +54,10 @@ image/             the Buildroot player image (see the [image docs](image/index.
 ## Dev setup
 
 ```sh
-nix develop -c bash -c "cargo build"   # or plain cargo if your system
-                                      # provides the build deps
+# the binary embeds the web app: build it first
+nix develop -c bash -c 'cd web && bun install && bun run build'
+nix develop -c cargo build -p mestro   # or plain cargo if your system
+                                       # provides the build deps
 MESTRO_TOKEN=eyJ… ./target/debug/mestro --kiosk
 ```
 
@@ -73,9 +75,9 @@ crate reads exactly its own variables with `option_env!` and its
 `build.rs` reruns when one changes, so a cached build never keeps an
 old value; the helper (`mestro_os::paths::setting`) is shared,
 and the variables are global to cargo, so they reach every crate.
-mestro-os's one `build.rs` reruns on every device variable
-(the module that reads one pins it with a guard test); the
-binary keeps only the diagnostics pair. Functions take their
+mestro-os's one `build.rs` reruns on every device variable,
+the diagnostics pair included (the module that reads one pins it
+with a guard test). Functions take their
 paths as parameters (tests use temp dirs); only the production
 call sites read the constants.
 
@@ -148,8 +150,9 @@ the previous renders.
 The `mestro` crate builds two ways:
 
 - **desktop** (the default): the winit backend with the skia
-  renderer, a window under a compositor, for development. Plain
-  `cargo build` / `cargo run`.
+  renderer, a window under a compositor, for development.
+  `cargo build -p mestro` / `cargo run -p mestro` (the workspace has
+  a second binary, `mestro-update`).
 - **player** (the Pi image): `--no-default-features --features
   linuxkms,ota,rpi,wifi-setup,audio-output,timezone`, straight on
   DRM with femtovg.
@@ -179,7 +182,7 @@ WebSocket API elsewhere:
 - the event stream is incoherent during transitions: `queue_updated`
   replays the previous `current_item` for ~1.5s after a skip and
   replays the old clock on `queue_time`; natural advances surface
-  seconds late. The state machine (`crates/mestro/src/player/state/`) guards all of
+  seconds late. The state machine (`crates/mestro-player/src/state/`) guards all of
   this — providers only emit resolved events, guards never live in
   a provider
 - an external source (AirPlay receiver, Spotify Connect, ...) is
