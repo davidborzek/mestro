@@ -5,81 +5,26 @@
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-// the suggestion's word list: short, easy to read aloud, no
-// near-identical pairs — a password, not localizable text
-const WORDS = [
-  "amber",
-  "anchor",
-  "apple",
-  "autumn",
-  "bamboo",
-  "beacon",
-  "blossom",
-  "brass",
-  "breeze",
-  "bridge",
-  "canyon",
-  "cedar",
-  "chorus",
-  "copper",
-  "coral",
-  "crimson",
-  "dahlia",
-  "dawn",
-  "denim",
-  "ember",
-  "fable",
-  "falcon",
-  "fern",
-  "flint",
-  "garnet",
-  "ginger",
-  "glacier",
-  "harbor",
-  "hazel",
-  "indigo",
-  "ivory",
-  "jasper",
-  "jungle",
-  "lagoon",
-  "lantern",
-  "lilac",
-  "linen",
-  "mango",
-  "maple",
-  "marble",
-  "meadow",
-  "mellow",
-  "nectar",
-  "nimbus",
-  "onyx",
-  "opal",
-  "orbit",
-  "pebble",
-  "plum",
-  "poppy",
-  "quartz",
-  "raven",
-  "reef",
-  "ripple",
-  "saffron",
-  "slate",
-  "sonnet",
-  "spruce",
-  "thistle",
-  "umber",
-  "velvet",
-  "willow",
-  "zenith",
-];
+// Crockford base32 — no I, L, O, U (read aloud without confusion)
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-// four words from the list, joined with dashes — the prefill the
-// user can copy or replace. Takes the randomness in so the test
-// is deterministic
+// four groups of five characters, 100 bits: each byte picks one of
+// the 32 characters by masking its low 5 bits — no modulo bias.
+// Takes the randomness in so the test is deterministic
 export function suggestPassword(
-  random: Uint8Array = crypto.getRandomValues(new Uint8Array(4)),
+  random: Uint8Array = crypto.getRandomValues(new Uint8Array(20)),
 ): string {
-  return Array.from(random, (byte) => WORDS[byte % WORDS.length]).join("-");
+  const chars = Array.from(random, (byte) => CROCKFORD[byte & 0x1f]);
+  return [0, 5, 10, 15].map((at) => chars.slice(at, at + 5).join("")).join("-");
+}
+
+// the passphrase for the wire: HTTP headers carry ASCII only, so
+// the UTF-8 bytes travel base64-encoded (the player decodes)
+export function encodePassword(password: string): string {
+  const bytes = new TextEncoder().encode(password);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
 }
 
 // the download button's gate: an explicit password, or the
@@ -117,7 +62,7 @@ export async function downloadBackup(
 ): Promise<{ name: string; blob: Blob }> {
   const headers: Record<string, string> = {};
   if (!options.withoutPassword) {
-    headers["X-Password"] = options.password;
+    headers["X-Password"] = encodePassword(options.password);
   }
   const extensions = options.extensions ? "?extensions=1" : "";
   const response = await fetchLike(`/backup${extensions}`, { headers });
@@ -157,7 +102,7 @@ export async function inspectBackup(
 ): Promise<InspectOutcome> {
   const headers: Record<string, string> = {};
   if (password) {
-    headers["X-Password"] = password;
+    headers["X-Password"] = encodePassword(password);
   }
   const response = await fetchLike("/backup/inspect", {
     method: "POST",

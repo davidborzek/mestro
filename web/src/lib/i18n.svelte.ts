@@ -225,6 +225,10 @@ const strings = {
     "backup.restarting": "Der Player startet neu.",
     "backup.wrongPassword": "Falsches Passwort.",
     "backup.check": "Prüfen",
+    "backup.retry": "Erneut versuchen",
+    "backup.copyFallback":
+      "Das Passwort konnte nicht kopiert werden — markiere es im Feld und kopiere es von Hand.",
+    "backup.connectionLost": "Die Verbindung zum Player wurde unterbrochen.",
     "backup.restoreFailed": "Wiederherstellen fehlgeschlagen: {reason}",
     "backup.anotherFile": "Andere Datei wählen",
 
@@ -490,6 +494,10 @@ const strings = {
     "backup.restarting": "The player is restarting.",
     "backup.wrongPassword": "Wrong password.",
     "backup.check": "Check",
+    "backup.retry": "Try again",
+    "backup.copyFallback":
+      "The password could not be copied — select it in the field and copy it by hand.",
+    "backup.connectionLost": "The connection to the player was lost.",
     "backup.restoreFailed": "Restore failed: {reason}",
     "backup.anotherFile": "Choose a different file",
 

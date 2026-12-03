@@ -3,6 +3,7 @@ import {
   backupFilename,
   downloadAllowed,
   downloadBackup,
+  encodePassword,
   inspectBackup,
   plainWarningVisible,
   suggestPassword,
@@ -10,15 +11,34 @@ import {
 } from "./backup";
 
 describe("suggestPassword", () => {
-  test("picks four words joined with dashes", () => {
-    const suggestion = suggestPassword(new Uint8Array([0, 1, 2, 3]));
-    expect(suggestion).toBe("amber-anchor-apple-autumn");
+  test("picks four groups of five Crockford base32 characters", () => {
+    expect(
+      suggestPassword(
+        new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]),
+      ),
+    ).toBe("01234-56789-ABCDE-FGHJK");
   });
 
-  test("wraps around the list and still yields four words", () => {
-    const suggestion = suggestPassword(new Uint8Array([255, 254, 253, 252]));
-    expect(suggestion.split("-")).toHaveLength(4);
-    expect(suggestion).not.toContain(" ");
+  test("masks five bits per character, so every byte stays in range", () => {
+    const suggestion = suggestPassword(new Uint8Array(20).fill(255));
+    expect(suggestion).toBe("ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ");
+    expect(suggestion).not.toMatch(/[ILUO]/);
+  });
+
+  test("the default draw is 20 bytes (100 bits)", () => {
+    const suggestion = suggestPassword(new Uint8Array(20));
+    expect(suggestion).toMatch(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$/);
+  });
+});
+
+describe("encodePassword", () => {
+  test("ASCII passwords pass through as base64", () => {
+    expect(encodePassword("correct horse")).toBe("Y29ycmVjdCBob3JzZQ==");
+  });
+
+  test("non-ASCII passwords travel as their UTF-8 bytes", () => {
+    // "🔑"
+    expect(encodePassword("🔑")).toBe("8J+UkQ==");
   });
 });
 
@@ -72,7 +92,7 @@ describe("downloadBackup", () => {
     expect(file.name).toBe("mestro-backup-x1.tar.age");
     expect(await file.blob.text()).toBe("the-archive");
     expect(seen[0].url).toBe("/backup?extensions=1");
-    expect(seen[0].headers["X-Password"]).toBe("amber-anchor");
+    expect(seen[0].headers["X-Password"]).toBe(encodePassword("amber-anchor"));
   });
 
   test("a plain download sends no password and no flag", async () => {

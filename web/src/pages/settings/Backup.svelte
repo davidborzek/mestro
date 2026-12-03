@@ -4,6 +4,7 @@
   import {
     downloadAllowed,
     downloadBackup,
+    encodePassword,
     inspectBackup,
     plainWarningVisible,
     suggestPassword,
@@ -24,14 +25,35 @@
   let extensions = $state(false);
   let downloading = $state(false);
   let downloadError = $state("");
+  let copyFailed = $state(false);
 
   const canDownload = $derived(downloadAllowed(password, withoutPassword));
   const plainWarning = $derived(plainWarningVisible(withoutPassword));
 
+  // the password field, for the copy fallback
+  let passwordField = $state<HTMLInputElement | null>(null);
+
   async function copyPassword() {
-    await navigator.clipboard.writeText(password);
-    copied = true;
-    setTimeout(() => (copied = false), 1500);
+    // the player is plain HTTP: navigator.clipboard needs a secure
+    // context — fall back to selecting the field, and say so when
+    // even that fails
+    try {
+      await navigator.clipboard.writeText(password);
+      copied = true;
+    } catch {
+      const field = passwordField;
+      field?.focus();
+      field?.select();
+      if (field && document.execCommand("copy")) {
+        copied = true;
+      } else {
+        copyFailed = true;
+      }
+    }
+    setTimeout(() => {
+      copied = false;
+      copyFailed = false;
+    }, 2500);
   }
 
   async function download() {
@@ -75,7 +97,16 @@
 
   async function inspect(picked: File, withPassword: string) {
     phase = "inspecting";
-    const outcome = await inspectBackup(picked, withPassword);
+    let outcome;
+    try {
+      outcome = await inspectBackup(picked, withPassword);
+    } catch {
+      // the fetch itself failed (the player gone, the network
+      // down): a retryable error, not a stuck "checking"
+      restoreError = t("backup.connectionLost");
+      phase = "error";
+      return;
+    }
     if (outcome.kind === "summary") {
       summary = outcome.summary;
       phase = "confirm";
@@ -107,7 +138,9 @@
     percent = 0;
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/backup/restore");
-    if (restorePassword) xhr.setRequestHeader("X-Password", restorePassword);
+    if (restorePassword) {
+      xhr.setRequestHeader("X-Password", encodePassword(restorePassword));
+    }
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) percent = Math.floor((e.loaded * 100) / e.total);
     };
@@ -120,7 +153,7 @@
       }
     };
     xhr.onerror = () => {
-      restoreError = "connection lost";
+      restoreError = t("backup.connectionLost");
       phase = "error";
     };
     xhr.send(file);
@@ -159,6 +192,7 @@
     <p>{t("backup.passwordHint")}</p>
     <div class="password">
       <input
+        bind:this={passwordField}
         type={showPassword ? "text" : "password"}
         bind:value={password}
         aria-label={t("backup.password")}
@@ -171,6 +205,9 @@
         {copied ? t("backup.copied") : t("backup.copy")}
       </button>
     </div>
+    {#if copyFailed}
+      <div class="err"><Icon name="alert" size={16} /> {t("backup.copyFallback")}</div>
+    {/if}
     <label class="check">
       <input type="checkbox" bind:checked={withoutPassword} />
       {t("backup.withoutPassword")}
@@ -212,6 +249,17 @@
           <Icon name="alert" size={16} />
           {t("backup.restoreFailed", { reason: restoreError })}
         </div>
+        {#if file}
+          <button
+            class="primary"
+            onclick={() => {
+              const retry = file;
+              if (retry) void inspect(retry, "");
+            }}
+          >
+            {t("backup.retry")}
+          </button>
+        {/if}
         <button class="ghost" onclick={resetPicker}>{t("backup.anotherFile")}</button>
       {/if}
     {:else if phase === "inspecting"}
