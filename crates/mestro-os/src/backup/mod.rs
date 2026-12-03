@@ -325,11 +325,58 @@ fn kind_of(name: &str) -> Option<Kind> {
     None
 }
 
+/// the characters FAT cannot carry in a long name
+const FAT_INVALID: &[char] = &['"', '*', '/', ':', '<', '>', '?', '\\', '|'];
+
+/// DOS's reserved device stems — with or without an extension,
+/// case-insensitive
+const FAT_RESERVED: &[&str] = &[
+    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+    "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
+/// FAT's long-name limit minus the temp suffix the atomic writer
+/// appends (`.{pid}.{counter}.tmp` — a u64 counter is 20 digits)
+const FAT_NAME_MAX: usize = 255 - 34;
+
+/// the FAT rules a restored file name must obey: none of the
+/// characters the filesystem refuses, no control characters, no
+/// trailing dot or space, short enough for the atomic writer's
+/// temp sibling, and none of DOS's reserved stems — anything
+/// else would fail (or fold) on the data partition
+fn fat_safe(name: &str) -> bool {
+    if name.len() > FAT_NAME_MAX
+        || name
+            .chars()
+            .any(|c| c.is_ascii_control() || FAT_INVALID.contains(&c))
+        || name.ends_with('.')
+        || name.ends_with(' ')
+    {
+        return false;
+    }
+    let stem = name.split('.').next().unwrap_or_default();
+    !FAT_RESERVED.contains(&stem.to_ascii_uppercase().as_str())
+}
+
+/// the FAT-normalized form of an archive name: components
+/// lowercased with trailing dots and spaces stripped — what the
+/// data partition sees as the name
+fn fat_key(name: &str) -> String {
+    name.split('/')
+        .map(|part| {
+            part.to_ascii_lowercase()
+                .trim_end_matches(['.', ' '])
+                .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 /// one safe path segment: no separators, no NUL, no `.` or `..`,
-/// not empty, ASCII only — a non-ASCII name would fold to the
-/// same FAT file as a lowercased one (or worse) and the
-/// data partition cannot carry it faithfully anyway. With `ext`
-/// empty the extension is not checked
+/// not empty, ASCII only and FAT-clean — a non-ASCII name would
+/// fold to the same FAT file as a lowercased one (or worse) and
+/// the data partition cannot carry it faithfully anyway. With
+/// `ext` empty the extension is not checked
 fn file_name(name: &str, ext: &str) -> bool {
     if name.is_empty()
         || !name.is_ascii()
@@ -337,6 +384,7 @@ fn file_name(name: &str, ext: &str) -> bool {
         || name.contains('\0')
         || name == "."
         || name == ".."
+        || !fat_safe(name)
     {
         return false;
     }
@@ -631,7 +679,7 @@ fn parse(archive: &[u8], password: Option<&str>) -> Result<Parsed, Error> {
         if entries.contains_key(&name) {
             return Err(Error::Invalid(format!("\"{name}\" appears twice")));
         }
-        if !lowered.insert(name.to_ascii_lowercase()) {
+        if !lowered.insert(fat_key(&name)) {
             return Err(Error::Invalid(format!(
                 "\"{name}\" and another entry fold into one FAT file"
             )));
@@ -722,6 +770,21 @@ fn parse(archive: &[u8], password: Option<&str>) -> Result<Parsed, Error> {
                 return Err(Error::Invalid(format!("\"{name}\" is not a pairing PIN")));
             }
         }
+        // the settings overlay is the one entry the restore does
+        // not write itself — it hands its content to the caller,
+        // whose settings handle replaces the in-memory tree and
+        // persists. The full parse happens HERE, in the preflight,
+        // so a broken overlay fails the restore before the first
+        // byte of any file moves (the same rule the loader applies)
+        if kind_of(name) == Some(Kind::Settings) {
+            let text = std::str::from_utf8(bytes)
+                .map_err(|_| Error::Invalid("the archived settings are not valid UTF-8".into()))?;
+            if toml::from_str::<toml::Value>(text).is_err() {
+                return Err(Error::Invalid(
+                    "the archived settings are not valid TOML".into(),
+                ));
+            }
+        }
     }
     Ok(Parsed { manifest, entries })
 }
@@ -782,8 +845,21 @@ pub fn inspect(archive: &[u8], password: Option<&str>) -> Result<Summary, Error>
 /// validate the archive completely (see [`parse`]), then write
 /// every file atomically. Files on the device that the backup
 /// does not hold stay as they are. The caller restarts the player
-pub fn restore(paths: &Paths, archive: &[u8], password: Option<&str>) -> Result<Summary, Error> {
+pub fn restore(paths: &Paths, archive: &[u8], password: Option<&str>) -> Result<Outcome, Error> {
     restore_with(paths, archive, password, &space_on, &data_dir_mounted)
+}
+
+/// what a restore leaves behind: the summary and the archived
+/// settings overlay — the one file the job does NOT write. The
+/// caller hands the overlay to its settings handle, which
+/// replaces the in-memory tree and persists through its normal
+/// atomic save, so no flush or restart can race the file
+#[derive(Debug, Clone, PartialEq)]
+pub struct Outcome {
+    pub summary: Summary,
+    /// the archived `state/mestro/settings.toml`, None when the
+    /// backup holds none (the device keeps its own)
+    pub settings: Option<Vec<u8>>,
 }
 
 /// [`restore`] with the device seams injected — the tests pin the
@@ -794,13 +870,15 @@ pub fn restore_with(
     password: Option<&str>,
     space: &dyn Fn(&Path) -> std::io::Result<Space>,
     mounted: &dyn Fn(&Path) -> bool,
-) -> Result<Summary, Error> {
+) -> Result<Outcome, Error> {
     // a restore into an unmounted data dir would write into the
     // RAM rootfs and evaporate on the next boot — refuse instead
     if !mounted(&paths.data_dir) {
         return Err(Error::NotMounted);
     }
     let parsed = parse(archive, password)?;
+    // the settings overlay rides the Outcome, not the write loop
+    let settings = parsed.entries.get("state/mestro/settings.toml").cloned();
     // every target resolves and is writable-in-principle before
     // the first byte moves: a late "no place for this file" must
     // not leave half the restore done
@@ -811,6 +889,11 @@ pub fn restore_with(
                 "\"{name}\" is not part of a mestro backup"
             )));
         };
+        // the overlay is written by the settings handle after the
+        // job, not here — a flush or restart can never race it
+        if kind == Kind::Settings {
+            continue;
+        }
         let Some(target) = paths.target(name, kind) else {
             // feature `timezone` off: the env file is nobody's
             // to write in this build
@@ -850,7 +933,10 @@ pub fn restore_with(
         };
         written.map_err(Error::Io)?;
     }
-    Ok(summary(&parsed))
+    Ok(Outcome {
+        summary: summary(&parsed),
+        settings,
+    })
 }
 
 /// what the free-space check needs: the bytes available and the
@@ -872,16 +958,34 @@ pub fn space_on(path: &Path) -> std::io::Result<Space> {
     })
 }
 
-/// is the directory a mount point of its own (not the same
-/// filesystem as the root)? The image mounts the data partition
-/// at `MESTRO_DATA_DIR`; when that mount failed, writing there
-/// would land in the RAM rootfs and evaporate on the next boot
+/// tmpfs's and ramfs's filesystem magics — a data "partition"
+/// living on either is RAM: the restore would report success
+/// and evaporate on the next boot
+const TMPFS_MAGIC: i64 = 0x0102_1994;
+const RAMFS_MAGIC: i64 = 0x8584_58f6;
+
+/// is a RAM filesystem (tmpfs, ramfs)?
+fn is_ram_fs(f_type: i64) -> bool {
+    f_type == TMPFS_MAGIC || f_type == RAMFS_MAGIC
+}
+
+/// is the directory a mounted, persistent filesystem of its
+/// own? Two things must hold: it is not the root filesystem
+/// (st_dev differs — the image mounts the data partition at
+/// `MESTRO_DATA_DIR`, and a failed mount means writing into the
+/// RAM rootfs), and statfs does not report a RAM filesystem
+/// (tmpfs/ramfs — e.g. a bind mount of a directory on /run:
+/// another device id, but nothing survives the boot)
 pub fn data_dir_mounted(dir: &Path) -> bool {
     use std::os::unix::fs::MetadataExt as _;
-    match (std::fs::metadata(dir), std::fs::metadata(Path::new("/"))) {
+    let devices = match (std::fs::metadata(dir), std::fs::metadata(Path::new("/"))) {
         (Ok(dir), Ok(root)) => dir.dev() != root.dev(),
-        _ => false,
-    }
+        _ => return false,
+    };
+    devices
+        && rustix::fs::statfs(dir)
+            .map(|stat| !is_ram_fs(stat.f_type))
+            .unwrap_or(false)
 }
 
 /// the sha256 of `bytes`, lowercase hex

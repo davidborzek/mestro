@@ -201,12 +201,24 @@ fn a_round_trip_without_a_password_restores_every_file() {
 
     let to = tempfile::tempdir().unwrap();
     write(
+        &to.path().join("state").join("mestro").join("settings.toml"),
+        "[old]\n",
+    );
+    write(
         &to.path().join("state").join("mestro").join("web-pin"),
         "ZZZZ9999",
     );
     let restored = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap();
-    assert_eq!(restored, summary);
-    // every allow-listed file came over byte-exactly
+    assert_eq!(restored.summary, summary);
+    // the overlay rides the outcome — the job does not write it
+    // (the settings handle does, through its own save path)
+    assert_eq!(restored.settings.as_deref(), Some(&b"[system]\n"[..]));
+    assert_eq!(
+        fs::read_to_string(to.path().join("state").join("mestro").join("settings.toml")).unwrap(),
+        "[old]\n",
+        "the job must not write the overlay itself"
+    );
+    // every other allow-listed file came over byte-exactly
     for (name, expect) in [
         ("wpa_supplicant.conf", "network={\n\tpsk=\"home\"\n}\n"),
         ("wpa_supplicant.conf.good", "network={\n\tpsk=\"old\"\n}\n"),
@@ -216,7 +228,6 @@ fn a_round_trip_without_a_password_restores_every_file() {
         ("ca-amp-ctrl.env", "CA_DEVICE=10.0.0.5\n"),
         ("config/mestro/config.toml", "[remote]\nport = 80\n"),
         ("config/mestro/theme.toml", "[theme]\naccent = \"amber\"\n"),
-        ("state/mestro/settings.toml", "[system]\n"),
         ("state/mestro/squeezelite.env", "OUTPUT=hw:CARD=S3\n"),
         ("state/mestro/mestro.env", "TZ=Europe/Berlin\n"),
         ("dropbear/dropbear_ed25519_host_key", "host-key\n"),
@@ -289,7 +300,7 @@ fn a_round_trip_with_a_password_round_trips_through_age() {
         Error::WrongPassword
     );
     // the right one restores
-    let summary = restore_with(
+    let outcome = restore_with(
         &paths(to.path()),
         &archive,
         Some("correct horse battery staple"),
@@ -298,7 +309,7 @@ fn a_round_trip_with_a_password_round_trips_through_age() {
     )
     .unwrap();
     assert_eq!(
-        summary.files, 14,
+        outcome.summary.files, 14,
         "the pairing PIN rides an encrypted backup"
     );
     assert_eq!(
@@ -1029,14 +1040,133 @@ fn the_good_conf_sibling_follows_the_wifi_lanes_name() {
 
 #[test]
 fn the_mount_check_follows_the_filesystems() {
-    // whatever the machine's layout, the check says exactly "a
-    // different filesystem than /" — and "/" itself never counts
-    // as mounted
+    // the check says "a different filesystem than /, and not
+    // RAM": whatever the machine's layout, a tmpfs path is never
+    // a data partition, and "/" itself never counts
     use std::os::unix::fs::MetadataExt as _;
     let dir = tempfile::tempdir().unwrap();
     let root = std::fs::metadata("/").unwrap().dev();
     let temp = std::fs::metadata(dir.path()).unwrap().dev();
-    assert_eq!(data_dir_mounted(dir.path()), temp != root);
+    let on_tmpfs = is_ram_fs(rustix::fs::statfs(dir.path()).unwrap().f_type);
+    assert_eq!(
+        data_dir_mounted(dir.path()),
+        temp != root && !on_tmpfs,
+        "the check is the conjunction of a different device and a persistent filesystem"
+    );
+    // RAM filesystems are refused outright
+    assert!(is_ram_fs(TMPFS_MAGIC));
+    assert!(is_ram_fs(RAMFS_MAGIC));
+    assert!(!is_ram_fs(0x_4d44)); // vfat (MSDOS_SUPER_MAGIC)
     assert!(!data_dir_mounted(Path::new("/")));
     assert!(!data_dir_mounted(Path::new("/definitely/not/there")));
+}
+
+#[test]
+fn fat_unwritable_names_are_refused_in_the_preflight() {
+    let to = tempfile::tempdir().unwrap();
+    for bad in [
+        "dropbear/z:",
+        "dropbear/key?",
+        "dropbear/CON",
+        "dropbear/con.key",
+        "dropbear/lpt1",
+        "dropbear/name...",
+        "dropbear/name ",
+    ] {
+        let files = [
+            ("authorized_keys", b"key one\n".to_vec()),
+            (bad, b"evil".to_vec()),
+        ];
+        let archive = plain_archive(&files);
+        let error =
+            restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
+        assert!(
+            matches!(error, Error::Invalid(ref why) if why.contains("not part of a mestro backup")),
+            "{bad}: {error}"
+        );
+    }
+    // a component that is FAT-legal but leaves no room for the
+    // atomic writer's temp sibling is refused too
+    let too_long = format!("dropbear/{}", "x".repeat(255));
+    let files = [
+        ("authorized_keys", b"key one\n".to_vec()),
+        (too_long.as_str(), b"evil".to_vec()),
+    ];
+    let archive = plain_archive(&files);
+    let error = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("not part of a mestro backup")),
+        "{error}"
+    );
+    // nothing was written along the way
+    assert!(!to.path().join("authorized_keys").exists());
+    assert!(!to.path().join("dropbear").exists());
+}
+
+#[test]
+fn names_differing_only_in_fat_noise_are_duplicates() {
+    // "key" and "KEY" are one FAT file (case is noise) — both
+    // names are individually legal, so only the duplicate check
+    // can catch them
+    let files = [
+        ("dropbear/key", b"key one\n".to_vec()),
+        ("dropbear/KEY", b"key two\n".to_vec()),
+    ];
+    let archive = plain_archive(&files);
+    let error = inspect(&archive, None).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("FAT file")),
+        "{error}"
+    );
+    // "key." (a trailing dot is FAT noise too) never gets that
+    // far — the name rules refuse it as unwritable outright
+    let files = [("dropbear/key.", b"key two\n".to_vec())];
+    let archive = plain_archive(&files);
+    let error = inspect(&archive, None).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("not part of a mestro backup")),
+        "{error}"
+    );
+}
+
+#[test]
+fn an_invalid_settings_overlay_is_refused_before_anything_is_written() {
+    // the overlay rides the outcome instead of the write loop —
+    // so its content must be validated in the preflight, or a
+    // broken overlay would wipe the good one on the device
+    let files = [
+        ("authorized_keys", b"key one\n".to_vec()),
+        ("state/mestro/settings.toml", b"not toml [[[\n".to_vec()),
+    ];
+    let archive = plain_archive(&files);
+    let to = tempfile::tempdir().unwrap();
+    write(
+        &to.path().join("state").join("mestro").join("settings.toml"),
+        "[good]\n",
+    );
+    let error = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("not valid TOML")),
+        "{error}"
+    );
+    assert!(
+        !to.path().join("authorized_keys").exists(),
+        "nothing was written"
+    );
+    assert_eq!(
+        fs::read_to_string(to.path().join("state").join("mestro").join("settings.toml")).unwrap(),
+        "[good]\n",
+        "the device's own overlay is untouched"
+    );
+    // invalid UTF-8 the same way
+    let files = [
+        ("authorized_keys", b"key one\n".to_vec()),
+        ("state/mestro/settings.toml", vec![0xff, 0xfe, 0xfd]),
+    ];
+    let archive = plain_archive(&files);
+    let error = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("not valid UTF-8")),
+        "{error}"
+    );
 }

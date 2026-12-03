@@ -28,7 +28,7 @@ timezone = []
 # age-encrypted (or plain) tar, created and validated here — the
 # HTTP endpoints live in mestro-remote (its feature of the same
 # name), the web app renders them
-backup = ["dep:age", "dep:tar", "dep:rustix"]
+backup = ["dep:age", "dep:tar", "dep:rustix", "dep:toml"]
 
 [dependencies]
 # the wifi ops vocabulary (WifiOp) is part of the wire protocol
@@ -63,9 +63,13 @@ age = { version = "0.13", default-features = false, optional = true }
 # (already in the lock via skia-bindings' build script — no new
 # crate enters the tree)
 tar = { version = "0.4", optional = true }
-# statvfs for the restore's free-space check (already in the lock
-# via mestro-update, same fs/std features — no new crate)
+# statvfs/statfs for the restore's free-space and mount checks
+# (already in the lock via mestro-update, same fs/std features —
+# no new crate)
 rustix = { version = "1", default-features = false, features = ["fs", "std"], optional = true }
+# the archived settings overlay's preflight parse (already in the
+# lock via the config crate — no new crate)
+toml = { version = "1", optional = true }
 
 [dev-dependencies]
 # temp-dir state in the atomic-file, identity, display, wifi,
