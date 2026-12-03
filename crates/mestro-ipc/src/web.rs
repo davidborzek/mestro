@@ -162,6 +162,13 @@ pub enum InternalOp {
     /// render one settings-preview thumbnail (the /vu-preview
     /// and /clock-preview endpoints): PNG bytes as hex
     Preview { kind: String, name: String },
+    /// a backup restore just replaced the files under the settings
+    /// handle (settings.toml among them): drop the in-memory
+    /// overlay, read the disk again and restart — the plain
+    /// `restart` op would flush the stale overlay over the
+    /// restored file. The restore endpoint fires this after its
+    /// reply, on the backup feature
+    SettingsRestored,
 }
 
 /// a request with its correlation id (echoed in the response)

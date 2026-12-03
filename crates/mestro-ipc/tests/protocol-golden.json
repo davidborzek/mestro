@@ -7,6 +7,9 @@
       "kind": "vu",
       "name": "round",
       "op": "preview"
+    },
+    {
+      "op": "settings-restored"
     }
   ],
   "requests": [

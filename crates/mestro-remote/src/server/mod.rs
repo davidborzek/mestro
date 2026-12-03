@@ -15,11 +15,16 @@
 //! - `ota` (feature `ota`; the binary's `rpi` supplies the boot control):
 //!   the system-image upload, streamed into the inactive slot through
 //!   `mestro-update`
+//! - `backup` (feature `backup`): the archive download and the
+//!   inspect/restore uploads (the archive logic lives in
+//!   `mestro_os::backup`)
 //! - assets/pair/http/ws/auth/wifi: transport plumbing
 
 pub(crate) mod assets;
 pub(crate) mod audio;
 pub(crate) mod auth;
+#[cfg(feature = "backup")]
+pub(crate) mod backup;
 pub(crate) mod captive;
 pub mod ctl;
 pub(crate) mod diagnostics;
@@ -184,6 +189,27 @@ async fn handle(
                 .await
             }
         };
+    }
+    #[cfg(feature = "backup")]
+    if method == "GET" && path == "/backup" {
+        if !authorized {
+            return http::reply(&mut stream, "401 Unauthorized", "pairing required").await;
+        }
+        return backup::download(&mut stream, &head, &query, &info).await;
+    }
+    #[cfg(feature = "backup")]
+    if method == "POST" && (path == "/backup/restore" || path == "/backup/inspect") {
+        if !authorized {
+            return http::reply(&mut stream, "401 Unauthorized", "pairing required").await;
+        }
+        return backup::upload(
+            stream,
+            &head,
+            &ui,
+            &mestro_os::backup::Paths::device(),
+            path == "/backup/inspect",
+        )
+        .await;
     }
     match path.as_str() {
         "/pair" if method == "POST" => pair::handle(&mut stream, &head, &pairing).await,
@@ -415,6 +441,7 @@ pub(crate) fn hello_data(info: &WebInfo, paired: bool) -> serde_json::Value {
             "factory_reset": cfg!(feature = "wifi-setup"),
             "audio_output": audio::capable(),
             "timezone": timezone::capable(),
+            "backup": cfg!(feature = "backup"),
         },
     })
 }
@@ -683,6 +710,10 @@ mod tests {
         assert_eq!(
             reply["data"]["capabilities"]["factory_reset"],
             cfg!(feature = "wifi-setup")
+        );
+        assert_eq!(
+            reply["data"]["capabilities"]["backup"],
+            cfg!(feature = "backup")
         );
     }
 
@@ -1718,5 +1749,86 @@ mod tests {
                 .unwrap()
                 .iter()
                 .any(|line| line.as_str().unwrap().contains("connected"))));
+    }
+
+    // ── the backup endpoints (feature `backup`): paired only ──
+
+    #[cfg(feature = "backup")]
+    fn backup_routes() -> [(&'static str, &'static str); 3] {
+        [
+            ("GET", "/backup"),
+            ("POST", "/backup/restore"),
+            ("POST", "/backup/inspect"),
+        ]
+    }
+
+    #[test]
+    #[cfg(feature = "backup")]
+    fn the_backup_endpoints_need_the_pairing_cookie_everywhere() {
+        // a write-free request shape per route (GET needs no body,
+        // the POSTs never get past the auth gate or the length check)
+        for (method, path) in backup_routes() {
+            let request =
+                format!("{method} {path} HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n");
+            // no cookie: 401 — STA, hotspot-up LAN peer and the
+            // AP-trusted hotspot peer alike (the unpaired AP
+            // vocabulary is hello + wifi, never the device's files)
+            let gateway =
+                format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.2\r\nContent-Length: 0\r\n\r\n");
+            for response in [
+                roundtrip(&request),
+                roundtrip_ap(&request),
+                roundtrip_hotspot(&gateway),
+            ] {
+                assert!(response.starts_with("HTTP/1.1 401"), "{path}: {response}");
+            }
+            // a wrong cookie too
+            let request = format!(
+                "{method} {path} HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\nCookie: mestro_pair=nope\r\n\r\n"
+            );
+            assert!(roundtrip(&request).starts_with("HTTP/1.1 401"), "{path}");
+            // the paired cookie reaches the route (the GET builds a
+            // real backup, the POSTs stop at the length check)
+            let request = format!(
+                "{method} {path} HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\nCookie: mestro_pair={}\r\n\r\n",
+                auth::pair_token(PIN)
+            );
+            let response = roundtrip(&request);
+            assert!(!response.starts_with("HTTP/1.1 401"), "{path}: {response}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "backup")]
+    fn only_the_backup_routes_answer() {
+        // a non-GET /backup falls to the app: 404, never the download
+        let request = format!(
+            "DELETE /backup HTTP/1.1\r\nHost: x\r\nCookie: mestro_pair={}\r\n\r\n",
+            auth::pair_token(PIN)
+        );
+        assert!(roundtrip(&request).starts_with("HTTP/1.1 404"));
+        // a GET of the restore route is not a route either: the shell
+        let request = format!(
+            "GET /backup/restore HTTP/1.1\r\nHost: x\r\nCookie: mestro_pair={}\r\n\r\n",
+            auth::pair_token(PIN)
+        );
+        let response = roundtrip(&request);
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        assert!(headers_of(&response).contains("text/html"), "{response}");
+    }
+
+    #[test]
+    #[cfg(not(feature = "backup"))]
+    fn the_backup_routes_stay_shut_without_the_feature() {
+        // the GET falls to the SPA shell, the POST is a 404 — no
+        // route exists without the feature
+        let token = auth::pair_token(PIN);
+        let request =
+            format!("GET /backup HTTP/1.1\r\nHost: x\r\nCookie: mestro_pair={token}\r\n\r\n");
+        let response = roundtrip(&request);
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        assert!(headers_of(&response).contains("text/html"), "{response}");
+        let request = format!("POST /backup/restore HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\nCookie: mestro_pair={token}\r\n\r\n");
+        assert!(roundtrip(&request).starts_with("HTTP/1.1 404"));
     }
 }

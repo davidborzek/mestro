@@ -250,6 +250,19 @@ pub fn handle_ui(
                 )
             }
             InternalOp::Preview { kind, name } => preview_response(previews, &kind, &name),
+            // a backup restore replaced the files under the
+            // settings handle — the reply races the restart, the
+            // endpoint fires this after its own (the restore's
+            // settings.toml must not be flushed over)
+            InternalOp::SettingsRestored => {
+                settings.reload();
+                #[cfg(feature = "timezone")]
+                if let Ok(effective) = settings.effective() {
+                    mestro_os::timezone::set_pending_zone(&effective.system.timezone);
+                }
+                ui.invoke_restart_app();
+                Response::ok(0, serde_json::json!({ "restarting": true }))
+            }
         };
         return serde_json::to_string(&response)
             .unwrap_or_else(|e| format!(r#"{{"id":0,"ok":false,"error":"{e}"}}"#));

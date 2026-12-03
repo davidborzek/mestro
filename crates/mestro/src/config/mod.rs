@@ -257,13 +257,10 @@ fn apply_env(cfg: &mut Config) {
 }
 
 /// $MESTRO_CONFIG is handled by clap (--config env; file or
-/// directory); this is the XDG fallback. None when HOME-less
+/// directory); this is the XDG fallback (mestro_os::paths::config_dir,
+/// shared with the backup archive's allow-list)
 fn file_path() -> Option<PathBuf> {
-    let dir = match std::env::var("XDG_CONFIG_HOME") {
-        Ok(dir) => PathBuf::from(dir),
-        Err(_) => PathBuf::from(std::env::var("HOME").ok()?).join(".config"),
-    };
-    Some(dir.join("mestro"))
+    Some(mestro_os::paths::config_dir())
 }
 
 fn tree_from_file(path: &Path) -> Result<toml::Value, String> {

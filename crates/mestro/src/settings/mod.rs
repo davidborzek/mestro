@@ -48,6 +48,16 @@ impl Handle {
         Ok(())
     }
 
+    /// the files under this handle changed on disk (a backup
+    /// restore replaced settings.toml): drop the in-memory
+    /// overlay and read the disk again, so the restart's flush
+    /// writes the restored content back instead of the stale one
+    pub fn reload(&self) {
+        let path = self.overlay.borrow().path.clone();
+        *self.overlay.borrow_mut() = Overlay::load_at(&path);
+        self.save.stop();
+    }
+
     /// does this key deviate from the config (is in the overlay)?
     pub fn is_overridden(&self, key: &str) -> bool {
         let path: Vec<&str> = key.split('.').collect();
@@ -269,11 +279,16 @@ pub struct Overlay {
 }
 
 impl Overlay {
+    /// the device's overlay
+    pub fn load() -> Self {
+        Self::load_at(&mestro_os::paths::state_dir().join("settings.toml"))
+    }
+
     /// missing file = empty overlay (clean default, not an
     /// error); unreadable/malformed file warns and drops — the
     /// file is device-owned, its schema is the config's
-    pub fn load() -> Self {
-        let path = mestro_os::paths::state_dir().join("settings.toml");
+    pub fn load_at(path: &std::path::Path) -> Self {
+        let path = path.to_path_buf();
         match std::fs::read_to_string(&path) {
             Ok(text) => match toml::from_str::<toml::Value>(&text) {
                 Ok(tree) => Self {
@@ -443,6 +458,31 @@ mod tests {
             .set("clock.background.source", "sparkles".into())
             .is_err());
         assert!(!handle.is_overridden("clock.background.source"));
+    }
+
+    #[test]
+    fn a_reload_after_a_restore_never_flushes_the_stale_overlay() {
+        // a backup restore replaces settings.toml on disk while
+        // the handle still holds the old overlay in memory; the
+        // restart's flush must write the restored content back,
+        // not the stale one
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.toml");
+        let stale = overlay_at(path.clone());
+        let handle = Handle::new(
+            stale,
+            toml::from_str::<toml::Value>("[theme]\naccent = \"amber\"\n").unwrap(),
+            None,
+        );
+        // the restore lands
+        std::fs::write(&path, "[theme]\npalette = \"amber\"\n").unwrap();
+        handle.reload();
+        // what the restart's flush writes is the restored tree
+        handle.flush().unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "[theme]\npalette = \"amber\"\n"
+        );
     }
 
     fn overlay_at(path: std::path::PathBuf) -> Overlay {

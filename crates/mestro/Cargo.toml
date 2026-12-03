@@ -94,6 +94,10 @@ audio-output = ["mestro-os/audio-output", "mestro-remote/audio-output"]
 # the web app's timezone picker: writes TZ into mestro's env file and
 # restarts the player (image only; a desktop follows the OS zone)
 timezone = ["mestro-os/timezone", "mestro-remote/timezone"]
+# the web app's backup & restore: downloads the allow-listed files
+# of the data partition as an age-encrypted (or plain) tar and
+# restores an uploaded one after full validation (image only)
+backup = ["mestro-os/backup", "mestro-remote/backup"]
 
 # developer tools, not shipped (cargo run --example <name>)
 [[example]]
