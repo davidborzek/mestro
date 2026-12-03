@@ -32,6 +32,21 @@ pub fn state_dir() -> std::path::PathBuf {
         .join("mestro")
 }
 
+/// $XDG_CONFIG_HOME/mestro, per the base dir spec ~/.config —
+/// the binary's config dir (the same fallback the config module
+/// uses); on the image /data/config/mestro
+pub fn config_dir() -> std::path::PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            home.join(".config")
+        })
+        .join("mestro")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

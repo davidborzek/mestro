@@ -19,6 +19,8 @@ const IMAGE_VARS: &[&str] = &[
     // logs
     "MESTRO_LOG_DIR",
     "MESTRO_STATUS_COMMAND",
+    // backup
+    "MESTRO_DATA_DIR",
 ];
 
 fn main() {

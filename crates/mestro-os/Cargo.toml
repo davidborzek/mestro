@@ -24,6 +24,11 @@ audio-output = []
 # the timezone picker: zone validation against the device's
 # zoneinfo, the zone list, TZ into mestro's env file
 timezone = []
+# the backup archive: the allow-listed files of /data as an
+# age-encrypted (or plain) tar, created and validated here — the
+# HTTP endpoints live in mestro-remote (its feature of the same
+# name), the web app renders them
+backup = ["dep:age", "dep:tar", "dep:rustix"]
 
 [dependencies]
 # the wifi ops vocabulary (WifiOp) is part of the wire protocol
@@ -50,6 +55,17 @@ tracing = { workspace = true }
 # kiosk needs them (the wifi-setup lane)
 sha1 = { version = "0.11", optional = true }
 hmac = { version = "0.13", optional = true }
+# the backup archive's encryption: age (passphrase/scrypt), no
+# default features — no ssh keys, no armor, no CLI, no async; the
+# file opens with the plain `age` CLI anywhere
+age = { version = "0.13", default-features = false, optional = true }
+# the backup archive's container
+# (already in the lock via skia-bindings' build script — no new
+# crate enters the tree)
+tar = { version = "0.4", optional = true }
+# statvfs for the restore's free-space check (already in the lock
+# via mestro-update, same fs/std features — no new crate)
+rustix = { version = "1", default-features = false, features = ["fs", "std"], optional = true }
 
 [dev-dependencies]
 # temp-dir state in the atomic-file, identity, display, wifi,

@@ -30,6 +30,18 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
     write_atomic_with(path, text, &sync_dir)
 }
 
+/// [`write_atomic`] for binary content (the backup restore's
+/// files: dropbear keys, extensions)
+pub fn write_atomic_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    write_atomic_bytes_inner(path, bytes, None, &sync_dir)
+}
+
+/// [`write_atomic_bytes`] with the file mode set on the tmp file
+/// before the rename
+pub fn write_atomic_bytes_mode(path: &Path, bytes: &[u8], mode: u32) -> Result<(), String> {
+    write_atomic_bytes_inner(path, bytes, Some(mode), &sync_dir)
+}
+
 /// [`write_atomic`] with the file mode set on the tmp file before
 /// the rename: a secret never exists with wider permissions, not
 /// even for an instant (the mode is exact — the umask cannot
@@ -54,11 +66,20 @@ fn write_atomic_inner(
     mode: Option<u32>,
     dir_sync: &dyn Fn(&Path) -> std::io::Result<()>,
 ) -> Result<(), String> {
+    write_atomic_bytes_inner(path, text.as_bytes(), mode, dir_sync)
+}
+
+fn write_atomic_bytes_inner(
+    path: &Path,
+    bytes: &[u8],
+    mode: Option<u32>,
+    dir_sync: &dyn Fn(&Path) -> std::io::Result<()>,
+) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("mkdir {}: {e}", dir.display()))?;
     }
     let tmp = tmp_path(path);
-    write_tmp(&tmp, text, mode)
+    write_tmp(&tmp, bytes, mode)
         .and_then(|()| {
             std::fs::rename(&tmp, path).map_err(|e| format!("rename to {}: {e}", path.display()))
         })
@@ -82,7 +103,7 @@ fn write_atomic_inner(
 /// create the tmp file (created with `mode`, then fchmod'ed to the
 /// exact mode — the umask only narrows the create), write and fsync
 /// it; the caller renames
-fn write_tmp(tmp: &Path, text: &str, mode: Option<u32>) -> Result<(), String> {
+fn write_tmp(tmp: &Path, bytes: &[u8], mode: Option<u32>) -> Result<(), String> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     if let Some(mode) = mode {
@@ -95,7 +116,7 @@ fn write_tmp(tmp: &Path, text: &str, mode: Option<u32>) -> Result<(), String> {
         file.set_permissions(std::fs::Permissions::from_mode(mode))
             .map_err(|e| format!("chmod {}: {e}", tmp.display()))?;
     }
-    file.write_all(text.as_bytes())
+    file.write_all(bytes)
         .and_then(|()| file.sync_all())
         .map_err(|e| format!("write {}: {e}", tmp.display()))
 }
@@ -132,7 +153,7 @@ mod tests {
     fn the_tmp_file_has_the_mode_before_the_rename() {
         let dir = tempfile::tempdir().unwrap();
         let tmp = dir.path().join("secret.tmp");
-        write_tmp(&tmp, "pin", Some(0o600)).unwrap();
+        write_tmp(&tmp, b"pin", Some(0o600)).unwrap();
         assert_eq!(mode_of(&tmp), 0o600);
         assert_eq!(std::fs::read_to_string(&tmp).unwrap(), "pin");
     }
