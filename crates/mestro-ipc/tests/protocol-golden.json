@@ -9,6 +9,12 @@
       "op": "preview"
     },
     {
+      "op": "settings-lock"
+    },
+    {
+      "op": "settings-unlock"
+    },
+    {
       "op": "settings-restored"
     }
   ],

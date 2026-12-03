@@ -250,6 +250,18 @@ pub fn handle_ui(
                 )
             }
             InternalOp::Preview { kind, name } => preview_response(previews, &kind, &name),
+            InternalOp::SettingsLock => {
+                // the restore is about to write the files under the
+                // settings handle: no edit and no pending debounce
+                // may flush over them meanwhile
+                settings.lock();
+                Response::ok(0, serde_json::json!({ "locked": true }))
+            }
+            InternalOp::SettingsUnlock => {
+                // the restore failed: the settings are writable again
+                settings.unlock();
+                Response::ok(0, serde_json::json!({ "locked": false }))
+            }
             // a backup restore replaced the files under the
             // settings handle — the reply races the restart, the
             // endpoint fires this after its own (the restore's

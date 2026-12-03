@@ -126,6 +126,8 @@ fn internal_ops() -> Vec<InternalOp> {
             kind: "vu".into(),
             name: "round".into(),
         },
+        InternalOp::SettingsLock,
+        InternalOp::SettingsUnlock,
         InternalOp::SettingsRestored,
     ]
 }

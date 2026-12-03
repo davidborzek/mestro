@@ -13,7 +13,7 @@
 //! config alone decides — a corrupt overlay warns and drops,
 //! the device still boots.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 mod schema;
@@ -37,6 +37,11 @@ pub struct Handle {
     /// the settings page names what its edits override
     base_path: Option<std::path::PathBuf>,
     save: Rc<slint::Timer>,
+    /// a backup restore is replacing the files under this handle:
+    /// writes refuse until the reload or the unlock, so no edit
+    /// or pending debounce can flush a stale overlay over the
+    /// restored one
+    locked: Cell<bool>,
 }
 
 impl Handle {
@@ -48,6 +53,21 @@ impl Handle {
         Ok(())
     }
 
+    /// block settings writes and drop the pending debounce — a
+    /// backup restore is about to replace the files under this
+    /// handle (the restore's own writes must not race a stale
+    /// flush). Until [`Self::unlock`] or [`Self::reload`] the
+    /// overlay only reads
+    pub fn lock(&self) {
+        self.locked.set(true);
+        self.save.stop();
+    }
+
+    /// the restore failed: writes are welcome again
+    pub fn unlock(&self) {
+        self.locked.set(false);
+    }
+
     /// the files under this handle changed on disk (a backup
     /// restore replaced settings.toml): drop the in-memory
     /// overlay and read the disk again, so the restart's flush
@@ -56,6 +76,7 @@ impl Handle {
         let path = self.overlay.borrow().path.clone();
         *self.overlay.borrow_mut() = Overlay::load_at(&path);
         self.save.stop();
+        self.locked.set(false);
     }
 
     /// does this key deviate from the config (is in the overlay)?
@@ -118,6 +139,11 @@ impl Handle {
     /// again. The pending debounce is cancelled first so a stale
     /// snapshot cannot resurrect the dropped keys
     pub fn reset_all(&self) -> Result<crate::config::Config, String> {
+        if self.locked.get() {
+            return Err(
+                "settings are locked while a backup is being restored — try again after it finishes".into(),
+            );
+        }
         self.save.stop();
         {
             let mut overlay = self.overlay.borrow_mut();
@@ -145,6 +171,7 @@ impl Handle {
             base_path,
             // debounce: single-shot, restarted on every set
             save: Rc::new(slint::Timer::default()),
+            locked: Cell::new(false),
         }
     }
 
@@ -169,6 +196,11 @@ impl Handle {
     /// debounces; a failed parse rolls the change back out of
     /// the overlay
     pub fn set(&self, key: &str, value: toml::Value) -> Result<crate::config::Config, String> {
+        if self.locked.get() {
+            return Err(
+                "settings are locked while a backup is being restored — try again after it finishes".into(),
+            );
+        }
         let path: Vec<&str> = key.split('.').collect();
         if path.len() < 2 || path.iter().any(|p| p.is_empty()) {
             return Err(format!(
@@ -230,6 +262,11 @@ impl Handle {
     /// remove one key — the config default returns. Shared
     /// merge/validate/debounce path with set()
     pub fn reset(&self, key: &str) -> Result<crate::config::Config, String> {
+        if self.locked.get() {
+            return Err(
+                "settings are locked while a backup is being restored — try again after it finishes".into(),
+            );
+        }
         let path: Vec<&str> = key.split('.').collect();
         if path.len() < 2 {
             return Err(format!("setting key {key:?}: expected a dotted path"));
@@ -458,6 +495,67 @@ mod tests {
             .set("clock.background.source", "sparkles".into())
             .is_err());
         assert!(!handle.is_overridden("clock.background.source"));
+    }
+
+    #[test]
+    fn a_lock_then_restore_then_reload_never_flushes_the_stale_overlay() {
+        // the P0 sequence: a settings edit is debounced (not yet
+        // saved), a backup restore replaces settings.toml on
+        // disk, the lock drops the pending save and blocks new
+        // writes, the reload reads the disk again — the restart's
+        // flush then writes the restored content, never the stale
+        // in-memory tree
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.toml");
+        let handle = Handle::new(
+            Overlay {
+                tree: None,
+                path: path.clone(),
+            },
+            toml::from_str::<toml::Value>("[theme]\naccent = \"amber\"\n").unwrap(),
+            None,
+        );
+        // a pending edit: written to memory, the debounced save
+        // never fired
+        assert!(handle.set("theme.palette", "cover".into()).is_ok());
+        assert!(!path.exists(), "the debounce has not fired");
+        // the lock: the pending save is dropped, writes refuse
+        handle.lock();
+        assert!(handle.set("theme.palette", "sparkles".into()).is_err());
+        assert!(handle.reset("theme.palette").is_err());
+        assert!(handle.reset_all().is_err());
+        // the restore lands on disk
+        std::fs::write(&path, "[theme]\npalette = \"amber\"\n").unwrap();
+        // the reload: the disk wins over the stale memory
+        handle.reload();
+        assert!(handle.set("theme.palette", "amber".into()).is_ok());
+        // the restart's flush writes what the reload read
+        handle.flush().unwrap();
+        let saved = std::fs::read_to_string(&path).unwrap();
+        let tree = toml::from_str::<toml::Value>(&saved).unwrap();
+        assert_eq!(
+            tree.get("theme").unwrap().get("palette").unwrap(),
+            &toml::Value::String("amber".into()),
+            "the restored palette survives: {saved}"
+        );
+    }
+
+    #[test]
+    fn an_unlock_returns_the_settings_to_the_writable_state() {
+        // a failed restore: the lock must not stick
+        let dir = tempfile::tempdir().unwrap();
+        let handle = Handle::new(
+            Overlay {
+                tree: None,
+                path: dir.path().join("settings.toml"),
+            },
+            toml::from_str::<toml::Value>("[theme]\n").unwrap(),
+            None,
+        );
+        handle.lock();
+        assert!(handle.set("theme.palette", "cover".into()).is_err());
+        handle.unlock();
+        assert!(handle.set("theme.palette", "cover".into()).is_ok());
     }
 
     #[test]

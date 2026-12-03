@@ -162,6 +162,13 @@ pub enum InternalOp {
     /// render one settings-preview thumbnail (the /vu-preview
     /// and /clock-preview endpoints): PNG bytes as hex
     Preview { kind: String, name: String },
+    /// a backup restore is about to replace the files under the
+    /// settings handle: block settings writes and drop the pending
+    /// debounce, so no stale flush can race the restore's files.
+    /// The restore endpoint fires this before it writes
+    SettingsLock,
+    /// the restore failed: the settings are writable again
+    SettingsUnlock,
     /// a backup restore just replaced the files under the settings
     /// handle (settings.toml among them): drop the in-memory
     /// overlay, read the disk again and restart — the plain
