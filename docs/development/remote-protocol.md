@@ -411,7 +411,9 @@ an `application/octet-stream` attachment named
 `mestro-backup-<device id>.tar.age` (`.tar` unencrypted). An
 archive the player could not restore itself (past the upload
 cap once the tar/age overhead is in) is refused with a clear
-`500` instead of served.
+`500` instead of served. The download rides the same job gate
+as the uploads (`409` while another backup job runs) and a
+malformed `X-Password` is a real `400`.
 
 **The passphrase rides `X-Password` base64-encoded**: the header
 value is the base64 of the passphrase's UTF-8 bytes (HTTP headers
@@ -422,18 +424,19 @@ bytes, on the download and both uploads alike.
 `POST /backup/inspect` and `POST /backup/restore` take the same
 upload: the whole archive (`Content-Length` required), plus
 `X-Password` when it is encrypted. **One backup job at a time**
-holds a process-wide gate — the decrypt spends the same scrypt
-RAM budget a restore does, so an inspect during another job gets
-the same `409`, and a restore holds the gate until its restart
-has actually been triggered. The player decrypts and validates
-**everything** before anything is written: only regular files,
-no symlinks or links, no `..` or absolute paths, every archive
-name on the allow-list below (ASCII only — a non-ASCII or empty
-name never passes; names that differ only in case are rejected
-as the FAT duplicates they are), the manifest matching every
-file's size and sha256, the format version not newer than this
-build, and the size caps (64 MiB the upload, 1 MiB the payload
-without extensions — 64 MiB with, 32 MiB one file, 512 files).
+holds a process-wide gate — the download, the inspect and the
+restore all spend the same scrypt budget, so the second of them
+gets `409` while one runs, and a restore holds the gate until
+its restart has actually been triggered. The player decrypts
+and validates **everything** before anything is written: only
+regular files, no symlinks or links, no `..` or absolute paths,
+every archive name on the allow-list below (ASCII only — a
+non-ASCII or empty name never passes; names that differ only in
+FAT noise — case, trailing dots or spaces — are rejected as the
+duplicates they are), the manifest matching every file's size
+and sha256, the format version not newer than this build, and
+the size caps (64 MiB the upload, 1 MiB the payload without
+extensions — 64 MiB with, 32 MiB one file, 512 files).
 The age scrypt budget is fixed at both ends (log₂ N = 18, about
 256 MiB per attempt): an uploaded archive cannot force more,
 and the files mestro writes always open on the same device.
@@ -449,19 +452,38 @@ nothing — the confirm step of the web app:
 
 `/backup/restore` writes each file atomically (key files mode
 0600 — the data partition is FAT and ignores the mode), resolves
-every target before the first byte moves, checks the free space
-first like the update does (every file rounded up to the
-partition's cluster size, twice for the atomic write's tmp copy),
-and answers `200` with the same JSON (`"restarting": true`)
-before mestro restarts. The settings are locked on the UI thread
-before the first write — no edit and no pending debounce can
-flush a stale overlay over the restored files — and the restart
-goes through an internal op that reloads the settings overlay
-from the restored files first, so the restart's own flush cannot
-clobber the restored `settings.toml` with the stale in-memory
-one. Files on the device that the backup does not hold stay (no
-wipe); dropbear's host keys and the SSH key apply from the next
-boot.
+every target before the first byte moves (FAT-unwritable names —
+`" * / : < > ? \ |`, control characters, trailing dots or spaces,
+DOS reserved stems, components too long for the atomic writer's
+temp sibling — never pass), checks the free space first like the
+update does (every file rounded up to the partition's cluster
+size, twice for the atomic write's tmp copy), and answers `200`
+with the same JSON (`"restarting": true`) before mestro restarts.
+
+**The settings overlay does not go through the write loop.** The
+restore's preflight parses and validates the archived
+`state/mestro/settings.toml` (so a broken overlay fails before
+any file is written), the job writes everything else, and the
+overlay's content rides the internal restart op: on the UI
+thread the in-memory tree is replaced with the restored one and
+persisted through the normal atomic save, then the player
+restarts. That ordering makes every race harmless — a flush or
+an explicit settings restart *before* the op writes the old
+tree over the old file (the restored file is not on disk yet),
+a flush *after* writes the restored tree again — and there is no
+lock to leak or unlock on failure. If the UI thread does not
+ack the op in time, the client has already been answered
+honestly (the files are written, the restart pending) and the
+job gate frees at a hard deadline. Files on the device that the
+backup does not hold stay (no wipe); dropbear's host keys and
+the SSH key apply from the next boot.
+
+The mount check refuses a data "partition" that is not a
+persistent filesystem of its own: the device id must differ
+from the root's **and** statfs must not report tmpfs or ramfs
+(a bind mount of a `/run` directory would otherwise take the
+restore and evaporate on the next boot) — `503` for the
+restore and the inspect alike.
 
 | status | when |
 |---|---|
@@ -470,9 +492,9 @@ boot.
 | 401 | not paired (every endpoint, hotspot included) |
 | 403 | the passphrase does not open the archive — nothing was changed |
 | 408 / 411 / 413 | a stalled upload / no `Content-Length` / past the upload cap |
-| 409 | another backup job (restore or inspect) is running |
+| 409 | another backup job (download, restore or inspect) is running |
 | 422 | the archive is encrypted and no password was given |
-| 500 / 503 / 507 | an I/O error (or an unrestorable download) / the data partition is not mounted, or the settings did not answer / the data partition cannot hold the restore |
+| 500 / 503 / 507 | an I/O error or a failed backup task (or an unrestorable download) / the data partition is not a persistent mount / the data partition cannot hold the restore |
 
 The allow-list — the archive names are a fixed vocabulary that
 maps onto the configured device paths ([contributing](contributing.md#building-for-another-image),

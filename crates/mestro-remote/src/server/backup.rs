@@ -42,6 +42,14 @@ const MAX_PASSWORD_BYTES: usize = 256;
 /// needs a moment to flush
 const RESTART_DELAY: Duration = Duration::from_millis(500);
 
+/// how long the restore's restart op may take before the job
+/// gate is freed anyway. The port's own op bound is 10 s; the
+/// deadline sits above it so a stuck UI thread cannot pin the
+/// endpoint: the files are written, the client was answered, and
+/// the late op still runs (the UI queue is not cancelled) — only
+/// the next backup job is allowed in
+const OP_DEADLINE: Duration = Duration::from_secs(15);
+
 /// one backup job at a time (a restore writes the device's files,
 /// an inspect spends the same scrypt budget — neither may
 /// overlap, and the gate stays held through the restore's reply
@@ -96,14 +104,30 @@ impl Device {
 }
 
 /// `GET /backup` — the caller is paired. `head` is what
-/// `read_head` buffered
+/// `read_head` buffered. Rides the same job gate as the uploads:
+/// an encrypted download spends the same scrypt budget
 pub(super) async fn download(
     stream: &mut TcpStream,
     head: &[u8],
     query: &str,
     info: &WebInfo,
 ) -> Result<(), String> {
-    let password = password_of(head)?;
+    let password = match password_of(head) {
+        Ok(password) => password,
+        Err(message) => return http::reply(stream, "400 Bad Request", &message).await,
+    };
+    if JOB
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .is_err()
+    {
+        return http::reply(
+            &mut *stream,
+            "409 Conflict",
+            "a backup job is already running",
+        )
+        .await;
+    }
+    let _job = Job;
     let extensions = matches!(
         http::query_param(query, "extensions").as_deref(),
         Some("1") | Some("true")
@@ -118,8 +142,11 @@ pub(super) async fn download(
     let archive = tokio::task::spawn_blocking(move || {
         backup::create(&paths, &meta, password.as_deref(), extensions)
     })
-    .await
-    .map_err(|_| "blocking pool gone".to_string())?;
+    .await;
+    // a panicked create gets the same error path as a failed one —
+    // and the RAII guard has released the gate either way
+    let archive =
+        archive.unwrap_or_else(|_| Err(backup::Error::Io("the backup task failed".into())));
     match archive {
         Ok(archive) => {
             let extension = if encrypted { "tar.age" } else { "tar" };
@@ -199,34 +226,28 @@ pub(super) async fn upload(
         Ok(body) => body,
         Err((status, message)) => return http::reply(&mut stream, status, &message).await,
     };
-    // a restore locks the settings on the UI thread before the
-    // first write: no edit and no pending debounce may flush a
-    // stale overlay over the restored files while the job runs
-    if !inspect {
-        let locked = op_async(ui, r#"{"op":"settings-lock"}"#.into()).await;
-        if locked.is_err() {
-            return http::reply(
-                &mut stream,
-                "503 Service Unavailable",
-                "the player's settings did not answer — nothing was changed",
-            )
-            .await;
-        }
-    }
     let paths = device.paths.clone();
     let space = device.space;
     let mounted = device.mounted;
     let outcome = tokio::task::spawn_blocking(move || {
         if inspect {
-            backup::inspect(&body, password.as_deref())
+            backup::inspect(&body, password.as_deref()).map(|summary| backup::Outcome {
+                summary,
+                settings: None,
+            })
         } else {
             backup::restore_with(&paths, &body, password.as_deref(), &space, &mounted)
         }
     })
-    .await
-    .map_err(|_| "blocking pool gone".to_string())?;
+    .await;
+    // a panicked job gets the same cleanup and error path as a
+    // failed one — the RAII guard releases the gate, the client
+    // gets an honest answer instead of a dropped connection
+    let outcome =
+        outcome.unwrap_or_else(|_| Err(backup::Error::Io("the backup task failed".into())));
     match outcome {
-        Ok(summary) => {
+        Ok(outcome) => {
+            let summary = &outcome.summary;
             let reply = json!({
                 "restarting": !inspect,
                 "created": summary.created,
@@ -239,22 +260,31 @@ pub(super) async fn upload(
             .to_string();
             let answered = http::reply(&mut stream, "200 OK", &reply).await;
             if !inspect {
-                // the reply is on the wire: hand the restart to the
-                // UI thread — the binary reloads the settings
-                // overlay from the restored files and restarts, so
-                // the stale in-memory one never flushes over them.
-                // The job gate stays held until this has run
+                // The reply is out — honestly so: the files are
+                // written and the restart is pending. The gate
+                // stays held until the op has actually run, so a
+                // second job cannot start under a restart that
+                // has not happened yet; if the UI thread never
+                // acks, the hard deadline below frees the gate
+                // anyway — the restore is done, only the restart
+                // is late, and the deadline bounds how long this
+                // connection's task may hold the endpoint
                 tokio::time::sleep(RESTART_DELAY).await;
-                let _ = op_async(ui, r#"{"op":"settings-restored"}"#.into()).await;
+                let op = mestro_ipc::web::InternalOp::SettingsRestored {
+                    toml: outcome
+                        .settings
+                        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
+                };
+                let envelope = serde_json::to_string(&op)
+                    .unwrap_or_else(|_| r#"{"op":"settings-restored"}"#.into());
+                let _ = tokio::time::timeout(OP_DEADLINE, op_async(ui, envelope)).await;
             }
             answered
         }
         Err(e) => {
-            // nothing was written (or the write failed): the
-            // settings are writable again
-            if !inspect {
-                let _ = op_async(ui, r#"{"op":"settings-unlock"}"#.into()).await;
-            }
+            // nothing was written, or the write failed midway —
+            // there is no settings lock to give back (the overlay
+            // was never touched), the gate's guard releases itself
             let (status, message) = failure(&e);
             http::reply(&mut stream, status, &message).await
         }
@@ -587,7 +617,7 @@ mod tests {
     }
 
     #[test]
-    fn a_restore_locks_the_settings_writes_and_triggers_the_restart() {
+    fn a_restore_hands_the_overlay_to_the_restart_op_and_never_writes_it() {
         let (from, from_paths) = device();
         let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
         let (to, to_paths) = device();
@@ -611,25 +641,30 @@ mod tests {
             // the restart op fires after the reply — the runtime
             // dies with this block, so wait for it here
             wait_until(|| ops.lock().iter().any(|op| op.contains("settings-restored"))).await;
+            let fired = ops.lock()[0].clone();
+            let op: serde_json::Value = serde_json::from_str(&fired).unwrap();
+            assert_eq!(op["op"], "settings-restored", "{fired}");
+            // the archived overlay rides the op, not the job's
+            // write loop — the target's own file is untouched
+            assert_eq!(op["toml"], serde_json::json!("[system]\n"), "{fired}");
             assert_eq!(
                 *ops.lock(),
-                vec![
-                    r#"{"op":"settings-lock"}"#.to_string(),
-                    r#"{"op":"settings-restored"}"#.to_string(),
-                ],
-                "the restore locks before it writes and restarts after it answered"
+                vec![fired.clone()],
+                "the restore fires exactly the one op, after the reply"
             );
         });
         assert_eq!(
             std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
-            "[system]\n"
+            "[system]\n",
+            "the job wrote the wifi conf, not the overlay (the target
+            device happens to hold the same content — the op carried it)"
         );
         let _ = to;
         let _ = from;
     }
 
     #[test]
-    fn a_failed_restore_unlocks_the_settings_and_writes_nothing() {
+    fn a_failed_restore_fires_no_op_and_touches_no_settings() {
         let (from, from_paths) = device();
         let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
         let (to, to_paths) = device();
@@ -638,8 +673,8 @@ mod tests {
         let ui: Arc<dyn UiPort> = Arc::new(recording);
         run(async {
             let head = post_head(Some(archive.len()), None);
-            // a device without space: the restore fails after the
-            // lock — the settings must come back
+            // a device without space: the restore fails before
+            // the first write — no lock to give back, no op to fire
             let mut full = Device::local(to_paths.clone());
             full.space = Box::new(|_| {
                 Ok(backup::Space {
@@ -649,13 +684,9 @@ mod tests {
             });
             let response = upload_roundtrip(&head, &archive, full, false, ui).await;
             assert_eq!(status_of(&response), 507, "{response}");
-            assert_eq!(
-                *ops.lock(),
-                vec![
-                    r#"{"op":"settings-lock"}"#.to_string(),
-                    r#"{"op":"settings-unlock"}"#.to_string(),
-                ],
-                "a failed restore gives the settings back"
+            assert!(
+                ops.lock().is_empty(),
+                "a failed restore fires nothing — there is no lock lifecycle"
             );
             // and nothing was written
             assert_eq!(
@@ -668,29 +699,92 @@ mod tests {
     }
 
     #[test]
-    fn a_silent_settings_handle_refuses_the_restore() {
+    fn a_panicking_job_answers_a_500_and_frees_the_gate() {
         let (from, from_paths) = device();
         let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
         let (to, to_paths) = device();
         run(async {
             let head = post_head(Some(archive.len()), None);
+            let mut broken = Device::local(to_paths.clone());
+            broken.space = Box::new(|_| panic!("the device check died"));
             let response = upload_roundtrip(
                 &head,
                 &archive,
-                Device::local(to_paths.clone()),
+                broken,
                 false,
-                Arc::new(Silent),
+                Arc::new(Recording::default()),
             )
             .await;
-            assert_eq!(status_of(&response), 503, "{response}");
-            assert!(
-                body_of(&response).contains("settings did not answer"),
-                "{response}"
-            );
-            // nothing was written: the target keeps its own file
+            assert_eq!(status_of(&response), 500, "{response}");
+            assert!(body_of(&response).contains("task failed"), "{response}");
+            // the gate is free again: the next job runs
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths),
+                false,
+                Arc::new(Recording::default()),
+            )
+            .await;
+            assert_eq!(status_of(&response), 200, "the gate freed: {response}");
+        });
+        let _ = to;
+        let _ = from;
+    }
+
+    #[test]
+    fn a_download_answers_a_400_for_a_malformed_password_and_rides_the_gate() {
+        run(async {
+            // a malformed X-Password is a real 400, not a dropped
+            // connection
+            let head = "GET /backup HTTP/1.1\r\nHost: x\r\nX-Password: not base64!\r\n\r\n";
+            let response = download_roundtrip(head, b"").await;
+            assert_eq!(status_of(&response), 400, "{response}");
+            assert!(body_of(&response).contains("base64"), "{response}");
+        });
+    }
+
+    #[test]
+    fn a_download_during_a_running_job_is_a_409() {
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        let (release, parked) = mpsc::channel::<()>();
+        run(async {
+            let head = post_head(Some(archive.len()), None);
+            let mut parked_device = Device::local(to_paths.clone());
+            let waiting = std::sync::Arc::new(Mutex::new(parked));
+            parked_device.space = Box::new(move |_| {
+                let _ = waiting.lock().recv();
+                Ok(backup::Space {
+                    free: u64::MAX,
+                    cluster: 1,
+                })
+            });
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let ui: Arc<dyn UiPort> = Arc::new(Recording::default());
+            let first = {
+                let ui = ui.clone();
+                tokio::spawn(async move {
+                    let (mut stream, _) = listener.accept().await.unwrap();
+                    let head = http::read_head(&mut stream).await.unwrap();
+                    let _ = upload(stream, &head, &ui, parked_device, false).await;
+                })
+            };
+            let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+            client.write_all(&request(&head, &archive)).await.unwrap();
+            // the download gets the same 409 while the job runs
+            let response = download_roundtrip("GET /backup HTTP/1.1\r\nHost: x\r\n\r\n", b"").await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            // let the first finish; the gate is free again
+            drop(release);
+            let _ = first.await;
+            let response = download_roundtrip("GET /backup HTTP/1.1\r\nHost: x\r\n\r\n", b"").await;
             assert_eq!(
-                std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
-                "[system]\n"
+                status_of(&response),
+                200,
+                "the gate is free again: {response}"
             );
         });
         let _ = to;
