@@ -130,6 +130,7 @@ fn internal_ops() -> Vec<InternalOp> {
             toml: Some("[system]\n".into()),
         },
         InternalOp::SettingsRestored { toml: None },
+        InternalOp::SettingsRestart,
     ]
 }
 

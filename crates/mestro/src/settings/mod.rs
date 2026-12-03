@@ -61,8 +61,14 @@ impl Handle {
         let tree = toml::from_str::<toml::Value>(text)
             .map_err(|e| format!("the restored settings are not valid TOML: {e}"))?;
         let mut overlay = self.overlay.borrow_mut();
-        overlay.tree = Some(tree);
-        overlay.save().map_err(|e| e.to_string())?;
+        let previous = overlay.tree.replace(tree);
+        // the commit must be durable before it is acknowledged:
+        // a failed save rolls the in-memory tree back, so the
+        // next flush cannot write a tree the disk never took
+        if let Err(e) = overlay.save() {
+            overlay.tree = previous;
+            return Err(e.to_string());
+        }
         drop(overlay);
         self.save.stop();
         Ok(())
@@ -558,6 +564,72 @@ mod tests {
                 .unwrap(),
             &toml::Value::String("cover".into()),
             "the in-memory tree is untouched"
+        );
+    }
+
+    #[test]
+    fn a_restore_then_an_explicit_restart_keeps_the_restored_settings() {
+        // the round-3 sequence: the commit op acks only after
+        // the restored tree is on disk, so an explicit
+        // settings/restart arriving right after the restore's
+        // 200 flushes the restored tree — the exec cannot lose it
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.toml");
+        let handle = Handle::new(
+            overlay_at(path.clone()),
+            toml::from_str::<toml::Value>("[theme]\n").unwrap(),
+            None,
+        );
+        assert!(handle.restore("[theme]\npalette = \"amber\"\n").is_ok());
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "[theme]\npalette = \"amber\"\n",
+            "the commit is durable before it is acked"
+        );
+        // the explicit restart flushes before it quits
+        handle.flush().unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "[theme]\npalette = \"amber\"\n",
+            "the restart keeps the restored settings"
+        );
+    }
+
+    #[test]
+    fn a_restore_whose_save_fails_rolls_the_tree_back() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.toml");
+        let handle = Handle::new(
+            overlay_at(path.clone()),
+            toml::from_str::<toml::Value>("[theme]\n").unwrap(),
+            None,
+        );
+        // the old tree is on disk
+        handle.flush().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o555)).unwrap();
+        let probe = dir.path().join("probe");
+        let writable_anyway = std::fs::File::create(&probe).is_ok();
+        let result = handle.restore("[theme]\npalette = \"amber\"\n");
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        if writable_anyway {
+            // root ignores directory permissions: the failure cannot be provoked
+            return;
+        }
+        assert!(result.is_err());
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "[theme]\npalette = \"cover\"\n",
+            "the failed save left the old file"
+        );
+        // the in-memory tree was rolled back: the next flush
+        // (a restart's, a debounce's) writes the old tree, not a
+        // tree the disk never took
+        handle.flush().unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "[theme]\npalette = \"cover\"\n",
+            "the tree was rolled back with the save"
         );
     }
 

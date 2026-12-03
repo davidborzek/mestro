@@ -250,25 +250,43 @@ pub fn handle_ui(
                 )
             }
             InternalOp::Preview { kind, name } => preview_response(previews, &kind, &name),
-            // a backup restore finished: the archived overlay
-            // (validated by the restore's preflight) replaces
-            // the in-memory tree and persists through the normal
-            // save path — the restore's job never wrote the file,
-            // so nothing could race it. The reply races the
-            // restart; the endpoint fires this after its own
-            InternalOp::SettingsRestored { toml } => {
-                if let Some(text) = toml {
-                    if let Err(e) = settings.restore(&text) {
-                        // the preflight validated this — a failure
-                        // here is an invariant break: keep the old
-                        // tree, say so, still restart
-                        tracing::warn!("web: restore the settings overlay: {e}");
+            // a backup restore wants to COMMIT the archived
+            // overlay (validated by the restore's preflight):
+            // replace the in-memory tree and persist through the
+            // normal atomic save, then ack — nothing else. The
+            // endpoint answers its client only after this ack,
+            // and triggers the restart itself; that ordering
+            // makes an explicit settings/restart racing the
+            // restore harmless (the restored tree is on disk and
+            // in memory before the 200 goes out)
+            InternalOp::SettingsRestored { toml } => match toml {
+                None => {
+                    // no overlay in the backup: nothing to commit
+                    // (the device keeps its own) — the ack is all
+                    Response::ok(0, serde_json::json!({ "committed": false }))
+                }
+                Some(text) => match settings.restore(&text) {
+                    Ok(()) => {
+                        #[cfg(feature = "timezone")]
+                        if let Ok(effective) = settings.effective() {
+                            mestro_os::timezone::set_pending_zone(&effective.system.timezone);
+                        }
+                        Response::ok(0, serde_json::json!({ "committed": true }))
                     }
-                }
-                #[cfg(feature = "timezone")]
-                if let Ok(effective) = settings.effective() {
-                    mestro_os::timezone::set_pending_zone(&effective.system.timezone);
-                }
+                    Err(e) => {
+                        // the tree was rolled back — the device's
+                        // own settings stay
+                        tracing::warn!("web: commit the restored settings: {e}");
+                        Response::err(0, e)
+                    }
+                },
+            },
+            // the restore committed and was answered — trigger
+            // the restart: the same root callback the public
+            // restart op uses (flush + quit + exec). Fired only
+            // after the commit's ack, so the restored tree is on
+            // disk and in memory before the process goes away
+            InternalOp::SettingsRestart => {
                 ui.invoke_restart_app();
                 Response::ok(0, serde_json::json!({ "restarting": true }))
             }

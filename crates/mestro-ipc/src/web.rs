@@ -162,21 +162,31 @@ pub enum InternalOp {
     /// render one settings-preview thumbnail (the /vu-preview
     /// and /clock-preview endpoints): PNG bytes as hex
     Preview { kind: String, name: String },
-    /// a backup restore just finished: the archived settings
-    /// overlay (already validated against the config's TOML
-    /// rule) replaces the in-memory one and is persisted through
-    /// the normal save path, then the player restarts. The
-    /// restore's blocking job never writes the overlay file
-    /// itself — that ordering makes every flush racing the
-    /// restore harmless: before this op a flush writes the old
-    /// tree over the old file, after it the restored one. `toml`
-    /// is None when the backup held no overlay (the device keeps
-    /// its own); the restart happens either way. The restore
-    /// endpoint fires this after its reply, on the backup feature
+    /// a backup restore wrote the files and wants to COMMIT the
+    /// archived settings overlay (already validated against the
+    /// config's TOML rule): the UI thread replaces the in-memory
+    /// tree, persists it through the normal atomic save and acks
+    /// — nothing else, no restart. The restore's blocking job
+    /// never writes the overlay file itself, and the endpoint
+    /// answers its client only after the ack, so every flush or
+    /// explicit restart racing the restore is harmless: before
+    /// the ack a flush writes the old tree over the old file,
+    /// after it the restored tree is on disk and in memory.
+    /// `toml` is None when the backup held no overlay (the device
+    /// keeps its own). The restore endpoint fires this before
+    /// its 200, on the backup feature; the ack's failure turns
+    /// the whole restore into a 5xx
     SettingsRestored {
         #[serde(default)]
         toml: Option<String>,
     },
+    /// a backup restore committed its overlay (the
+    /// `settings-restored` op acked): trigger the restart now —
+    /// the same root callback the public restart op uses (a
+    /// flush, a quit, an exec). The endpoint fires this after
+    /// its 200; on the restart path the process is exec'd, so
+    /// the backup gate never needs releasing
+    SettingsRestart,
 }
 
 /// a request with its correlation id (echoed in the response)
