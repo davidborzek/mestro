@@ -9,13 +9,12 @@
       "op": "preview"
     },
     {
-      "op": "settings-lock"
+      "op": "settings-restored",
+      "toml": "[system]\n"
     },
     {
-      "op": "settings-unlock"
-    },
-    {
-      "op": "settings-restored"
+      "op": "settings-restored",
+      "toml": null
     }
   ],
   "requests": [
