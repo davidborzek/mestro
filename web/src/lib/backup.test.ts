@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   backupFilename,
+  DEFAULT_EXTENSIONS,
   downloadAllowed,
   downloadBackup,
   encodePassword,
@@ -9,6 +10,12 @@ import {
   suggestPassword,
   type FetchLike,
 } from "./backup";
+
+describe("DEFAULT_EXTENSIONS", () => {
+  test("the checkbox starts checked: extensions ride along", () => {
+    expect(DEFAULT_EXTENSIONS).toBe(true);
+  });
+});
 
 describe("suggestPassword", () => {
   test("picks four groups of five Crockford base32 characters", () => {

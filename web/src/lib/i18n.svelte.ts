@@ -210,6 +210,8 @@ const strings = {
     "backup.download": "Backup herunterladen",
     "backup.downloading": "Backup wird erstellt …",
     "backup.downloadFailed": "Backup fehlgeschlagen: {reason}",
+    "backup.tooLargeHint":
+      "Zu groß mit den Erweiterungen? Nimm den Haken bei „Erweiterungen einschließen“ raus.",
     "backup.restoreTitle": "Backup wiederherstellen",
     "backup.pickFile": "Backup-Datei wählen…",
     "backup.inspecting": "Backup wird geprüft …",
@@ -479,6 +481,7 @@ const strings = {
     "backup.download": "Download backup",
     "backup.downloading": "The backup is being created …",
     "backup.downloadFailed": "Backup failed: {reason}",
+    "backup.tooLargeHint": "Too big with the extensions? Uncheck “Include extensions”.",
     "backup.restoreTitle": "Restore backup",
     "backup.pickFile": "Choose backup file…",
     "backup.inspecting": "The backup is being checked …",

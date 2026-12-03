@@ -55,6 +55,11 @@ export type DownloadOptions = {
   extensions: boolean;
 };
 
+// the owner's call: extensions ride along by default — the
+// checkbox starts checked; uncheck it for a small settings-only
+// archive
+export const DEFAULT_EXTENSIONS = true;
+
 // the archive download: a Blob plus the attachment's name
 export async function downloadBackup(
   options: DownloadOptions,

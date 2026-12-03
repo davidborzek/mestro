@@ -2,6 +2,7 @@
   import { device } from "../../lib/connection.svelte";
   import { t } from "../../lib/i18n.svelte";
   import {
+    DEFAULT_EXTENSIONS,
     downloadAllowed,
     downloadBackup,
     encodePassword,
@@ -22,7 +23,7 @@
   let showPassword = $state(false);
   let copied = $state(false);
   let withoutPassword = $state(false);
-  let extensions = $state(false);
+  let extensions = $state(DEFAULT_EXTENSIONS);
   let downloading = $state(false);
   let downloadError = $state("");
   let copyFailed = $state(false);
@@ -231,6 +232,12 @@
         <Icon name="alert" size={16} />
         {t("backup.downloadFailed", { reason: downloadError })}
       </div>
+      {#if extensions && downloadError.includes("too large")}
+        <div class="warn">
+          <Icon name="alert" size={16} />
+          {t("backup.tooLargeHint")}
+        </div>
+      {/if}
     {/if}
   </section>
 

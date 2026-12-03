@@ -20,9 +20,10 @@ Two things to decide:
   readable by anyone who gets the file — and pairing is not
   included without a password. The app shows the same warning
   before it lets you.
-- **Include extensions**: only when you installed extras
-  (extensions) yourself. They can be large, and you can
-  re-install them the same way — so they stay out unless you ask.
+- **Include extensions**: the checkbox starts checked, so
+  extras you installed yourself come along. They can be large —
+  if the player refuses because the file would be too big,
+  uncheck it and re-install them the same way you did before.
 
 With a password the file can be opened on any computer with the
 `age` tool — mestro does not lock you in.
