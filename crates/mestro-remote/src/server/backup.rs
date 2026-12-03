@@ -11,18 +11,24 @@
 //! - `POST /backup/restore` (paired only): the archive is
 //!   validated completely (see `mestro_os::backup`) before
 //!   anything is written; each file lands atomically and the
-//!   player restarts right after the reply (the settings handle
-//!   reloads its overlay first, so the restored settings survive
-//!   the restart's flush).
+//!   player restarts right after the reply. The settings are
+//!   locked on the UI thread before the first write, so no edit
+//!   or pending debounce can flush over the restored files.
 //!
-//! The archive logic — the allow-list, the age encryption, the
-//! caps, the manifest — lives in `mestro_os::backup`; this is the
-//! HTTP shape around it.
+//! Both uploads share one job gate: a restore writes the device's
+//! files, an inspect decrypts on the same CPU/RAM budget — one
+//! backup job at a time, 409 for the second. The passphrase rides
+//! `X-Password` base64-encoded (UTF-8 inside; HTTP headers carry
+//! ASCII only). The archive logic — the allow-list, the age
+//! encryption, the caps, the manifest — lives in
+//! `mestro_os::backup`; this is the HTTP shape around it.
 
 use super::http;
 use crate::{op_async, UiPort, WebInfo};
+use base64ct::{Base64, Encoding};
 use mestro_os::backup;
 use serde_json::json;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,15 +38,62 @@ use tokio::net::TcpStream;
 /// a passphrase longer than this is a client bug, not a secret
 const MAX_PASSWORD_BYTES: usize = 256;
 
-/// how long one body read may stall
-const READ_TIMEOUT: Duration = Duration::from_secs(30);
-
 /// the reply is out before the restart op fires — the socket
 /// needs a moment to flush
 const RESTART_DELAY: Duration = Duration::from_millis(500);
 
-/// one restore at a time: the writes must not interleave
-static RESTORING: AtomicBool = AtomicBool::new(false);
+/// one backup job at a time (a restore writes the device's files,
+/// an inspect spends the same scrypt budget — neither may
+/// overlap, and the gate stays held through the restore's reply
+/// until its restart has actually been triggered)
+static JOB: AtomicBool = AtomicBool::new(false);
+
+/// the free-space check of the store at a path
+type SpaceFn = Box<dyn Fn(&Path) -> std::io::Result<backup::Space> + Send + Sync>;
+
+/// how the endpoints reach the device — the seams the tests swap.
+/// The real one reads the image's build settings and the mounted
+/// data partition
+pub(super) struct Device {
+    /// the device's file layout
+    pub paths: backup::Paths,
+    /// is the data partition mounted (a write into the RAM
+    /// rootfs would evaporate on the next boot)
+    pub mounted: Box<dyn Fn(&Path) -> bool + Send + Sync>,
+    /// the free space of the store at a path
+    pub space: SpaceFn,
+    /// how long one body read may stall
+    pub read_timeout: Duration,
+}
+
+impl Device {
+    /// the image's device
+    pub(super) fn real() -> Self {
+        Self {
+            paths: backup::Paths::device(),
+            mounted: Box::new(backup::data_dir_mounted),
+            space: Box::new(backup::space_on),
+            read_timeout: Duration::from_secs(30),
+        }
+    }
+
+    /// a device under a temp dir that answers "unlimited and
+    /// mounted" — the plain round trips
+    #[cfg(test)]
+    fn local(paths: backup::Paths) -> Self {
+        Self {
+            paths,
+            mounted: Box::new(|_| true),
+            space: Box::new(|_| {
+                Ok(backup::Space {
+                    free: u64::MAX,
+                    cluster: 1,
+                })
+            }),
+            read_timeout: Duration::from_secs(30),
+        }
+    }
+}
 
 /// `GET /backup` — the caller is paired. `head` is what
 /// `read_head` buffered
@@ -89,15 +142,25 @@ pub(super) async fn download(
 }
 
 /// `POST /backup/inspect` and `POST /backup/restore` — the caller
-/// is paired. `head` is what `read_head` buffered; `paths` name
-/// the device (tests inject temp dirs)
+/// is paired. `head` is what `read_head` buffered; `device` is
+/// what the job runs against
 pub(super) async fn upload(
     mut stream: TcpStream,
     head: &[u8],
     ui: &Arc<dyn UiPort>,
-    paths: &backup::Paths,
+    device: Device,
     inspect: bool,
 ) -> Result<(), String> {
+    // a job into an unmounted data dir would write into the RAM
+    // rootfs — refuse before anything is read or written
+    if !(device.mounted)(&device.paths.data_dir) {
+        return http::reply(
+            &mut stream,
+            "503 Service Unavailable",
+            &backup::Error::NotMounted.to_string(),
+        )
+        .await;
+    }
     let Some(total) = http::content_length(head) else {
         return http::reply(
             &mut stream,
@@ -118,31 +181,46 @@ pub(super) async fn upload(
         Ok(password) => password,
         Err(message) => return http::reply(&mut stream, "400 Bad Request", &message).await,
     };
-    // the restore owns the device's files for a moment: one at a
-    // time (an inspect may run whenever — it writes nothing)
-    let mut _busy = None;
-    if !inspect
-        && RESTORING
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .is_err()
+    // one backup job at a time — held through the reply and (for
+    // a restore) until the restart has actually been triggered
+    if JOB
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .is_err()
     {
-        return http::reply(&mut stream, "409 Conflict", "a restore is already running").await;
-    } else if !inspect {
-        _busy = Some(Restoring);
+        return http::reply(
+            &mut stream,
+            "409 Conflict",
+            "a backup job is already running",
+        )
+        .await;
     }
-    let body = match read_body(&mut stream, head, total).await {
+    let _job = Job;
+    let body = match read_body(&mut stream, head, total, device.read_timeout).await {
         Ok(body) => body,
-        Err((status, message)) => {
-            drop(_busy);
-            return http::reply(&mut stream, status, &message).await;
-        }
+        Err((status, message)) => return http::reply(&mut stream, status, &message).await,
     };
-    let paths = paths.clone();
+    // a restore locks the settings on the UI thread before the
+    // first write: no edit and no pending debounce may flush a
+    // stale overlay over the restored files while the job runs
+    if !inspect {
+        let locked = op_async(ui, r#"{"op":"settings-lock"}"#.into()).await;
+        if locked.is_err() {
+            return http::reply(
+                &mut stream,
+                "503 Service Unavailable",
+                "the player's settings did not answer — nothing was changed",
+            )
+            .await;
+        }
+    }
+    let paths = device.paths.clone();
+    let space = device.space;
+    let mounted = device.mounted;
     let outcome = tokio::task::spawn_blocking(move || {
         if inspect {
             backup::inspect(&body, password.as_deref())
         } else {
-            backup::restore(&paths, &body, password.as_deref())
+            backup::restore_with(&paths, &body, password.as_deref(), &space, &mounted)
         }
     })
     .await
@@ -164,43 +242,48 @@ pub(super) async fn upload(
                 // the reply is on the wire: hand the restart to the
                 // UI thread — the binary reloads the settings
                 // overlay from the restored files and restarts, so
-                // the stale in-memory one never flushes over them
-                let ui = Arc::clone(ui);
-                tokio::spawn(async move {
-                    tokio::time::sleep(RESTART_DELAY).await;
-                    let _ = op_async(&ui, r#"{"op":"settings-restored"}"#.into()).await;
-                });
+                // the stale in-memory one never flushes over them.
+                // The job gate stays held until this has run
+                tokio::time::sleep(RESTART_DELAY).await;
+                let _ = op_async(ui, r#"{"op":"settings-restored"}"#.into()).await;
             }
             answered
         }
         Err(e) => {
-            drop(_busy);
+            // nothing was written (or the write failed): the
+            // settings are writable again
+            if !inspect {
+                let _ = op_async(ui, r#"{"op":"settings-unlock"}"#.into()).await;
+            }
             let (status, message) = failure(&e);
             http::reply(&mut stream, status, &message).await
         }
     }
 }
 
-/// the busy flag's guard: releases on every path out
-struct Restoring;
+/// the job gate's guard: releases on every path out
+struct Job;
 
-impl Drop for Restoring {
+impl Drop for Job {
     fn drop(&mut self) {
-        RESTORING.store(false, Ordering::Release);
+        JOB.store(false, Ordering::Release);
     }
 }
 
-/// the passphrase from `X-Password` (None = a plain backup)
-type Password = Result<Option<String>, String>;
-
-fn password_of(head: &[u8]) -> Password {
-    match http::header(head, "x-password") {
-        None => Ok(None),
-        Some(password) if password.len() > MAX_PASSWORD_BYTES => Err(format!(
-            "X-Password must be at most {MAX_PASSWORD_BYTES} bytes"
-        )),
-        Some(password) => Ok(Some(password.to_string())),
-    }
+/// the passphrase from `X-Password`: base64-encoded UTF-8 (HTTP
+/// headers carry ASCII only — a passphrase with emoji must travel
+/// like any other byte string). None = a plain backup
+fn password_of(head: &[u8]) -> Result<Option<String>, String> {
+    let Some(text) = http::header(head, "x-password") else {
+        return Ok(None);
+    };
+    let mut decoded = [0u8; MAX_PASSWORD_BYTES];
+    let bytes = Base64::decode(text.as_bytes(), &mut decoded).map_err(|_| {
+        format!("X-Password must be base64-encoded UTF-8, at most {MAX_PASSWORD_BYTES} bytes")
+    })?;
+    String::from_utf8(bytes.to_vec())
+        .map(Some)
+        .map_err(|_| "X-Password must be base64-encoded UTF-8".to_string())
 }
 
 /// the status line a backup error becomes
@@ -210,6 +293,7 @@ fn failure(error: &backup::Error) -> (&'static str, String) {
         backup::Error::WrongPassword => ("403 Forbidden", error.to_string()),
         backup::Error::Invalid(_) => ("400 Bad Request", error.to_string()),
         backup::Error::NoSpace { .. } => ("507 Insufficient Storage", error.to_string()),
+        backup::Error::NotMounted => ("503 Service Unavailable", error.to_string()),
         backup::Error::Io(_) => ("500 Internal Server Error", error.to_string()),
     }
 }
@@ -221,13 +305,14 @@ async fn read_body(
     stream: &mut TcpStream,
     head: &[u8],
     total: u64,
+    timeout: Duration,
 ) -> Result<Vec<u8>, (&'static str, String)> {
     let mut body = head[http::split_head(head)..].to_vec();
     body.truncate(total as usize);
     let mut chunk = [0u8; 64 * 1024];
     while (body.len() as u64) < total {
         let want = chunk.len().min((total - body.len() as u64) as usize);
-        let read = match tokio::time::timeout(READ_TIMEOUT, stream.read(&mut chunk[..want])).await {
+        let read = match tokio::time::timeout(timeout, stream.read(&mut chunk[..want])).await {
             Err(_) => return Err(("408 Request Timeout", "upload stalled".into())),
             Ok(Err(e)) => return Err(("400 Bad Request", format!("upload interrupted: {e}"))),
             Ok(Ok(0)) => return Err(("400 Bad Request", "upload interrupted".into())),
@@ -242,6 +327,7 @@ async fn read_body(
 mod tests {
     use super::*;
     use parking_lot::Mutex;
+    use std::sync::mpsc;
     use tokio::io::AsyncWriteExt;
     use tokio::net::TcpListener;
 
@@ -268,6 +354,12 @@ mod tests {
         (dir, paths)
     }
 
+    /// a device under a temp dir: the settings overlay and the
+    /// wifi conf exist
+    fn device_paths() -> (tempfile::TempDir, backup::Paths) {
+        device()
+    }
+
     fn meta() -> backup::Meta {
         backup::Meta {
             mestro: "0.1.0 (abc1234)".into(),
@@ -276,8 +368,28 @@ mod tests {
         }
     }
 
-    /// a UI port that records every op round-trip — the restart a
-    /// restore triggers is one of them
+    /// an encrypted archive for the tests, at the lowest sane
+    /// scrypt factor: these tests are about the HTTP shape, not
+    /// the KDF — the product's factor costs ~20 s per op in a
+    /// debug build (mestro-os's suite pays it; the download test
+    /// here exercises the real encrypt once)
+    fn encrypt_test(plain: &[u8], password: &str) -> Vec<u8> {
+        use std::io::Write as _;
+        let mut recipient =
+            age::scrypt::Recipient::new(age::secrecy::SecretString::new(password.into()));
+        recipient.set_work_factor(4);
+        let encryptor = age::Encryptor::with_recipients(std::iter::once(&recipient as _))
+            .ok()
+            .unwrap();
+        let mut out = Vec::new();
+        let mut writer = encryptor.wrap_output(&mut out).unwrap();
+        writer.write_all(plain).unwrap();
+        writer.finish().unwrap();
+        out
+    }
+
+    /// a UI port that records every op round-trip — the settings
+    /// lock and the restart a restore triggers are among them
     #[derive(Default)]
     struct Recording {
         ops: Arc<Mutex<Vec<String>>>,
@@ -287,6 +399,17 @@ mod tests {
         fn op(&self, envelope: &str) -> Result<String, String> {
             self.ops.lock().push(envelope.to_string());
             Ok(r#"{"id":0,"ok":true,"data":{}}"#.into())
+        }
+        fn notify(&self, _update: crate::UiUpdate) {}
+        fn control(&self, _cmd: String) {}
+    }
+
+    /// a UI port that answers nothing — the lock's 503 path
+    struct Silent;
+
+    impl UiPort for Silent {
+        fn op(&self, _envelope: &str) -> Result<String, String> {
+            Err("ui unavailable".into())
         }
         fn notify(&self, _update: crate::UiUpdate) {}
         fn control(&self, _cmd: String) {}
@@ -313,9 +436,19 @@ mod tests {
         request
     }
 
+    /// a password as the X-Password header value: base64
+    fn password_header(password: &str) -> String {
+        let mut encoded = [0u8; 512];
+        Base64::encode(password.as_bytes(), &mut encoded)
+            .unwrap()
+            .to_string()
+    }
+
     async fn read_all(client: &mut (impl tokio::io::AsyncRead + Unpin)) -> String {
         let mut raw = Vec::new();
-        tokio::time::timeout(Duration::from_secs(10), client.read_to_end(&mut raw))
+        // the encrypted download pays the product's scrypt factor —
+        // ~20 s in a debug build
+        tokio::time::timeout(Duration::from_secs(60), client.read_to_end(&mut raw))
             .await
             .expect("response timeout")
             .unwrap();
@@ -359,21 +492,20 @@ mod tests {
     }
 
     /// one request through [`upload`] over a real socket → the
-    /// response text plus what the UI port saw
+    /// response text
     async fn upload_roundtrip(
         head: &str,
         body: &[u8],
-        paths: &backup::Paths,
+        device: Device,
         inspect: bool,
         ui: Arc<dyn UiPort>,
     ) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let paths = paths.clone();
         tokio::spawn(async move {
             let (mut stream, _) = listener.accept().await.unwrap();
             let head = http::read_head(&mut stream).await.unwrap();
-            let _ = upload(stream, &head, &ui, &paths, inspect).await;
+            let _ = upload(stream, &head, &ui, device, inspect).await;
         });
         let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
         client.write_all(&request(head, body)).await.unwrap();
@@ -385,7 +517,7 @@ mod tests {
             .map(|n| format!("Content-Length: {n}\r\n"))
             .unwrap_or_default();
         let password = password
-            .map(|password| format!("X-Password: {password}\r\n"))
+            .map(|password| format!("X-Password: {}\r\n", password_header(password)))
             .unwrap_or_default();
         format!("POST /backup/restore HTTP/1.1\r\nHost: x\r\n{length}{password}\r\n")
     }
@@ -400,84 +532,94 @@ mod tests {
         panic!("the condition was never met");
     }
 
-    #[test]
-    fn a_download_serves_the_archive_as_an_attachment() {
-        let (_, paths) = device();
-        let archive = mestro_os::backup::create(&paths, &meta(), None, false).unwrap();
+    /// the job gate is process-global: tests take turns
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    fn run<F: std::future::Future>(test: F) -> F::Output {
+        let _turn = SERIAL.lock();
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .unwrap()
-            .block_on(async {
-                let response =
-                    download_roundtrip("GET /backup HTTP/1.1\r\nHost: x\r\n\r\n", b"").await;
-                assert_eq!(status_of(&response), 200, "{response}");
-                assert!(
-                    headers_of(&response).contains(
-                        "Content-Disposition: attachment; filename=\"mestro-backup-a8724d0c4171.tar\""
-                    ),
-                    "{response}"
-                );
-                assert!(headers_of(&response).contains("Cache-Control: no-store"));
-                assert!(
-                    headers_of(&response).contains("application/octet-stream"),
-                    "{response}"
-                );
-                // the served archive is a plain tar of the device
-                assert!(body_of(&response).len() > archive.len() / 2, "a body arrived");
-            });
+            .block_on(test)
+    }
+
+    #[test]
+    fn a_download_serves_the_archive_as_an_attachment() {
+        let (_dir, paths) = device();
+        let archive = mestro_os::backup::create(&paths, &meta(), None, false).unwrap();
+        run(async {
+            let response = download_roundtrip("GET /backup HTTP/1.1\r\nHost: x\r\n\r\n", b"").await;
+            assert_eq!(status_of(&response), 200, "{response}");
+            assert!(
+                headers_of(&response).contains(
+                    "Content-Disposition: attachment; filename=\"mestro-backup-a8724d0c4171.tar\""
+                ),
+                "{response}"
+            );
+            assert!(headers_of(&response).contains("Cache-Control: no-store"));
+            assert!(
+                headers_of(&response).contains("application/octet-stream"),
+                "{response}"
+            );
+            // the served archive is a plain tar of the device
+            assert!(
+                body_of(&response).len() > archive.len() / 2,
+                "a body arrived"
+            );
+        });
     }
 
     #[test]
     fn an_encrypted_download_names_the_age_extension() {
-        let (_, _paths) = device();
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap()
-            .block_on(async {
-                let response = download_roundtrip(
-                    "GET /backup HTTP/1.1\r\nHost: x\r\nX-Password: correct horse\r\n\r\n",
-                    b"",
-                )
-                .await;
-                assert_eq!(status_of(&response), 200, "{response}");
-                assert!(
-                    headers_of(&response).contains("mestro-backup-a8724d0c4171.tar.age"),
-                    "{response}"
-                );
-            });
+        run(async {
+            let head = format!(
+                "GET /backup HTTP/1.1\r\nHost: x\r\nX-Password: {}\r\n\r\n",
+                password_header("correct horse")
+            );
+            let response = download_roundtrip(&head, b"").await;
+            assert_eq!(status_of(&response), 200, "{response}");
+            assert!(
+                headers_of(&response).contains("mestro-backup-a8724d0c4171.tar.age"),
+                "{response}"
+            );
+        });
     }
 
     #[test]
-    fn a_restore_replies_then_triggers_the_restart_op_and_the_files_land() {
+    fn a_restore_locks_the_settings_writes_and_triggers_the_restart() {
         let (from, from_paths) = device();
         let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
         let (to, to_paths) = device();
         let recording = Recording::default();
         let ops = recording.ops.clone();
         let ui: Arc<dyn UiPort> = Arc::new(recording);
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap()
-            .block_on(async {
-                let head = post_head(Some(archive.len()), None);
-                let response =
-                    upload_roundtrip(&head, &archive, &to_paths, false, ui.clone()).await;
-                assert_eq!(status_of(&response), 200, "{response}");
-                let reply: serde_json::Value = serde_json::from_str(body_of(&response)).unwrap();
-                assert_eq!(reply["restarting"], serde_json::json!(true));
-                assert!(reply["files"].as_u64().unwrap() > 0);
-                // the op goes out after the reply — wait for it here,
-                // the runtime dies with this block
-                wait_until(|| ops.lock().iter().any(|op| op.contains("settings-restored"))).await;
-                assert_eq!(
-                    ops.lock()[0],
-                    "{\"op\":\"settings-restored\"}",
-                    "the restore fires exactly the restart op"
-                );
-            });
+        run(async {
+            let head = post_head(Some(archive.len()), None);
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                ui.clone(),
+            )
+            .await;
+            assert_eq!(status_of(&response), 200, "{response}");
+            let reply: serde_json::Value = serde_json::from_str(body_of(&response)).unwrap();
+            assert_eq!(reply["restarting"], serde_json::json!(true));
+            assert!(reply["files"].as_u64().unwrap() > 0);
+            // the restart op fires after the reply — the runtime
+            // dies with this block, so wait for it here
+            wait_until(|| ops.lock().iter().any(|op| op.contains("settings-restored"))).await;
+            assert_eq!(
+                *ops.lock(),
+                vec![
+                    r#"{"op":"settings-lock"}"#.to_string(),
+                    r#"{"op":"settings-restored"}"#.to_string(),
+                ],
+                "the restore locks before it writes and restarts after it answered"
+            );
+        });
         assert_eq!(
             std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
             "[system]\n"
@@ -487,145 +629,325 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_restore_unlocks_the_settings_and_writes_nothing() {
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        let recording = Recording::default();
+        let ops = recording.ops.clone();
+        let ui: Arc<dyn UiPort> = Arc::new(recording);
+        run(async {
+            let head = post_head(Some(archive.len()), None);
+            // a device without space: the restore fails after the
+            // lock — the settings must come back
+            let mut full = Device::local(to_paths.clone());
+            full.space = Box::new(|_| {
+                Ok(backup::Space {
+                    free: 0,
+                    cluster: 1,
+                })
+            });
+            let response = upload_roundtrip(&head, &archive, full, false, ui).await;
+            assert_eq!(status_of(&response), 507, "{response}");
+            assert_eq!(
+                *ops.lock(),
+                vec![
+                    r#"{"op":"settings-lock"}"#.to_string(),
+                    r#"{"op":"settings-unlock"}"#.to_string(),
+                ],
+                "a failed restore gives the settings back"
+            );
+            // and nothing was written
+            assert_eq!(
+                std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
+                "[system]\n"
+            );
+        });
+        let _ = to;
+        let _ = from;
+    }
+
+    #[test]
+    fn a_silent_settings_handle_refuses_the_restore() {
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        run(async {
+            let head = post_head(Some(archive.len()), None);
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                Arc::new(Silent),
+            )
+            .await;
+            assert_eq!(status_of(&response), 503, "{response}");
+            assert!(
+                body_of(&response).contains("settings did not answer"),
+                "{response}"
+            );
+            // nothing was written: the target keeps its own file
+            assert_eq!(
+                std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
+                "[system]\n"
+            );
+        });
+        let _ = to;
+        let _ = from;
+    }
+
+    #[test]
     fn an_inspect_reports_and_writes_nothing_and_restarts_nothing() {
-        let (_from, from_paths) = device();
-        let archive =
-            mestro_os::backup::create(&from_paths, &meta(), Some("correct horse"), false).unwrap();
-        let (_to, to_paths) = device();
+        let (from, from_paths) = device();
+        let plain = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let archive = encrypt_test(&plain, "correct horse");
+        let (to, to_paths) = device();
         std::fs::write(to_paths.state_dir.join("settings.toml"), "[other]\n").unwrap();
         let recording = Recording::default();
         let ops = recording.ops.clone();
         let ui: Arc<dyn UiPort> = Arc::new(recording);
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap()
-            .block_on(async {
-                let head = post_head(Some(archive.len()), Some("correct horse"));
-                let response = upload_roundtrip(&head, &archive, &to_paths, true, ui.clone()).await;
-                assert_eq!(status_of(&response), 200, "{response}");
-                let reply: serde_json::Value = serde_json::from_str(body_of(&response)).unwrap();
-                assert_eq!(reply["restarting"], serde_json::json!(false));
-                assert_eq!(reply["mestro"], serde_json::json!("0.1.0 (abc1234)"));
-                // nothing was written
-                assert_eq!(
-                    std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
-                    "[other]\n"
-                );
-                // and no restart op went out
-                tokio::time::sleep(Duration::from_millis(800)).await;
-                assert!(ops.lock().is_empty(), "an inspect must not restart");
-            });
+        run(async {
+            let head = post_head(Some(archive.len()), Some("correct horse"));
+            let response =
+                upload_roundtrip(&head, &archive, Device::local(to_paths.clone()), true, ui).await;
+            assert_eq!(status_of(&response), 200, "{response}");
+            let reply: serde_json::Value = serde_json::from_str(body_of(&response)).unwrap();
+            assert_eq!(reply["restarting"], serde_json::json!(false));
+            assert_eq!(reply["mestro"], serde_json::json!("0.1.0 (abc1234)"));
+            // nothing was written and no settings were touched
+            assert_eq!(
+                std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
+                "[other]\n"
+            );
+            assert!(ops.lock().is_empty(), "an inspect locks nothing");
+        });
+        let _ = to;
+        let _ = from;
     }
 
     #[test]
     fn the_error_statuses_are_distinct() {
-        let (_from, from_paths) = device();
-        let encrypted =
-            mestro_os::backup::create(&from_paths, &meta(), Some("correct horse"), false).unwrap();
+        let (from, from_paths) = device();
+        let plain = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let encrypted = encrypt_test(&plain, "correct horse");
+        // a flipped byte in the ciphertext: the header is intact,
+        // the stream is not
         let tampered = {
-            let mut plain = encrypted.clone();
-            let at = plain
-                .windows(8)
-                .position(|window| window == b"[system]")
-                .unwrap_or_default();
-            plain[at] = b'X';
-            plain
+            let mut broken = encrypted.clone();
+            let last = broken.len() - 1;
+            broken[last] ^= 0xff;
+            broken
         };
-        let (_, paths) = device();
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap()
-            .block_on(async {
-                // no Content-Length: 411
-                let head = "POST /backup/restore HTTP/1.1\r\nHost: x\r\n\r\n";
-                let response =
-                    upload_roundtrip(head, &[], &paths, false, Arc::new(Recording::default()))
-                        .await;
-                assert_eq!(status_of(&response), 411, "{response}");
-                // past the cap: 413
-                let head = post_head(Some(backup::MAX_ARCHIVE_BYTES + 1), None);
-                let response =
-                    upload_roundtrip(&head, b"", &paths, false, Arc::new(Recording::default()))
-                        .await;
-                assert_eq!(status_of(&response), 413, "{response}");
-                // encrypted, no password: 422
-                let head = post_head(Some(encrypted.len()), None);
-                let response = upload_roundtrip(
-                    &head,
-                    &encrypted,
-                    &paths,
-                    false,
-                    Arc::new(Recording::default()),
-                )
-                .await;
-                assert_eq!(status_of(&response), 422, "{response}");
-                assert!(body_of(&response).contains("password"), "{response}");
-                // wrong password: 403
-                let head = post_head(Some(encrypted.len()), Some("wrong"));
-                let response = upload_roundtrip(
-                    &head,
-                    &encrypted,
-                    &paths,
-                    false,
-                    Arc::new(Recording::default()),
-                )
-                .await;
-                assert_eq!(status_of(&response), 403, "{response}");
-                assert!(body_of(&response).contains("wrong password"), "{response}");
-                // a password that is too long: 400
-                let head = post_head(Some(encrypted.len()), Some(&"x".repeat(300)));
-                let response = upload_roundtrip(
-                    &head,
-                    &encrypted,
-                    &paths,
-                    false,
-                    Arc::new(Recording::default()),
-                )
-                .await;
-                assert_eq!(status_of(&response), 400, "{response}");
-                // a tampered payload: 400
-                let head = post_head(Some(tampered.len()), Some("correct horse"));
-                let response = upload_roundtrip(
-                    &head,
-                    &tampered,
-                    &paths,
-                    false,
-                    Arc::new(Recording::default()),
-                )
-                .await;
-                assert_eq!(status_of(&response), 400, "{response}");
+        let (_dir, paths) = device();
+        run(async {
+            let ui: Arc<dyn UiPort> = Arc::new(Recording::default());
+            // no Content-Length: 411
+            let head = "POST /backup/restore HTTP/1.1\r\nHost: x\r\n\r\n";
+            let response =
+                upload_roundtrip(head, &[], Device::local(paths.clone()), false, ui.clone()).await;
+            assert_eq!(status_of(&response), 411, "{response}");
+            // past the cap: 413
+            let head = post_head(Some(backup::MAX_ARCHIVE_BYTES + 1), None);
+            let response =
+                upload_roundtrip(&head, b"", Device::local(paths.clone()), false, ui.clone()).await;
+            assert_eq!(status_of(&response), 413, "{response}");
+            // encrypted, no password: 422
+            let head = post_head(Some(encrypted.len()), None);
+            let response = upload_roundtrip(
+                &head,
+                &encrypted,
+                Device::local(paths.clone()),
+                false,
+                ui.clone(),
+            )
+            .await;
+            assert_eq!(status_of(&response), 422, "{response}");
+            assert!(body_of(&response).contains("password"), "{response}");
+            // wrong password: 403
+            let head = post_head(Some(encrypted.len()), Some("wrong"));
+            let response = upload_roundtrip(
+                &head,
+                &encrypted,
+                Device::local(paths.clone()),
+                false,
+                ui.clone(),
+            )
+            .await;
+            assert_eq!(status_of(&response), 403, "{response}");
+            assert!(body_of(&response).contains("wrong password"), "{response}");
+            // a password that is not base64: 400
+            let head = format!(
+                "POST /backup/restore HTTP/1.1\r\nHost: x\r\nContent-Length: {}\r\nX-Password: not base64!\r\n\r\n",
+                encrypted.len()
+            );
+            let response = upload_roundtrip(
+                &head,
+                &encrypted,
+                Device::local(paths.clone()),
+                false,
+                ui.clone(),
+            )
+            .await;
+            assert_eq!(status_of(&response), 400, "{response}");
+            assert!(body_of(&response).contains("base64"), "{response}");
+            // a tampered payload: 400
+            let head = post_head(Some(tampered.len()), Some("correct horse"));
+            let response =
+                upload_roundtrip(&head, &tampered, Device::local(paths.clone()), false, ui).await;
+            assert_eq!(status_of(&response), 400, "{response}");
+        });
+        let _ = from;
+    }
+
+    #[test]
+    fn an_unmounted_data_dir_is_a_503() {
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        run(async {
+            let mut device = Device::local(to_paths);
+            device.mounted = Box::new(|_| false);
+            let head = post_head(Some(archive.len()), None);
+            let response = upload_roundtrip(&head, &archive, device, false, Arc::new(Silent)).await;
+            assert_eq!(status_of(&response), 503, "{response}");
+            assert!(body_of(&response).contains("not mounted"), "{response}");
+            // the inspect refuses the same way
+            let (_, paths) = device_paths();
+            let mut device = Device::local(paths);
+            device.mounted = Box::new(|_| false);
+            let head = post_head(Some(archive.len()), None);
+            let response = upload_roundtrip(&head, &archive, device, true, Arc::new(Silent)).await;
+            assert_eq!(status_of(&response), 503, "{response}");
+        });
+        let _ = to;
+        let _ = from;
+    }
+
+    #[test]
+    fn a_second_job_is_a_409_while_one_runs() {
+        // the first job parks in its free-space check (the seam
+        // the tests own); the second gets the 409 — for both the
+        // restore and the inspect
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        let (release, parked) = mpsc::channel::<()>();
+        run(async {
+            let head = post_head(Some(archive.len()), None);
+            // the parked first job
+            let mut parked_device = Device::local(to_paths.clone());
+            let waiting = std::sync::Arc::new(Mutex::new(parked));
+            parked_device.space = Box::new(move |_| {
+                let _ = waiting.lock().recv();
+                Ok(backup::Space {
+                    free: u64::MAX,
+                    cluster: 1,
+                })
             });
+            let (done, first_done) = mpsc::channel::<String>();
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let ui: Arc<dyn UiPort> = Arc::new(Recording::default());
+            let first = {
+                let ui = ui.clone();
+                tokio::spawn(async move {
+                    let (mut stream, _) = listener.accept().await.unwrap();
+                    let head = http::read_head(&mut stream).await.unwrap();
+                    let _ = upload(stream, &head, &ui, parked_device, false).await;
+                })
+            };
+            let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+            client.write_all(&request(&head, &archive)).await.unwrap();
+            // the second job: a 409 for a restore…
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                ui.clone(),
+            )
+            .await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            // …and for an inspect
+            let response =
+                upload_roundtrip(&head, &archive, Device::local(to_paths.clone()), true, ui).await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            // let the first finish; the gate is free again
+            drop(release);
+            let _ = first.await;
+            let _ = first_done;
+            let _ = done;
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths),
+                false,
+                Arc::new(Recording::default()),
+            )
+            .await;
+            assert_eq!(
+                status_of(&response),
+                200,
+                "the gate is free again: {response}"
+            );
+        });
+        let _ = to;
+        let _ = from;
+    }
+
+    #[test]
+    fn a_stalled_upload_is_a_408() {
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        run(async {
+            let mut device = Device::local(to_paths);
+            device.read_timeout = Duration::from_millis(200);
+            let head = post_head(Some(archive.len() + 4096), None);
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let ui: Arc<dyn UiPort> = Arc::new(Recording::default());
+            tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let head = http::read_head(&mut stream).await.unwrap();
+                let _ = upload(stream, &head, &ui, device, false).await;
+            });
+            let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+            // the head and only part of the body: the socket goes
+            // quiet without closing
+            client.write_all(&request(&head, &archive)).await.unwrap();
+            let response = read_all(&mut client).await;
+            assert_eq!(status_of(&response), 408, "{response}");
+            assert_eq!(body_of(&response), "upload stalled");
+        });
+        let _ = to;
+        let _ = from;
     }
 
     #[test]
     fn a_short_upload_is_a_400_not_a_partial_restore() {
-        let (_, paths) = device();
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap()
-            .block_on(async {
-                let head = post_head(Some(4096), None);
-                let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-                let addr = listener.local_addr().unwrap();
-                let paths = paths.clone();
-                tokio::spawn(async move {
-                    let (mut stream, _) = listener.accept().await.unwrap();
-                    let head = http::read_head(&mut stream).await.unwrap();
-                    let ui: Arc<dyn UiPort> = Arc::new(Recording::default());
-                    let _ = upload(stream, &head, &ui, &paths, false).await;
-                });
-                let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
-                client
-                    .write_all(&request(&head, b"only a few"))
-                    .await
-                    .unwrap();
-                // close the write half: the body never completes
-                client.shutdown().await.unwrap();
-                let response = read_all(&mut client).await;
-                assert_eq!(status_of(&response), 400, "{response}");
+        let (_dir, paths) = device();
+        run(async {
+            let head = post_head(Some(4096), None);
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let paths = paths.clone();
+            tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let head = http::read_head(&mut stream).await.unwrap();
+                let ui: Arc<dyn UiPort> = Arc::new(Recording::default());
+                let _ = upload(stream, &head, &ui, Device::local(paths), false).await;
             });
+            let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+            client
+                .write_all(&request(&head, b"only a few"))
+                .await
+                .unwrap();
+            // close the write half: the body never completes
+            client.shutdown().await.unwrap();
+            let response = read_all(&mut client).await;
+            assert_eq!(status_of(&response), 400, "{response}");
+        });
     }
 }

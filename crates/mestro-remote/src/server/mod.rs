@@ -206,7 +206,7 @@ async fn handle(
             stream,
             &head,
             &ui,
-            &mestro_os::backup::Paths::device(),
+            backup::Device::real(),
             path == "/backup/inspect",
         )
         .await;

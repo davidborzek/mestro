@@ -408,18 +408,35 @@ the request carries `X-Password` (a plain tar without it). The
 file opens with the plain [`age`](https://age-encryption.org) CLI
 anywhere. `?extensions=1` adds the `tce` extensions. The reply is
 an `application/octet-stream` attachment named
-`mestro-backup-<device id>.tar.age` (`.tar` unencrypted).
+`mestro-backup-<device id>.tar.age` (`.tar` unencrypted). An
+archive the player could not restore itself (past the upload
+cap once the tar/age overhead is in) is refused with a clear
+`500` instead of served.
+
+**The passphrase rides `X-Password` base64-encoded**: the header
+value is the base64 of the passphrase's UTF-8 bytes (HTTP headers
+carry ASCII only — a passphrase with non-ASCII characters must
+not hit the header's byte-string contract), at most 256 decoded
+bytes, on the download and both uploads alike.
 
 `POST /backup/inspect` and `POST /backup/restore` take the same
 upload: the whole archive (`Content-Length` required), plus
-`X-Password` when it is encrypted (at most 256 bytes). The
-player decrypts and validates **everything** before anything is
-written: only regular files, no symlinks or links, no `..` or
-absolute paths, every archive name on the allow-list below (no
-duplicates), the manifest matching every file's size and sha256,
-the format version not newer than this build, and the size caps
-(64 MiB the upload, 1 MiB the payload without extensions — 64 MiB
-with, 32 MiB one file, 512 files).
+`X-Password` when it is encrypted. **One backup job at a time**
+holds a process-wide gate — the decrypt spends the same scrypt
+RAM budget a restore does, so an inspect during another job gets
+the same `409`, and a restore holds the gate until its restart
+has actually been triggered. The player decrypts and validates
+**everything** before anything is written: only regular files,
+no symlinks or links, no `..` or absolute paths, every archive
+name on the allow-list below (ASCII only — a non-ASCII or empty
+name never passes; names that differ only in case are rejected
+as the FAT duplicates they are), the manifest matching every
+file's size and sha256, the format version not newer than this
+build, and the size caps (64 MiB the upload, 1 MiB the payload
+without extensions — 64 MiB with, 32 MiB one file, 512 files).
+The age scrypt budget is fixed at both ends (log₂ N = 18, about
+256 MiB per attempt): an uploaded archive cannot force more,
+and the files mestro writes always open on the same device.
 
 `/backup/inspect` answers with what the archive holds and writes
 nothing — the confirm step of the web app:
@@ -431,15 +448,20 @@ nothing — the confirm step of the web app:
 ```
 
 `/backup/restore` writes each file atomically (key files mode
-0600 — the data partition is FAT and ignores the mode), checks
-the free space first like the update does, and answers `200`
-with the same JSON (`"restarting": true`) before mestro restarts.
-Files on the device that the backup does not hold stay (no wipe);
-dropbear's host keys and the SSH key apply from the next boot.
-The restart goes through an internal op that reloads the settings
-overlay from the restored files first, so the restart's own
-flush cannot clobber the restored `settings.toml` with the stale
-in-memory one.
+0600 — the data partition is FAT and ignores the mode), resolves
+every target before the first byte moves, checks the free space
+first like the update does (every file rounded up to the
+partition's cluster size, twice for the atomic write's tmp copy),
+and answers `200` with the same JSON (`"restarting": true`)
+before mestro restarts. The settings are locked on the UI thread
+before the first write — no edit and no pending debounce can
+flush a stale overlay over the restored files — and the restart
+goes through an internal op that reloads the settings overlay
+from the restored files first, so the restart's own flush cannot
+clobber the restored `settings.toml` with the stale in-memory
+one. Files on the device that the backup does not hold stay (no
+wipe); dropbear's host keys and the SSH key apply from the next
+boot.
 
 | status | when |
 |---|---|
@@ -448,9 +470,9 @@ in-memory one.
 | 401 | not paired (every endpoint, hotspot included) |
 | 403 | the passphrase does not open the archive — nothing was changed |
 | 408 / 411 / 413 | a stalled upload / no `Content-Length` / past the upload cap |
-| 409 | another restore is running |
+| 409 | another backup job (restore or inspect) is running |
 | 422 | the archive is encrypted and no password was given |
-| 500 / 507 | an I/O error / the data partition cannot hold the restore |
+| 500 / 503 / 507 | an I/O error (or an unrestorable download) / the data partition is not mounted, or the settings did not answer / the data partition cannot hold the restore |
 
 The allow-list — the archive names are a fixed vocabulary that
 maps onto the configured device paths ([contributing](contributing.md#building-for-another-image),
@@ -468,7 +490,8 @@ still reads and writes the same archive:
   files mestro writes
 - `state/mestro/web-pin` — **only in an encrypted backup**: every
   paired phone's cookie derives from this PIN, and a file holding
-  it must never sit around unencrypted. On restore its shape is
+  it must never sit around unencrypted — a plain archive that
+  carries it is refused outright. On restore its shape is
   validated (the loader's rule) and the restart picks it up, so
   pairings tied to that PIN work again; an archive without it
   leaves the device's own

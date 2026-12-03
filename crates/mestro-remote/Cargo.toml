@@ -26,7 +26,7 @@ timezone = ["mestro-os/timezone"]
 # the backup & restore endpoints: the archive logic lives in
 # mestro-os (the allow-list, the age encryption, the validation),
 # the HTTP routes here
-backup = ["mestro-os/backup"]
+backup = ["mestro-os/backup", "dep:base64ct"]
 
 [dependencies]
 # the wire protocol: the web endpoint's JSON requests, responses
@@ -60,11 +60,19 @@ sha2.workspace = true
 chrono = "0.4"
 # the mDNS announcement of the endpoint
 mdns-sd = "0.22.0"
+# the backup passphrase's transport encoding: X-Password is
+# base64(UTF-8) — HTTP headers carry ASCII only. Already in the
+# lock via age; the no-alloc decode API is enough
+base64ct = { version = "1", default-features = false, optional = true }
 tracing.workspace = true
 
 [dev-dependencies]
 # temp-dir state in the pairing-pin, wifi-reset and audio tests
 tempfile = "3"
+# the backup tests' encrypted fixtures: the same age the archive
+# uses (dev-only — the tests encrypt at a low scrypt factor, the
+# product's SCRYPT_LOG_N costs ~20 s per op in a debug build)
+age = { version = "0.13", default-features = false }
 
 [lints.rust]
 # a network endpoint: no unsafe, ever
