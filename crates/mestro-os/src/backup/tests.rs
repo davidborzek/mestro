@@ -547,6 +547,52 @@ fn a_manifest_that_lies_about_a_file_is_refused() {
 }
 
 #[test]
+fn an_overlay_only_archive_must_fit_its_own_save() {
+    // a settings-only archive: no target files at all — the
+    // overlay itself (cluster-rounded, twice, its atomic save
+    // holds the tmp copy) must be what the budget demands
+    let files = [("state/mestro/settings.toml", b"[system]\n".to_vec())];
+    let archive = plain_archive(&files);
+    let margin = super::SPACE_MARGIN;
+    let cluster = 4 * 1024;
+    let needed = 2 * cluster + margin;
+    let to = tempfile::tempdir().unwrap();
+    // one byte short: refused, nothing written
+    let error = restore_with(
+        &paths(to.path()),
+        &archive,
+        None,
+        &|_| {
+            Ok(Space {
+                free: needed - 1,
+                cluster,
+            })
+        },
+        &mounted,
+    )
+    .unwrap_err();
+    assert!(matches!(error, Error::NoSpace { .. }), "{error}");
+    assert!(fs::read_dir(to.path()).unwrap().count() == 0);
+    // exactly enough (and one byte more): it fits, the overlay
+    // rides the outcome instead of the write loop
+    for free in [needed, needed + 1] {
+        let ok = restore_with(
+            &paths(to.path()),
+            &archive,
+            None,
+            &|_| Ok(Space { free, cluster }),
+            &mounted,
+        )
+        .unwrap();
+        assert_eq!(ok.settings.as_deref(), Some(&b"[system]\n"[..]));
+        assert!(
+            fs::read_dir(to.path()).unwrap().count() == 0,
+            "the settings file was written by the job"
+        );
+    }
+}
+
+#[test]
 fn traversal_symlinks_and_foreign_entries_are_refused() {
     let to = tempfile::tempdir().unwrap();
     let settings = b"[system]\n".to_vec();

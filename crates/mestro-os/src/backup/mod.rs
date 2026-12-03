@@ -910,13 +910,20 @@ pub fn restore_with(
     }
     // the free-space check: every file rounded up to the store's
     // cluster size, twice (the atomic write holds the tmp copy
-    // briefly), plus a fixed margin
+    // briefly), plus a fixed margin — the settings overlay rides
+    // the Outcome, and its later commit-then-save lands on the
+    // same store: it counts too (the overlay's own atomic save
+    // holds its tmp copy briefly)
     if let Ok(space) = space(&paths.data_dir) {
         let cluster = space.cluster.max(1);
-        let bytes: u64 = targets
+        let rounded = |bytes: u64| bytes.div_ceil(cluster) * cluster;
+        let mut bytes: u64 = targets
             .iter()
-            .map(|(_, _, bytes)| (bytes.len() as u64).div_ceil(cluster) * cluster)
+            .map(|(_, _, bytes)| rounded(bytes.len() as u64))
             .sum();
+        if let Some(settings) = &settings {
+            bytes += rounded(settings.len() as u64);
+        }
         let needed = bytes * 2 + SPACE_MARGIN;
         if needed > space.free {
             return Err(Error::NoSpace {
