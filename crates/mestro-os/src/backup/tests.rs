@@ -174,9 +174,16 @@ fn plain_archive(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
     plain_tar(&entries)
 }
 
-/// an unlimited free-space seam
-fn unlimited(_: &Path) -> std::io::Result<u64> {
-    Ok(u64::MAX)
+/// an unlimited store, and a mounted one
+fn unlimited(_: &Path) -> std::io::Result<Space> {
+    Ok(Space {
+        free: u64::MAX,
+        cluster: 1,
+    })
+}
+
+fn mounted(_: &Path) -> bool {
+    true
 }
 
 #[test]
@@ -197,7 +204,7 @@ fn a_round_trip_without_a_password_restores_every_file() {
         &to.path().join("state").join("mestro").join("web-pin"),
         "ZZZZ9999",
     );
-    let restored = restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap();
+    let restored = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap();
     assert_eq!(restored, summary);
     // every allow-listed file came over byte-exactly
     for (name, expect) in [
@@ -250,7 +257,7 @@ fn a_round_trip_with_a_password_round_trips_through_age() {
     // error; neither touched anything
     let to = tempfile::tempdir().unwrap();
     assert_eq!(
-        restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap_err(),
+        restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err(),
         Error::PasswordRequired
     );
     assert!(
@@ -258,7 +265,14 @@ fn a_round_trip_with_a_password_round_trips_through_age() {
         "something was written"
     );
     assert_eq!(
-        restore_with(&paths(to.path()), &archive, Some("wrong"), &unlimited).unwrap_err(),
+        restore_with(
+            &paths(to.path()),
+            &archive,
+            Some("wrong"),
+            &unlimited,
+            &mounted
+        )
+        .unwrap_err(),
         Error::WrongPassword
     );
     assert!(
@@ -280,6 +294,7 @@ fn a_round_trip_with_a_password_round_trips_through_age() {
         &archive,
         Some("correct horse battery staple"),
         &unlimited,
+        &mounted,
     )
     .unwrap();
     assert_eq!(
@@ -312,13 +327,20 @@ fn a_round_trip_with_a_password_round_trips_through_age() {
         "ZZZZ9999",
     );
     let plain = create(&paths(from.path()), &meta(), None, false).unwrap();
-    restore_with(&paths(to.path()), &plain, None, &unlimited).unwrap();
+    restore_with(&paths(to.path()), &plain, None, &unlimited, &mounted).unwrap();
     assert_eq!(
         fs::read_to_string(to.path().join("state").join("mestro").join("web-pin")).unwrap(),
         "ZZZZ9999"
     );
     // a password on a plain archive is simply unused
-    assert!(restore_with(&paths(to.path()), &plain, Some("whatever"), &unlimited).is_ok());
+    assert!(restore_with(
+        &paths(to.path()),
+        &plain,
+        Some("whatever"),
+        &unlimited,
+        &mounted
+    )
+    .is_ok());
 }
 
 #[test]
@@ -373,7 +395,8 @@ fn a_malformed_pairing_pin_is_refused() {
     for bad in ["TOOSHORT", "not-a-pin", "ABCD2345\u{0}extra"] {
         let files = [("state/mestro/web-pin", bad.as_bytes().to_vec())];
         let archive = plain_archive(&files);
-        let error = restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap_err();
+        let error =
+            restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
         assert!(
             matches!(error, Error::Invalid(ref why) if why.contains("pairing PIN")),
             "{bad:?}: {error}"
@@ -383,17 +406,25 @@ fn a_malformed_pairing_pin_is_refused() {
         fs::read_dir(to.path()).unwrap().count() == 0,
         "nothing was written"
     );
-    // a well-formed one restores and replaces the device's own
-    let files = [("state/mestro/web-pin", b"ABCD2345".to_vec())];
-    let archive = plain_archive(&files);
+    // a plain archive carrying a PIN is refused outright — the
+    // PIN never travels unencrypted, no matter how well-formed
+    // its shape is (an encrypted one restores it; the password
+    // round trip above covers that)
     write(
         &to.path().join("state").join("mestro").join("web-pin"),
         "ZZZZ9999",
     );
-    restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap();
+    let files = [("state/mestro/web-pin", b"ABCD2345".to_vec())];
+    let archive = plain_archive(&files);
+    let error = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("only travels in an encrypted backup")),
+        "{error}"
+    );
+    // the device's own PIN is untouched
     assert_eq!(
         fs::read_to_string(to.path().join("state").join("mestro").join("web-pin")).unwrap(),
-        "ABCD2345"
+        "ZZZZ9999"
     );
 }
 
@@ -406,7 +437,7 @@ fn extensions_are_opt_in_and_flagged() {
     assert!(summary.extensions, "the tce dir holds a .tcz");
     assert_eq!(summary.files, 15, "my-thing.tcz and onboot.lst joined");
     let to = tempfile::tempdir().unwrap();
-    restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap();
+    restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap();
     assert_eq!(
         fs::read_to_string(to.path().join("tce").join("onboot.lst")).unwrap(),
         "my-thing.tcz\n"
@@ -429,7 +460,7 @@ fn key_files_restore_with_mode_0600() {
     device_tree(from.path());
     let archive = create(&paths(from.path()), &meta(), None, false).unwrap();
     let to = tempfile::tempdir().unwrap();
-    restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap();
+    restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap();
     for name in [
         "wpa_supplicant.conf",
         "authorized_keys",
@@ -472,7 +503,7 @@ fn a_tampered_file_is_refused_and_nothing_is_written() {
         plain
     };
     let to = tempfile::tempdir().unwrap();
-    let error = restore_with(&paths(to.path()), &tampered, None, &unlimited).unwrap_err();
+    let error = restore_with(&paths(to.path()), &tampered, None, &unlimited, &mounted).unwrap_err();
     assert!(
         matches!(error, Error::Invalid(ref why) if why.contains("tampered") || why.contains("damaged")),
         "{error}"
@@ -532,7 +563,8 @@ fn traversal_symlinks_and_foreign_entries_are_refused() {
         for (file, bytes) in &files {
             archive.extend(raw_entry(file, bytes));
         }
-        let error = restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap_err();
+        let error =
+            restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
         assert!(
             matches!(error, Error::Invalid(ref why) if why.contains(error_part)),
             "{name}: {error}"
@@ -561,7 +593,7 @@ fn a_symlink_entry_is_refused() {
     tar.append_data(&mut header, Path::new("authorized_keys"), std::io::empty())
         .unwrap();
     let archive = tar.into_inner().unwrap();
-    let error = restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap_err();
+    let error = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
     assert!(
         matches!(error, Error::Invalid(ref why) if why.contains("more than regular files")),
         "{error}"
@@ -595,7 +627,7 @@ fn a_newer_format_version_is_refused() {
         ("state/mestro/settings.toml", b"[system]\n".to_vec()),
     ]);
     let to = tempfile::tempdir().unwrap();
-    let error = restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap_err();
+    let error = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
     assert!(
         matches!(error, Error::Invalid(ref why) if why.contains("newer mestro")),
         "{error}"
@@ -603,7 +635,7 @@ fn a_newer_format_version_is_refused() {
     assert!(fs::read_dir(to.path()).unwrap().count() == 0);
     // the current version passes, an older one would too
     let archive = plain_archive(&files);
-    assert!(restore_with(&paths(to.path()), &archive, None, &unlimited).is_ok());
+    assert!(restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).is_ok());
 }
 
 #[test]
@@ -619,7 +651,7 @@ fn the_caps_are_enforced() {
     let files = [("state/mestro/settings.toml", big)];
     let archive = plain_archive(&files);
     let to = tempfile::tempdir().unwrap();
-    let error = restore_with(&paths(to.path()), &archive, None, &unlimited).unwrap_err();
+    let error = restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap_err();
     assert!(
         matches!(error, Error::Invalid(ref why) if why.contains("too large")),
         "{error}"
@@ -684,17 +716,98 @@ fn a_restore_without_space_writes_nothing() {
     );
     let archive = create(&paths(from.path()), &meta(), None, false).unwrap();
     let to = tempfile::tempdir().unwrap();
-    let error = restore_with(&paths(to.path()), &archive, None, &|_| Ok(10)).unwrap_err();
+    let error = restore_with(
+        &paths(to.path()),
+        &archive,
+        None,
+        &|_| {
+            Ok(Space {
+                free: 10,
+                cluster: 1,
+            })
+        },
+        &mounted,
+    )
+    .unwrap_err();
     assert!(matches!(error, Error::NoSpace { free: 10, .. }), "{error}");
     assert!(
         fs::read_dir(to.path()).unwrap().count() == 0,
         "nothing was written"
     );
     // an unreadable store is not a refusal
-    let ok = restore_with(&paths(to.path()), &archive, None, &|_| {
-        Err(std::io::Error::other("no statvfs"))
-    });
+    let ok = restore_with(
+        &paths(to.path()),
+        &archive,
+        None,
+        &|_| Err(std::io::Error::other("no statvfs")),
+        &mounted,
+    );
     assert!(ok.is_ok());
+}
+
+#[test]
+fn the_free_space_check_rounds_to_clusters_and_counts_the_tmp_copy() {
+    // three one-byte files on a 4 KiB-cluster store: the check
+    // must demand two rounded copies each plus the margin, not
+    // three bytes plus a fudge
+    let files = [
+        ("authorized_keys", b"x".to_vec()),
+        ("timezone", b"x".to_vec()),
+        ("mestro.env", b"x".to_vec()),
+    ];
+    let archive = plain_archive(&files);
+    let margin = super::SPACE_MARGIN;
+    let per_file = 4 * 1024;
+    let needed = 2 * 3 * per_file + margin;
+    let to = tempfile::tempdir().unwrap();
+    // one byte short: refused, nothing written
+    let error = restore_with(
+        &paths(to.path()),
+        &archive,
+        None,
+        &|_| {
+            Ok(Space {
+                free: needed - 1,
+                cluster: per_file,
+            })
+        },
+        &mounted,
+    )
+    .unwrap_err();
+    assert!(matches!(error, Error::NoSpace { .. }), "{error}");
+    assert!(fs::read_dir(to.path()).unwrap().count() == 0);
+    // exactly enough (and one byte more): it fits
+    for free in [needed, needed + 1] {
+        let ok = restore_with(
+            &paths(to.path()),
+            &archive,
+            None,
+            &|_| {
+                Ok(Space {
+                    free,
+                    cluster: per_file,
+                })
+            },
+            &mounted,
+        );
+        assert!(ok.is_ok(), "{free}");
+    }
+}
+
+#[test]
+fn an_unmounted_data_dir_is_refused() {
+    let from = tempfile::tempdir().unwrap();
+    device_tree(from.path());
+    let archive = create(&paths(from.path()), &meta(), None, false).unwrap();
+    let to = tempfile::tempdir().unwrap();
+    let error =
+        restore_with(&paths(to.path()), &archive, None, &unlimited, &|_| false).unwrap_err();
+    assert_eq!(error, Error::NotMounted);
+    assert!(
+        fs::read_dir(to.path()).unwrap().count() == 0,
+        "nothing was written"
+    );
+    let _ = from;
 }
 
 #[test]
@@ -746,4 +859,184 @@ fn build_rs_reruns_on_every_variable_read_here() {
             "build.rs must emit rerun-if-env-changed for {var}"
         );
     }
+}
+
+#[test]
+fn names_that_fold_into_one_fat_file_are_duplicates() {
+    // FAT is case-insensitive: these two are one file there
+    let files = [
+        ("config/mestro/Theme.toml", b"[theme]\n".to_vec()),
+        ("config/mestro/theme.toml", b"[theme]\n".to_vec()),
+    ];
+    let archive = plain_archive(&files);
+    let error = inspect(&archive, None).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("FAT file")),
+        "{error}"
+    );
+    // the fixed names do not fold — the uppercase variant is
+    // simply not on the allow-list and is refused as such
+    let files = [
+        ("authorized_keys", b"key one\n".to_vec()),
+        ("AUTHORIZED_KEYS", b"key two\n".to_vec()),
+    ];
+    let archive = plain_archive(&files);
+    assert!(matches!(
+        inspect(&archive, None).unwrap_err(),
+        Error::Invalid(ref why) if why.contains("not part of a mestro backup")
+    ));
+    // a non-ASCII name never passes the allow-list
+    let files = [("dropbear/ß.key", b"key\n".to_vec())];
+    let archive = plain_archive(&files);
+    assert!(matches!(
+        inspect(&archive, None).unwrap_err(),
+        Error::Invalid(ref why) if why.contains("not part of a mestro backup")
+    ));
+    // an empty name in a directory slot is not a file either
+    let files = [("dropbear/", Vec::new())];
+    let archive = plain_archive(&files);
+    assert!(matches!(
+        inspect(&archive, None).unwrap_err(),
+        Error::Invalid(ref why) if why.contains("not part of a mestro backup")
+    ));
+}
+
+#[test]
+fn every_target_resolves_before_the_first_write() {
+    // the archive holds one file this build has a place for and
+    // one it does not (the env file without its feature): the
+    // refusal must come before the settings file is written
+    let files = [
+        ("state/mestro/settings.toml", b"[system]\n".to_vec()),
+        ("state/mestro/mestro.env", b"TZ=Europe/Berlin\n".to_vec()),
+    ];
+    let archive = plain_archive(&files);
+    let to = tempfile::tempdir().unwrap();
+    let mut target_paths = paths(to.path());
+    target_paths.mestro_env = None;
+    let error = restore_with(&target_paths, &archive, None, &unlimited, &mounted).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("no place on this player")),
+        "{error}"
+    );
+    assert!(
+        !to.path()
+            .join("state")
+            .join("mestro")
+            .join("settings.toml")
+            .exists(),
+        "the settings file was written before the refusal"
+    );
+}
+
+#[test]
+fn a_scrypt_budget_beyond_the_device_is_refused() {
+    // an age file whose work factor exceeds this device's budget
+    // (SCRYPT_LOG_N) must be refused instead of forcing the RAM
+    let passphrase = age::secrecy::SecretString::new("correct horse".into());
+    let mut recipient = age::scrypt::Recipient::new(passphrase);
+    recipient.set_work_factor(super::SCRYPT_LOG_N + 1);
+    let encryptor = age::Encryptor::with_recipients(std::iter::once(&recipient as _))
+        .ok()
+        .unwrap();
+    let mut out = Vec::new();
+    let mut writer = encryptor.wrap_output(&mut out).unwrap();
+    {
+        use std::io::Write as _;
+        writer.write_all(b"whatever").unwrap();
+        writer.finish().unwrap();
+    }
+    let error = inspect(&out, Some("correct horse")).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("damaged archive")),
+        "{error}"
+    );
+}
+
+#[test]
+fn an_archive_past_the_restore_cap_is_refused_at_creation() {
+    // two 32 MiB extensions pass the payload cap; the tar headers
+    // push the archive past what a restore accepts — create
+    // refuses instead of serving an unrestorable file
+    let from = tempfile::tempdir().unwrap();
+    fs::create_dir_all(from.path().join("tce")).unwrap();
+    let big = vec![b'x'; 32 * 1024 * 1024];
+    fs::write(from.path().join("tce").join("a.tcz"), &big).unwrap();
+    fs::write(from.path().join("tce").join("b.tcz"), &big).unwrap();
+    let error = create(&paths(from.path()), &meta(), None, true).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("too large for a restore")),
+        "{error}"
+    );
+    // one byte below the pair's rounded total and it works
+    let smaller = &big[..32 * 1024 * 1024 - 4096];
+    fs::write(from.path().join("tce").join("a.tcz"), smaller).unwrap();
+    fs::write(from.path().join("tce").join("b.tcz"), smaller).unwrap();
+    let archive = create(&paths(from.path()), &meta(), None, true).unwrap();
+    assert!(archive.len() <= super::MAX_ARCHIVE_BYTES);
+    assert!(inspect(&archive, None).unwrap().extensions);
+}
+
+#[test]
+fn the_onboot_list_alone_counts_as_extensions() {
+    // a tce dir with only onboot.lst: the flag must say so, or
+    // the restore's own consistency check would refuse the file
+    let from = tempfile::tempdir().unwrap();
+    fs::create_dir_all(from.path().join("tce")).unwrap();
+    write(
+        &from.path().join("tce").join("onboot.lst"),
+        "my-thing.tcz\n",
+    );
+    let archive = create(&paths(from.path()), &meta(), None, true).unwrap();
+    let summary = inspect(&archive, None).unwrap();
+    assert!(summary.extensions, "the onboot list alone counts");
+    let to = tempfile::tempdir().unwrap();
+    restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap();
+    assert_eq!(
+        fs::read_to_string(to.path().join("tce").join("onboot.lst")).unwrap(),
+        "my-thing.tcz\n"
+    );
+}
+
+#[test]
+fn the_good_conf_sibling_follows_the_wifi_lanes_name() {
+    // the last-good conf is named the way wifi::plan names it:
+    // with_extension("conf.good"), not name + ".good"
+    let dir = tempfile::tempdir().unwrap();
+    let mut device_paths = paths(dir.path());
+    device_paths.wpa_conf = dir.path().join("wifi.cfg");
+    std::fs::write(&device_paths.wpa_conf, "network={}\n").unwrap();
+    std::fs::write(dir.path().join("wifi.conf.good"), "network={old}\n").unwrap();
+    let archive = create(&device_paths, &meta(), None, false).unwrap();
+    let mut tar = tar::Archive::new(std::io::Cursor::new(&archive));
+    let names: Vec<String> = tar
+        .entries()
+        .unwrap()
+        .map(|entry| {
+            entry
+                .unwrap()
+                .path()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    assert!(
+        names.contains(&"wpa_supplicant.conf.good".to_string()),
+        "the archive still uses the fixed vocabulary: {names:?}"
+    );
+}
+
+#[test]
+fn the_mount_check_follows_the_filesystems() {
+    // whatever the machine's layout, the check says exactly "a
+    // different filesystem than /" — and "/" itself never counts
+    // as mounted
+    use std::os::unix::fs::MetadataExt as _;
+    let dir = tempfile::tempdir().unwrap();
+    let root = std::fs::metadata("/").unwrap().dev();
+    let temp = std::fs::metadata(dir.path()).unwrap().dev();
+    assert_eq!(data_dir_mounted(dir.path()), temp != root);
+    assert!(!data_dir_mounted(Path::new("/")));
+    assert!(!data_dir_mounted(Path::new("/definitely/not/there")));
 }

@@ -3383,6 +3383,8 @@ dependencies = [
 name = "mestro-remote"
 version = "0.1.0"
 dependencies = [
+ "age",
+ "base64ct",
  "chrono",
  "futures-util",
  "image",

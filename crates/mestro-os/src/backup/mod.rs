@@ -27,7 +27,7 @@
 
 use crate::paths::setting;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 
@@ -56,6 +56,15 @@ const SPACE_MARGIN: u64 = 512 * 1024;
 /// the age file header — what tells an encrypted archive from a
 /// plain tar
 const AGE_MAGIC: &[u8] = b"age-encryption.org/v1\n";
+
+/// the scrypt work factor both sides of the archive use (age's
+/// r=8, p=1): 2^18 needs 128·N·r = 256 MiB and well under a second
+/// on a Pi 4 — the RAM budget one untrusted upload may force.
+/// age's own calibration targets ~1 s on the encrypting machine
+/// and would accept up to four more on decrypt; the explicit
+/// number keeps an uploaded archive inside this device's budget,
+/// and the files mestro writes always open on the same device
+const SCRYPT_LOG_N: u8 = 18;
 
 /// the data partition's mount point: the root of the archive's
 /// relative names (authorized_keys, the timezone file, the user's
@@ -101,11 +110,10 @@ impl Paths {
         }
     }
 
-    /// the last-good sibling of the wifi conf
+    /// the last-good sibling of the wifi conf — named the way the
+    /// wifi lane names it (shared with this crate's `wifi::paths`)
     fn wpa_good(&self) -> PathBuf {
-        let mut name = self.wpa_conf.file_name().unwrap_or_default().to_os_string();
-        name.push(".good");
-        self.wpa_conf.with_file_name(name)
+        crate::wifi::paths::good_conf(&self.wpa_conf)
     }
 
     /// the absolute path an allow-listed archive name restores to
@@ -215,6 +223,9 @@ pub enum Error {
     Invalid(String),
     /// the data partition cannot hold the restore
     NoSpace { needed: u64, free: u64 },
+    /// the data partition is not mounted (the restore would land
+    /// in the RAM rootfs and evaporate on the next boot)
+    NotMounted,
     /// reading or writing the device's files failed
     Io(String),
 }
@@ -231,6 +242,10 @@ impl std::fmt::Display for Error {
                 f,
                 "not enough space on the data partition ({} of {} free)",
                 needed, free
+            ),
+            Self::NotMounted => write!(
+                f,
+                "the data partition is not mounted — reboot the player and try again"
             ),
             Self::Io(why) => write!(f, "{why}"),
         }
@@ -310,10 +325,19 @@ fn kind_of(name: &str) -> Option<Kind> {
     None
 }
 
-/// one safe path segment: no separators, no empty stem, no `.` or
-/// `..`. With `ext` empty the extension is not checked
+/// one safe path segment: no separators, no NUL, no `.` or `..`,
+/// not empty, ASCII only — a non-ASCII name would fold to the
+/// same FAT file as a lowercased one (or worse) and the
+/// data partition cannot carry it faithfully anyway. With `ext`
+/// empty the extension is not checked
 fn file_name(name: &str, ext: &str) -> bool {
-    if name.contains('/') || name.contains('\0') || name == "." || name == ".." {
+    if name.is_empty()
+        || !name.is_ascii()
+        || name.contains('/')
+        || name.contains('\0')
+        || name == "."
+        || name == ".."
+    {
         return false;
     }
     if ext.is_empty() {
@@ -448,15 +472,17 @@ pub fn create(
         None,
     )?);
     // the extensions, on request: every *.tcz plus the onboot
-    // list (the allow-list in full)
+    // list (the allow-list in full). The flag says what is
+    // actually in the archive — the onboot list alone counts too,
+    // or the restore's own consistency check would refuse it
     let mut has_extensions = false;
     if extensions {
         let tce_dir = paths.data_dir.join("tce");
         let mut tce = gather_dir(&tce_dir, "tce", Some("tcz"))?;
-        has_extensions = !tce.is_empty();
         if let Some(onboot) = read_gathered("tce/onboot.lst".into(), tce_dir.join("onboot.lst"))? {
             tce.push(onboot);
         }
+        has_extensions = !tce.is_empty();
         gathered.extend(tce);
     }
     gathered.sort_by(|a, b| a.name.cmp(&b.name));
@@ -503,10 +529,19 @@ pub fn create(
     let plain = tar
         .into_inner()
         .map_err(|e| Error::Io(format!("pack the backup: {e}")))?;
-    match password {
-        Some(password) => encrypt(&plain, password),
-        None => Ok(plain),
+    let archive = match password {
+        Some(password) => encrypt(&plain, password)?,
+        None => plain,
+    };
+    // what the download serves must be restorable: the archive
+    // itself stays under the upload cap (the tar headers and the
+    // age wrapper add overhead on top of the payload)
+    if archive.len() > MAX_ARCHIVE_BYTES {
+        return Err(Error::Invalid(
+            "the backup would be too large for a restore — leave the extensions out".into(),
+        ));
     }
+    Ok(archive)
 }
 
 /// one regular file into the tar
@@ -519,10 +554,16 @@ fn append_entry(tar: &mut tar::Builder<Vec<u8>>, name: &str, bytes: &[u8]) -> Re
 }
 
 /// the tar, age-encrypted with the passphrase (scrypt recipient —
-/// the file opens with the plain `age` CLI)
+/// the file opens with the plain `age` CLI anywhere)
 fn encrypt(plain: &[u8], password: &str) -> Result<Vec<u8>, Error> {
-    let passphrase = age::secrecy::SecretString::new(password.into());
-    let encryptor = age::Encryptor::with_user_passphrase(passphrase);
+    let mut recipient =
+        age::scrypt::Recipient::new(age::secrecy::SecretString::new(password.into()));
+    // see SCRYPT_LOG_N: a file this build writes must open on the
+    // device that reads it, so the work factor never exceeds the
+    // decrypt budget
+    recipient.set_work_factor(SCRYPT_LOG_N);
+    let encryptor = age::Encryptor::with_recipients(std::iter::once(&recipient as _))
+        .map_err(|e| Error::Io(format!("age: {e}")))?;
     let mut out = Vec::with_capacity(plain.len() + 1024);
     let mut writer = encryptor
         .wrap_output(&mut out)
@@ -549,13 +590,17 @@ fn parse(archive: &[u8], password: Option<&str>) -> Result<Parsed, Error> {
     if archive.len() > MAX_ARCHIVE_BYTES {
         return Err(Error::Invalid("the backup is too large".into()));
     }
-    let plain: Vec<u8> = if archive.starts_with(AGE_MAGIC) {
+    let encrypted = archive.starts_with(AGE_MAGIC);
+    let plain: Vec<u8> = if encrypted {
         let password = password.ok_or(Error::PasswordRequired)?;
         decrypt(archive, password)?
     } else {
         archive.to_vec()
     };
     let mut entries: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    // the data partition is FAT: names that differ only in case
+    // are one file there, so they are duplicates here
+    let mut lowered: BTreeSet<String> = BTreeSet::new();
     let mut tar = tar::Archive::new(std::io::Cursor::new(plain));
     let files = tar
         .entries()
@@ -585,6 +630,11 @@ fn parse(archive: &[u8], password: Option<&str>) -> Result<Parsed, Error> {
         }
         if entries.contains_key(&name) {
             return Err(Error::Invalid(format!("\"{name}\" appears twice")));
+        }
+        if !lowered.insert(name.to_ascii_lowercase()) {
+            return Err(Error::Invalid(format!(
+                "\"{name}\" and another entry fold into one FAT file"
+            )));
         }
         let mut bytes = Vec::with_capacity(size as usize);
         entry
@@ -659,10 +709,18 @@ fn parse(archive: &[u8], password: Option<&str>) -> Result<Parsed, Error> {
         }
         // the pairing PIN is the one entry with a shape beyond its
         // hash — the loader's rule, shared with this crate's `pin`
-        if kind_of(name) == Some(Kind::WebPin)
-            && !crate::pin::is_well_formed(&String::from_utf8_lossy(bytes))
-        {
-            return Err(Error::Invalid(format!("\"{name}\" is not a pairing PIN")));
+        if kind_of(name) == Some(Kind::WebPin) {
+            // it never travels unencrypted (every paired phone's
+            // cookie derives from it) — a plain archive has no
+            // business carrying one
+            if !encrypted {
+                return Err(Error::Invalid(
+                    "the pairing PIN only travels in an encrypted backup".into(),
+                ));
+            }
+            if !crate::pin::is_well_formed(&String::from_utf8_lossy(bytes)) {
+                return Err(Error::Invalid(format!("\"{name}\" is not a pairing PIN")));
+            }
         }
     }
     Ok(Parsed { manifest, entries })
@@ -679,7 +737,12 @@ fn decrypt(archive: &[u8], password: &str) -> Result<Vec<u8>, Error> {
             "not a mestro backup (no passphrase in it)".into(),
         ));
     }
-    let identity = age::scrypt::Identity::new(passphrase);
+    let mut identity = age::scrypt::Identity::new(passphrase);
+    // an uploaded archive is untrusted: age's own ceiling is
+    // "calibrated + 4", which can be far beyond this device's
+    // RAM — the explicit budget keeps one decrypt attempt at
+    // 256 MiB (see SCRYPT_LOG_N)
+    identity.set_max_work_factor(SCRYPT_LOG_N);
     let mut reader = decryptor
         .decrypt(std::iter::once(&identity as &dyn age::Identity))
         .map_err(|e| match e {
@@ -720,27 +783,28 @@ pub fn inspect(archive: &[u8], password: Option<&str>) -> Result<Summary, Error>
 /// every file atomically. Files on the device that the backup
 /// does not hold stay as they are. The caller restarts the player
 pub fn restore(paths: &Paths, archive: &[u8], password: Option<&str>) -> Result<Summary, Error> {
-    restore_with(paths, archive, password, &free_space_on)
+    restore_with(paths, archive, password, &space_on, &data_dir_mounted)
 }
 
-/// [`restore`] with the free-space seam injected — the tests pin
-/// the refusal
+/// [`restore`] with the device seams injected — the tests pin the
+/// refusals
 pub fn restore_with(
     paths: &Paths,
     archive: &[u8],
     password: Option<&str>,
-    free_space: &dyn Fn(&Path) -> std::io::Result<u64>,
+    space: &dyn Fn(&Path) -> std::io::Result<Space>,
+    mounted: &dyn Fn(&Path) -> bool,
 ) -> Result<Summary, Error> {
-    let parsed = parse(archive, password)?;
-    let total: u64 = parsed.entries.values().map(|b| b.len() as u64).sum();
-    let needed = total + SPACE_MARGIN;
-    // an unreadable store is no reason to refuse — the writes
-    // fail loudly on their own
-    if let Ok(free) = free_space(&paths.data_dir) {
-        if needed > free {
-            return Err(Error::NoSpace { needed, free });
-        }
+    // a restore into an unmounted data dir would write into the
+    // RAM rootfs and evaporate on the next boot — refuse instead
+    if !mounted(&paths.data_dir) {
+        return Err(Error::NotMounted);
     }
+    let parsed = parse(archive, password)?;
+    // every target resolves and is writable-in-principle before
+    // the first byte moves: a late "no place for this file" must
+    // not leave half the restore done
+    let mut targets: Vec<(PathBuf, Kind, Vec<u8>)> = Vec::with_capacity(parsed.entries.len());
     for (name, bytes) in &parsed.entries {
         let Some(kind) = kind_of(name) else {
             return Err(Error::Invalid(format!(
@@ -754,20 +818,70 @@ pub fn restore_with(
                 "\"{name}\" has no place on this player"
             )));
         };
+        if target.file_name().is_none() || target.as_os_str().is_empty() {
+            return Err(Error::Invalid(format!(
+                "\"{name}\" has no place on this player"
+            )));
+        }
+        targets.push((target, kind, bytes.clone()));
+    }
+    // the free-space check: every file rounded up to the store's
+    // cluster size, twice (the atomic write holds the tmp copy
+    // briefly), plus a fixed margin
+    if let Ok(space) = space(&paths.data_dir) {
+        let cluster = space.cluster.max(1);
+        let bytes: u64 = targets
+            .iter()
+            .map(|(_, _, bytes)| (bytes.len() as u64).div_ceil(cluster) * cluster)
+            .sum();
+        let needed = bytes * 2 + SPACE_MARGIN;
+        if needed > space.free {
+            return Err(Error::NoSpace {
+                needed,
+                free: space.free,
+            });
+        }
+    }
+    for (target, kind, bytes) in &targets {
         let written = if kind.secret() {
-            crate::atomic_file::write_atomic_bytes_mode(&target, bytes, 0o600)
+            crate::atomic_file::write_atomic_bytes_mode(target, bytes, 0o600)
         } else {
-            crate::atomic_file::write_atomic_bytes(&target, bytes)
+            crate::atomic_file::write_atomic_bytes(target, bytes)
         };
         written.map_err(Error::Io)?;
     }
     Ok(summary(&parsed))
 }
 
-/// the bytes available on the store at `path`
-fn free_space_on(path: &Path) -> std::io::Result<u64> {
+/// what the free-space check needs: the bytes available and the
+/// store's allocation granularity (FAT's cluster size)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Space {
+    /// bytes available to an unprivileged writer
+    pub free: u64,
+    /// the store's cluster size
+    pub cluster: u64,
+}
+
+/// the space on the store at `path`
+pub fn space_on(path: &Path) -> std::io::Result<Space> {
     let stat = rustix::fs::statvfs(path)?;
-    Ok(stat.f_bavail.saturating_mul(stat.f_frsize))
+    Ok(Space {
+        free: stat.f_bavail.saturating_mul(stat.f_frsize),
+        cluster: stat.f_frsize.max(1),
+    })
+}
+
+/// is the directory a mount point of its own (not the same
+/// filesystem as the root)? The image mounts the data partition
+/// at `MESTRO_DATA_DIR`; when that mount failed, writing there
+/// would land in the RAM rootfs and evaporate on the next boot
+pub fn data_dir_mounted(dir: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    match (std::fs::metadata(dir), std::fs::metadata(Path::new("/"))) {
+        (Ok(dir), Ok(root)) => dir.dev() != root.dev(),
+        _ => false,
+    }
 }
 
 /// the sha256 of `bytes`, lowercase hex
