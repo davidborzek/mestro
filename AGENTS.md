@@ -18,18 +18,18 @@ not on the host.
 # Rust: both feature sets — CI-equivalent. The feature flags
 # live on the binary crate (crates/mestro) and on mestro-os and
 # mestro-remote
-# (`wifi-setup`/`audio-output`/`timezone`, forwarded by the
-# binary's features of the same names): -p scopes them
+# (`wifi-setup`/`audio-output`/`timezone`/`backup`, forwarded by
+# the binary's features of the same names): -p scopes them
 nix develop -c cargo test
-nix develop -c cargo test -p mestro --features ota,rpi,wifi-setup,audio-output,timezone
-nix develop -c cargo test -p mestro-os --features wifi-setup,audio-output,timezone
-nix develop -c cargo test -p mestro-remote --features ota,wifi-setup,audio-output,timezone
+nix develop -c cargo test -p mestro --features ota,rpi,wifi-setup,audio-output,timezone,backup
+nix develop -c cargo test -p mestro-os --features wifi-setup,audio-output,timezone,backup
+nix develop -c cargo test -p mestro-remote --features ota,wifi-setup,audio-output,timezone,backup
 nix develop -c cargo test -p mestro-update --features cli,rpi  # the A/B update + its golden test against the old shell script
 nix develop -c cargo test -p mestro-ipc              # the wire protocol + its golden
 nix develop -c cargo clippy --all-targets
-nix develop -c cargo clippy -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone --all-targets
-nix develop -c cargo clippy -p mestro-os --features wifi-setup,audio-output,timezone --all-targets
-nix develop -c cargo clippy -p mestro-remote --features ota,wifi-setup,audio-output,timezone --all-targets
+nix develop -c cargo clippy -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone,backup --all-targets
+nix develop -c cargo clippy -p mestro-os --features wifi-setup,audio-output,timezone,backup --all-targets
+nix develop -c cargo clippy -p mestro-remote --features ota,wifi-setup,audio-output,timezone,backup --all-targets
 nix develop -c cargo clippy -p mestro-update --features cli,rpi --all-targets
 nix develop -c cargo test --test np_layout          # one integration test
 nix develop -c cargo deny check                     # advisories, licenses, bans, sources

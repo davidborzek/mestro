@@ -31,6 +31,7 @@ nav = [
   { "Help" = [
     "help/index.md",
     { "Troubleshooting" = "help/troubleshooting.md" },
+    { "Back up and restore" = "help/back-up-and-restore.md" },
     { "Report a problem" = "help/report-a-problem.md" },
     { "Starting over" = "help/starting-over.md" },
   ] },

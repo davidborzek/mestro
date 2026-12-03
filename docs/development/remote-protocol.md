@@ -24,11 +24,18 @@ GET  /clock-preview?style=<name>&v=<hash>   a clock style's preview PNG (auth)
 GET  /ws                  WS upgrade → JSON protocol (auth)
 POST /ota                 system-image upload (features `ota` + `rpi`,
                           a detected boot control, auth)
+GET  /backup              the player's files as an archive (auth,
+                          feature `backup`; ?extensions=1)
+POST /backup/inspect      validate an uploaded archive, report
+                          what it holds (auth, feature `backup`)
+POST /backup/restore      validate, write and restart (auth,
+                          feature `backup`)
 GET  /diagnostics         the bug-report file, JSON attachment (auth)
 anything else             404 (missing files, non-GET)
 ```
 
-Static assets need no auth. `/ws`, `/ota`, `/cover`, `/diagnostics`,
+Static assets need no auth. `/ws`, `/ota`, `/backup`,
+`/backup/inspect`, `/backup/restore`, `/cover`, `/diagnostics`,
 `/vu-preview` and `/clock-preview` accept either `?pair=<PIN>` or the pairing
 cookie.
 
@@ -124,7 +131,7 @@ with the endpoint. Check with `avahi-browse -rt _mestro._tcp`.
 
   The token is `sha256("mestro-pair:" + PIN)` in hex — the PIN
   itself never sits in a header a browser replays. A paired phone
-  then opens `/ws`, `/ota` and `/cover` without the PIN; the PIN
+  then opens `/ws`, `/ota`, `/backup` and `/cover` without the PIN; the PIN
   compare stays constant-time. The PIN is never rotated
   automatically (`reset-connection` keeps it; re-pairing means a
   new PIN file).
@@ -386,6 +393,95 @@ is written.
   process's environment); the socket drops and the web app reconnects. The init
   script sources the file on every start, so the zone also survives
   reboots.
+
+### Backup and restore (feature `backup`)
+
+One file holds everything a player needs to come back — a new
+card, a re-flash, a damaged data partition. All three endpoints
+are paired-only; an unpaired hotspot client gets `pairing
+required` like for every device op, and `hello` reports
+`capabilities.backup`.
+
+`GET /backup` answers with the archive: a tar of the
+allow-listed files below, age-encrypted with a passphrase when
+the request carries `X-Password` (a plain tar without it). The
+file opens with the plain [`age`](https://age-encryption.org) CLI
+anywhere. `?extensions=1` adds the `tce` extensions. The reply is
+an `application/octet-stream` attachment named
+`mestro-backup-<device id>.tar.age` (`.tar` unencrypted).
+
+`POST /backup/inspect` and `POST /backup/restore` take the same
+upload: the whole archive (`Content-Length` required), plus
+`X-Password` when it is encrypted (at most 256 bytes). The
+player decrypts and validates **everything** before anything is
+written: only regular files, no symlinks or links, no `..` or
+absolute paths, every archive name on the allow-list below (no
+duplicates), the manifest matching every file's size and sha256,
+the format version not newer than this build, and the size caps
+(64 MiB the upload, 1 MiB the payload without extensions — 64 MiB
+with, 32 MiB one file, 512 files).
+
+`/backup/inspect` answers with what the archive holds and writes
+nothing — the confirm step of the web app:
+
+```jsonc
+{"restarting": false, "created": "2026-06-01T12:00:00+02:00",
+ "mestro": "0.1.0 (abc1234)", "device": "a8724d0c4171",
+ "extensions": true, "files": 14, "bytes": 238}
+```
+
+`/backup/restore` writes each file atomically (key files mode
+0600 — the data partition is FAT and ignores the mode), checks
+the free space first like the update does, and answers `200`
+with the same JSON (`"restarting": true`) before mestro restarts.
+Files on the device that the backup does not hold stay (no wipe);
+dropbear's host keys and the SSH key apply from the next boot.
+The restart goes through an internal op that reloads the settings
+overlay from the restored files first, so the restart's own
+flush cannot clobber the restored `settings.toml` with the stale
+in-memory one.
+
+| status | when |
+|---|---|
+| 200 | the download / the inspect summary / written and restarting |
+| 400 | not a mestro backup, damaged, tampered, off the allow-list, over the caps, a `Content-Length`/password shape bug, a newer format version |
+| 401 | not paired (every endpoint, hotspot included) |
+| 403 | the passphrase does not open the archive — nothing was changed |
+| 408 / 411 / 413 | a stalled upload / no `Content-Length` / past the upload cap |
+| 409 | another restore is running |
+| 422 | the archive is encrypted and no password was given |
+| 500 / 507 | an I/O error / the data partition cannot hold the restore |
+
+The allow-list — the archive names are a fixed vocabulary that
+maps onto the configured device paths ([contributing](contributing.md#building-for-another-image),
+"Building for another image"), so a build that moves the wifi conf
+still reads and writes the same archive:
+
+- `wpa_supplicant.conf` and `wpa_supplicant.conf.good` — the wifi
+  credentials (`MESTRO_WPA_CONF` and its last-good sibling)
+- `authorized_keys`, `timezone` and one `<name>.env` at the data
+  root — the user's own files (`MESTRO_DATA_DIR`, default `/data`),
+  `mestro.env` included
+- `config/mestro/<name>.toml` — the config dir
+- `state/mestro/settings.toml`, `state/mestro/squeezelite.env`,
+  `state/mestro/mestro.env` — the settings overlay and the env
+  files mestro writes
+- `state/mestro/web-pin` — **only in an encrypted backup**: every
+  paired phone's cookie derives from this PIN, and a file holding
+  it must never sit around unencrypted. On restore its shape is
+  validated (the loader's rule) and the restart picks it up, so
+  pairings tied to that PIN work again; an archive without it
+  leaves the device's own
+- `dropbear/<name>` — the SSH host keys
+- `tce/<name>.tcz` and `tce/onboot.lst` — the extensions (only
+  when the download asked for them)
+
+Never in a backup: `state/mestro/trial-boot/`, logs, `GROW-DATA`,
+the persisted `device-id`, anything else on the partition. The
+manifest at the archive root (`manifest.json`) pins the format
+version, the mestro version, the device id, the creation time
+and every file's size and sha256; a restore refuses a newer
+format version and accepts older ones.
 
 ### Diagnostics report (`GET /diagnostics`)
 

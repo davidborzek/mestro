@@ -93,6 +93,7 @@ call sites read the constants.
 | `MESTRO_WPA_CTRL_DIR` | `/run/wpa_supplicant` | mestro-os (`wifi::paths`) | wpa_supplicant's control socket directory (the wifi setup lane) |
 | `MESTRO_WPA_CONF` | `/data/wpa_supplicant.conf` | mestro-os (`wifi::paths`) | the persistent STA conf; must match what the boot scripts start wpa_supplicant with |
 | `MESTRO_WPA_TEMPLATE` | `/etc/mestro-defaults/wpa_supplicant.conf` | mestro-os (`wifi::paths`) | the image's seeded default conf the factory reset restores (setup lane); a missing template means the credentials are removed instead |
+| `MESTRO_DATA_DIR` | `/data` | mestro-os (`backup`) | the data partition's mount point: the root of the backup archive's relative names (`authorized_keys`, the user's `*.env`, `dropbear/`, `tce/`) |
 
 ## Formatting
 
@@ -166,6 +167,7 @@ The `mestro` crate builds two ways:
 | `wifi-setup` | the setup hotspot, the wpa_supplicant client, the captive portal and the factory reset's wifi half |
 | `audio-output` | the web app's audio output picker and squeezelite's env file |
 | `timezone` | the web app's time zone picker (a desktop follows the OS zone) |
+| `backup` | the web app's backup & restore: `GET /backup` downloads the allow-listed files of the data partition as an age-encrypted (or plain) tar, `POST /backup/restore` writes one after full validation (image only; the archive logic lives in mestro-os's feature of the same name) |
 
 The feature comments in `crates/mestro/Cargo.toml` are the source of
 truth; CI builds and lints both variants.
