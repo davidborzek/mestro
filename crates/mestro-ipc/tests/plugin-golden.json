@@ -1,0 +1,76 @@
+{
+  "host": [
+    {
+      "mestro": "0.1.0",
+      "protocol": 1,
+      "type": "hello"
+    },
+    {
+      "type": "config",
+      "values": {
+        "invert": false,
+        "label": "amp",
+        "volume": {
+          "pin-a": 17,
+          "pin-b": 27
+        }
+      }
+    },
+    {
+      "type": "config",
+      "values": {}
+    },
+    {
+      "album": "Kind of Blue",
+      "artist": "Miles Davis",
+      "has_media": true,
+      "playing": false,
+      "powered": true,
+      "source": null,
+      "standby": false,
+      "title": "Blue in Green",
+      "type": "state",
+      "volume": 42
+    },
+    {
+      "album": "",
+      "artist": "",
+      "has_media": true,
+      "playing": true,
+      "powered": true,
+      "source": "AirPlay Receiver",
+      "standby": false,
+      "title": "AirPlay",
+      "type": "state",
+      "volume": 0
+    },
+    {
+      "type": "shutdown"
+    }
+  ],
+  "plugin": [
+    {
+      "protocol": 1,
+      "type": "ready"
+    },
+    {
+      "cmd": "next-track",
+      "type": "command"
+    },
+    {
+      "level": "info",
+      "msg": "started",
+      "type": "log"
+    },
+    {
+      "level": "warn",
+      "msg": "pin 17 is busy",
+      "type": "log"
+    },
+    {
+      "level": "error",
+      "msg": "no gpiochip",
+      "type": "log"
+    }
+  ]
+}

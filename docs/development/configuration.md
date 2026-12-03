@@ -268,7 +268,9 @@ owns the wpa trio (`MESTRO_WPA_CTRL_DIR`, `MESTRO_WPA_CONF`,
 (`MESTRO_SQUEEZELITE_ENV`, `MESTRO_SQUEEZELITE_RESTART`), the
 timezone trio (`MESTRO_ENV_FILE`, `MESTRO_ZONEINFO_DIR`,
 `MESTRO_LOCALTIME`) and the log locations (`MESTRO_LOG_DIR`,
-`MESTRO_STATUS_COMMAND`). Defaults and meaning: [contributing](contributing.md#building-for-another-image),
+`MESTRO_STATUS_COMMAND`); `mestro-plugin-host` owns the plugin
+directory (`MESTRO_PLUGIN_DIR`, default `/usr/lib/mestro/plugins`).
+Defaults and meaning: [contributing](contributing.md#building-for-another-image),
 "Building for another image".
 | flag | effect |
 |---|---|
