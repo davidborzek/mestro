@@ -5,6 +5,8 @@
 
 #![deny(clippy::indexing_slicing)]
 
+use std::time::Duration;
+
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
@@ -117,6 +119,17 @@ pub(super) async fn reply_with_headers(
     reply_typed(stream, status, content_type, cache_control, extra, body).await
 }
 
+/// how big one write step of a response body is: the write
+/// budget applies per step, so a slow client that keeps making
+/// progress is never aborted — only one that stalls
+const WRITE_CHUNK: usize = 256 * 1024;
+
+/// how long one response write may stall before the connection
+/// is aborted — a client that stops reading must not hold the
+/// endpoint (and a backup job's gate) forever; 30 s is far
+/// beyond any healthy network pause
+const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
+
 pub(super) async fn reply_typed(
     stream: &mut TcpStream,
     status: &str,
@@ -125,10 +138,39 @@ pub(super) async fn reply_typed(
     extra: &[(&str, &str)],
     body: &[u8],
 ) -> Result<(), String> {
-    stream
-        .write_all(&render(status, content_type, cache_control, extra, body))
-        .await
-        .map_err(|e| format!("write: {e}"))?;
+    reply_typed_bounded(
+        stream,
+        status,
+        content_type,
+        cache_control,
+        extra,
+        body,
+        WRITE_TIMEOUT,
+    )
+    .await
+}
+
+/// [`reply_typed`] with the write budget injected — the download
+/// passes its own so the tests can pin the abort
+pub(super) async fn reply_typed_bounded(
+    stream: &mut TcpStream,
+    status: &str,
+    content_type: &str,
+    cache_control: &str,
+    extra: &[(&str, &str)],
+    body: &[u8],
+    timeout: Duration,
+) -> Result<(), String> {
+    let rendered = render(status, content_type, cache_control, extra, body);
+    for chunk in rendered.chunks(WRITE_CHUNK) {
+        match tokio::time::timeout(timeout, stream.write_all(chunk)).await {
+            // stalled: abort — drop the socket, the caller's
+            // guards release
+            Err(_) => return Err("the response write stalled".to_string()),
+            Ok(Err(e)) => return Err(format!("write: {e}")),
+            Ok(Ok(())) => {}
+        }
+    }
     stream.shutdown().await.ok();
     Ok(())
 }

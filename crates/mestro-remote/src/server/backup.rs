@@ -10,14 +10,17 @@
 //!   the reply is what the archive holds, for the confirm step.
 //! - `POST /backup/restore` (paired only): the archive is
 //!   validated completely (see `mestro_os::backup`) before
-//!   anything is written; each file lands atomically and the
-//!   player restarts right after the reply. The settings are
-//!   locked on the UI thread before the first write, so no edit
-//!   or pending debounce can flush over the restored files.
+//!   anything is written; each file lands atomically. The
+//!   archived settings are committed on the UI thread — tree
+//!   replaced, saved atomically, acked — BEFORE the reply, so a
+//!   client that restarts the player the moment it sees the 200
+//!   cannot lose them; the restart op fires after the reply.
 //!
-//! Both uploads share one job gate: a restore writes the device's
-//! files, an inspect decrypts on the same CPU/RAM budget — one
-//! backup job at a time, 409 for the second. The passphrase rides
+//! The download, the inspect and the restore share one job gate:
+//! a restore writes the device's files, a download or inspect
+//! spends the same scrypt budget — one backup job at a time, 409
+//! for the second, and a restore holds the gate until its
+//! restart has actually been triggered. The passphrase rides
 //! `X-Password` base64-encoded (UTF-8 inside; HTTP headers carry
 //! ASCII only). The archive logic — the allow-list, the age
 //! encryption, the caps, the manifest — lives in
@@ -38,16 +41,10 @@ use tokio::net::TcpStream;
 /// a passphrase longer than this is a client bug, not a secret
 const MAX_PASSWORD_BYTES: usize = 256;
 
-/// the reply is out before the restart op fires — the socket
-/// needs a moment to flush
-const RESTART_DELAY: Duration = Duration::from_millis(500);
-
-/// how long the restore's restart op may take before the job
-/// gate is freed anyway. The port's own op bound is 10 s; the
-/// deadline sits above it so a stuck UI thread cannot pin the
-/// endpoint: the files are written, the client was answered, and
-/// the late op still runs (the UI queue is not cancelled) — only
-/// the next backup job is allowed in
+/// how long the settings-commit op may take before the restore
+/// gives up on the ack. The port's own op bound is 10 s; the
+/// deadline sits above it so a merely slow UI still commits
+/// while a stuck one cannot pin the connection
 const OP_DEADLINE: Duration = Duration::from_secs(15);
 
 /// one backup job at a time (a restore writes the device's files,
@@ -55,6 +52,14 @@ const OP_DEADLINE: Duration = Duration::from_secs(15);
 /// overlap, and the gate stays held through the restore's reply
 /// until its restart has actually been triggered)
 static JOB: AtomicBool = AtomicBool::new(false);
+
+/// reopens the job gate after a test deliberately pinned it
+/// shut (the restore failure paths hold the gate for the life of
+/// the process — the suite needs it back between tests)
+#[cfg(test)]
+pub(super) fn reset_job_gate_for_tests() {
+    JOB.store(false, Ordering::Release);
+}
 
 /// the free-space check of the store at a path
 type SpaceFn = Box<dyn Fn(&Path) -> std::io::Result<backup::Space> + Send + Sync>;
@@ -72,6 +77,13 @@ pub(super) struct Device {
     pub space: SpaceFn,
     /// how long one body read may stall
     pub read_timeout: Duration,
+    /// how long the settings-commit op may take before the
+    /// restore refuses (see [`OP_DEADLINE`])
+    pub op_timeout: Duration,
+    /// how long one response-body write may stall before the
+    /// connection is aborted — the download holds the job gate,
+    /// a client that stops reading must not hold it forever
+    pub write_timeout: Duration,
 }
 
 impl Device {
@@ -82,6 +94,8 @@ impl Device {
             mounted: Box::new(backup::data_dir_mounted),
             space: Box::new(backup::space_on),
             read_timeout: Duration::from_secs(30),
+            op_timeout: OP_DEADLINE,
+            write_timeout: Duration::from_secs(30),
         }
     }
 
@@ -99,6 +113,8 @@ impl Device {
                 })
             }),
             read_timeout: Duration::from_secs(30),
+            op_timeout: OP_DEADLINE,
+            write_timeout: Duration::from_secs(30),
         }
     }
 }
@@ -111,6 +127,7 @@ pub(super) async fn download(
     head: &[u8],
     query: &str,
     info: &WebInfo,
+    device: Device,
 ) -> Result<(), String> {
     let password = match password_of(head) {
         Ok(password) => password,
@@ -138,7 +155,7 @@ pub(super) async fn download(
         device: info.id.clone(),
         created: chrono::Local::now().to_rfc3339(),
     };
-    let paths = backup::Paths::device();
+    let paths = device.paths.clone();
     let archive = tokio::task::spawn_blocking(move || {
         backup::create(&paths, &meta, password.as_deref(), extensions)
     })
@@ -151,16 +168,17 @@ pub(super) async fn download(
         Ok(archive) => {
             let extension = if encrypted { "tar.age" } else { "tar" };
             let filename = format!("mestro-backup-{}.{}", info.id, extension);
-            http::reply_with_headers(
+            http::reply_typed_bounded(
                 stream,
                 "200 OK",
+                "application/octet-stream",
+                "Cache-Control: no-store",
                 &[(
                     "Content-Disposition",
                     &format!("attachment; filename=\"{filename}\""),
                 )],
-                "application/octet-stream",
-                "Cache-Control: no-store",
                 &archive,
+                device.write_timeout,
             )
             .await
         }
@@ -258,27 +276,76 @@ pub(super) async fn upload(
                 "bytes": summary.bytes,
             })
             .to_string();
-            let answered = http::reply(&mut stream, "200 OK", &reply).await;
-            if !inspect {
-                // The reply is out — honestly so: the files are
-                // written and the restart is pending. The gate
-                // stays held until the op has actually run, so a
-                // second job cannot start under a restart that
-                // has not happened yet; if the UI thread never
-                // acks, the hard deadline below frees the gate
-                // anyway — the restore is done, only the restart
-                // is late, and the deadline bounds how long this
-                // connection's task may hold the endpoint
-                tokio::time::sleep(RESTART_DELAY).await;
-                let op = mestro_ipc::web::InternalOp::SettingsRestored {
-                    toml: outcome
-                        .settings
-                        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
-                };
-                let envelope = serde_json::to_string(&op)
-                    .unwrap_or_else(|_| r#"{"op":"settings-restored"}"#.into());
-                let _ = tokio::time::timeout(OP_DEADLINE, op_async(ui, envelope)).await;
+            if inspect {
+                return http::reply(&mut stream, "200 OK", &reply).await;
             }
+            // The files are written; the settings are not. They
+            // must be committed — tree replaced, saved, acked —
+            // BEFORE the 200: a client that restarts the player
+            // the moment it sees the 200 cannot lose the restored
+            // tree, and an explicit settings/restart racing this
+            // op is harmless (whatever wins, the tree that lands
+            // on disk is the restored one)
+            let op = mestro_ipc::web::InternalOp::SettingsRestored {
+                toml: outcome
+                    .settings
+                    .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
+            };
+            let envelope = serde_json::to_string(&op)
+                .unwrap_or_else(|_| r#"{"op":"settings-restored"}"#.into());
+            let committed = async {
+                match tokio::time::timeout(device.op_timeout, op_async(ui, envelope)).await {
+                    // the port may still be queueing the op — the
+                    // commit state is unknown; treat as failed
+                    Err(_) => Err("the settings commit timed out".to_string()),
+                    Ok(Err(e)) => Err(e),
+                    Ok(Ok(reply)) => serde_json::from_str::<serde_json::Value>(&reply)
+                        .map(|reply| reply.get("ok") == Some(&json!(true)))
+                        .map_err(|e| format!("the settings commit reply: {e}"))
+                        .and_then(|ok| {
+                            ok.then_some(())
+                                .ok_or_else(|| "the settings commit failed".to_string())
+                        }),
+                }
+            }
+            .await;
+            if committed.is_err() {
+                // The settings never committed (or their commit
+                // state is unknown), and the UI queue cannot be
+                // cancelled — the op may still run. The gate
+                // stays closed for the life of the process: a
+                // late op must never run while a second job is in
+                // progress, and the gate is the only thing that
+                // can hold it back. The client gets an honest
+                // answer, the player is not restarted
+                std::mem::forget(_job);
+                return http::reply(
+                    &mut stream,
+                    "500 Internal Server Error",
+                    "the restored settings could not be committed — \
+                     the files may be partly restored, the player was not restarted; \
+                     restart it by hand",
+                )
+                .await;
+            }
+            let answered = http::reply(&mut stream, "200 OK", &reply).await;
+            // The commit is durable — now trigger the restart.
+            // The gate stays held until it has really been
+            // triggered: the restart execs this very process, so
+            // on success the gate never releases (the process is
+            // gone before it could). If the UI thread never runs
+            // the op, the gate stays closed for the life of the
+            // process — between "closed until exit" and "closed
+            // for a long deadline", the closed-until-exit option
+            // is the safe one: a deadline would let a second job
+            // start while this restart is still pending, and a
+            // player whose UI thread is stuck cannot serve a
+            // second restore safely anyway. So: no timeout here
+            // — the await dies with the process
+            let op = mestro_ipc::web::InternalOp::SettingsRestart;
+            let envelope = serde_json::to_string(&op)
+                .unwrap_or_else(|_| r#"{"op":"settings-restart"}"#.into());
+            let _ = op_async(ui, envelope).await;
             answered
         }
         Err(e) => {
@@ -478,10 +545,15 @@ mod tests {
         let mut raw = Vec::new();
         // the encrypted download pays the product's scrypt factor —
         // ~20 s in a debug build
-        tokio::time::timeout(Duration::from_secs(60), client.read_to_end(&mut raw))
-            .await
-            .expect("response timeout")
-            .unwrap();
+        match tokio::time::timeout(Duration::from_secs(60), client.read_to_end(&mut raw)).await {
+            Err(_) => panic!("response timeout"),
+            // a reply that went out before the request body was
+            // read (the 409 while a job runs) resets the socket
+            // instead of closing it — the reply itself arrived
+            // first, the assertions read it out of the partial
+            Ok(Err(e)) if e.kind() != std::io::ErrorKind::ConnectionReset => panic!("{e}"),
+            Ok(_) => {}
+        }
         String::from_utf8_lossy(&raw).into_owned()
     }
 
@@ -506,7 +578,7 @@ mod tests {
 
     /// one request through [`download`] over a real socket → the
     /// response text
-    async fn download_roundtrip(head: &str, body: &[u8]) -> String {
+    async fn download_roundtrip(head: &str, body: &[u8], device: Device) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let info = info();
@@ -514,7 +586,7 @@ mod tests {
             let (mut stream, _) = listener.accept().await.unwrap();
             let head = http::read_head(&mut stream).await.unwrap();
             let (_, query) = http::target(&head);
-            let _ = download(&mut stream, &head, &query, &info).await;
+            let _ = download(&mut stream, &head, &query, &info, device).await;
         });
         let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
         client.write_all(&request(head, body)).await.unwrap();
@@ -579,7 +651,12 @@ mod tests {
         let (_dir, paths) = device();
         let archive = mestro_os::backup::create(&paths, &meta(), None, false).unwrap();
         run(async {
-            let response = download_roundtrip("GET /backup HTTP/1.1\r\nHost: x\r\n\r\n", b"").await;
+            let response = download_roundtrip(
+                "GET /backup HTTP/1.1\r\nHost: x\r\n\r\n",
+                b"",
+                Device::local(paths),
+            )
+            .await;
             assert_eq!(status_of(&response), 200, "{response}");
             assert!(
                 headers_of(&response).contains(
@@ -602,12 +679,13 @@ mod tests {
 
     #[test]
     fn an_encrypted_download_names_the_age_extension() {
+        let (_dir, paths) = device();
         run(async {
             let head = format!(
                 "GET /backup HTTP/1.1\r\nHost: x\r\nX-Password: {}\r\n\r\n",
                 password_header("correct horse")
             );
-            let response = download_roundtrip(&head, b"").await;
+            let response = download_roundtrip(&head, b"", Device::local(paths)).await;
             assert_eq!(status_of(&response), 200, "{response}");
             assert!(
                 headers_of(&response).contains("mestro-backup-a8724d0c4171.tar.age"),
@@ -617,7 +695,7 @@ mod tests {
     }
 
     #[test]
-    fn a_restore_hands_the_overlay_to_the_restart_op_and_never_writes_it() {
+    fn a_restore_commits_the_overlay_before_the_200_and_restarts_after() {
         let (from, from_paths) = device();
         let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
         let (to, to_paths) = device();
@@ -640,17 +718,22 @@ mod tests {
             assert!(reply["files"].as_u64().unwrap() > 0);
             // the restart op fires after the reply — the runtime
             // dies with this block, so wait for it here
-            wait_until(|| ops.lock().iter().any(|op| op.contains("settings-restored"))).await;
+            wait_until(|| ops.lock().iter().any(|op| op.contains("settings-restart"))).await;
             let fired = ops.lock()[0].clone();
             let op: serde_json::Value = serde_json::from_str(&fired).unwrap();
             assert_eq!(op["op"], "settings-restored", "{fired}");
             // the archived overlay rides the op, not the job's
             // write loop — the target's own file is untouched
             assert_eq!(op["toml"], serde_json::json!("[system]\n"), "{fired}");
+            assert!(
+                ops.lock()[1].contains("settings-restart"),
+                "the restart fires second, after the 200: {:?}",
+                *ops.lock()
+            );
             assert_eq!(
-                *ops.lock(),
-                vec![fired.clone()],
-                "the restore fires exactly the one op, after the reply"
+                ops.lock().len(),
+                2,
+                "a restore fires exactly the commit and the restart"
             );
         });
         assert_eq!(
@@ -659,6 +742,99 @@ mod tests {
             "the job wrote the wifi conf, not the overlay (the target
             device happens to hold the same content — the op carried it)"
         );
+        let _ = to;
+        let _ = from;
+    }
+
+    #[test]
+    fn an_ack_that_never_comes_answers_a_5xx_and_admits_no_second_job() {
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        /// a UI thread that never acks — its op sits in the queue
+        /// far beyond the endpoint's deadline
+        struct Sleepy;
+        impl UiPort for Sleepy {
+            fn op(&self, _envelope: &str) -> Result<String, String> {
+                std::thread::sleep(Duration::from_secs(5));
+                Ok(r#"{"id":0,"ok":true,"data":{}}"#.into())
+            }
+            fn notify(&self, _update: crate::UiUpdate) {}
+            fn control(&self, _cmd: String) {}
+        }
+        run(async {
+            let head = post_head(Some(archive.len()), None);
+            let mut device = Device::local(to_paths.clone());
+            device.op_timeout = Duration::from_millis(200);
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                device,
+                false,
+                Arc::new(Sleepy) as Arc<dyn UiPort>,
+            )
+            .await;
+            assert_eq!(status_of(&response), 500, "{response}");
+            assert!(
+                body_of(&response).contains("partly restored"),
+                "the client is told the state is partial: {response}"
+            );
+            assert!(
+                body_of(&response).contains("was not restarted"),
+                "{response}"
+            );
+            // no 200, no restart — and no second job either: the
+            // gate stays closed (the op may still be queued)
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                Arc::new(Recording::default()),
+            )
+            .await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            // the suite needs the gate back — the process pins it
+            // shut for good on this path
+            reset_job_gate_for_tests();
+        });
+        let _ = to;
+        let _ = from;
+    }
+
+    #[test]
+    fn a_commit_the_ui_refuses_answers_a_5xx_and_holds_the_gate() {
+        let (from, from_paths) = device();
+        let archive = mestro_os::backup::create(&from_paths, &meta(), None, false).unwrap();
+        let (to, to_paths) = device();
+        run(async {
+            let head = post_head(Some(archive.len()), None);
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                Arc::new(Silent) as Arc<dyn UiPort>,
+            )
+            .await;
+            assert_eq!(status_of(&response), 500, "{response}");
+            assert!(
+                body_of(&response).contains("could not be committed"),
+                "{response}"
+            );
+            // the files were written, the settings were not — and
+            // the gate stays closed here too
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                Arc::new(Recording::default()),
+            )
+            .await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            reset_job_gate_for_tests();
+        });
         let _ = to;
         let _ = from;
     }
@@ -734,11 +910,12 @@ mod tests {
 
     #[test]
     fn a_download_answers_a_400_for_a_malformed_password_and_rides_the_gate() {
+        let (_dir, paths) = device();
         run(async {
             // a malformed X-Password is a real 400, not a dropped
             // connection
             let head = "GET /backup HTTP/1.1\r\nHost: x\r\nX-Password: not base64!\r\n\r\n";
-            let response = download_roundtrip(head, b"").await;
+            let response = download_roundtrip(head, b"", Device::local(paths)).await;
             assert_eq!(status_of(&response), 400, "{response}");
             assert!(body_of(&response).contains("base64"), "{response}");
         });
@@ -775,12 +952,22 @@ mod tests {
             let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
             client.write_all(&request(&head, &archive)).await.unwrap();
             // the download gets the same 409 while the job runs
-            let response = download_roundtrip("GET /backup HTTP/1.1\r\nHost: x\r\n\r\n", b"").await;
+            let response = download_roundtrip(
+                "GET /backup HTTP/1.1\r\nHost: x\r\n\r\n",
+                b"",
+                Device::local(from_paths.clone()),
+            )
+            .await;
             assert_eq!(status_of(&response), 409, "{response}");
             // let the first finish; the gate is free again
             drop(release);
             let _ = first.await;
-            let response = download_roundtrip("GET /backup HTTP/1.1\r\nHost: x\r\n\r\n", b"").await;
+            let response = download_roundtrip(
+                "GET /backup HTTP/1.1\r\nHost: x\r\n\r\n",
+                b"",
+                Device::local(from_paths),
+            )
+            .await;
             assert_eq!(
                 status_of(&response),
                 200,
@@ -789,6 +976,71 @@ mod tests {
         });
         let _ = to;
         let _ = from;
+    }
+
+    #[test]
+    fn a_download_to_a_client_that_stops_reading_aborts_and_frees_the_gate() {
+        let (_dir, paths) = device();
+        // an extension bigger than the socket buffers: with the
+        // client's receive window clamped, the write stalls once
+        // the kernel's send buffer is full
+        std::fs::create_dir_all(paths.data_dir.join("tce")).unwrap();
+        std::fs::write(
+            paths.data_dir.join("tce").join("big.tcz"),
+            vec![7u8; 8 * 1024 * 1024],
+        )
+        .unwrap();
+        run(async {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let mut stalled_device = Device::local(paths.clone());
+            stalled_device.write_timeout = Duration::from_millis(300);
+            let serve = async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let head = http::read_head(&mut stream).await.unwrap();
+                let (_, query) = http::target(&head);
+                let _ = download(&mut stream, &head, &query, &info(), stalled_device).await;
+            };
+            tokio::spawn(serve);
+            // the socket's receive buffer is clamped before the
+            // connect: the kernel's autotuning would otherwise
+            // swallow the whole archive on loopback and the
+            // write would never stall
+            let sock = tokio::net::TcpSocket::new_v4().unwrap();
+            sock.set_recv_buffer_size(4096).unwrap();
+            let mut stalled = sock.connect(addr).await.unwrap();
+            stalled
+                .write_all(b"GET /backup?extensions=1 HTTP/1.1\r\nHost: x\r\n\r\n")
+                .await
+                .unwrap();
+            // the client reads nothing for a while: the clamped
+            // window keeps the kernel buffers small, the response
+            // write stalls, the deadline aborts. Reading at once
+            // would drain the socket and let the write finish
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let mut raw = Vec::new();
+            match tokio::time::timeout(Duration::from_secs(20), stalled.read_to_end(&mut raw)).await
+            {
+                Err(_) => panic!("the aborted connection must die, not hang"),
+                Ok(Err(e)) if e.kind() != std::io::ErrorKind::ConnectionReset => panic!("{e}"),
+                Ok(_) => {}
+            }
+            assert!(
+                raw.len() < 8 * 1024 * 1024,
+                "the stalled body never finished: {} bytes arrived",
+                raw.len()
+            );
+            // the RAII guard went with the abort: the next
+            // download answers, not a 409
+            wait_until(|| !JOB.load(Ordering::Acquire)).await;
+            let response = download_roundtrip(
+                "GET /backup HTTP/1.1\r\nHost: x\r\n\r\n",
+                b"",
+                Device::local(paths),
+            )
+            .await;
+            assert_eq!(status_of(&response), 200, "{response}");
+        });
     }
 
     #[test]

@@ -195,7 +195,7 @@ async fn handle(
         if !authorized {
             return http::reply(&mut stream, "401 Unauthorized", "pairing required").await;
         }
-        return backup::download(&mut stream, &head, &query, &info).await;
+        return backup::download(&mut stream, &head, &query, &info, backup::Device::real()).await;
     }
     #[cfg(feature = "backup")]
     if method == "POST" && (path == "/backup/restore" || path == "/backup/inspect") {

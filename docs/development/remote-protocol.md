@@ -406,14 +406,20 @@ required` like for every device op, and `hello` reports
 allow-listed files below, age-encrypted with a passphrase when
 the request carries `X-Password` (a plain tar without it). The
 file opens with the plain [`age`](https://age-encryption.org) CLI
-anywhere. `?extensions=1` adds the `tce` extensions. The reply is
+anywhere. `?extensions=1` adds the `tce` extensions — the web
+app's *Include extensions* checkbox starts checked, so its
+downloads carry them by default; unchecking asks for a plain
+settings archive instead. The reply is
 an `application/octet-stream` attachment named
 `mestro-backup-<device id>.tar.age` (`.tar` unencrypted). An
 archive the player could not restore itself (past the upload
 cap once the tar/age overhead is in) is refused with a clear
 `500` instead of served. The download rides the same job gate
-as the uploads (`409` while another backup job runs) and a
-malformed `X-Password` is a real `400`.
+as the uploads (`409` while another backup job runs), a
+malformed `X-Password` is a real `400`, and a client that
+stops reading is cut off: every write step of the response
+body gets a 30-second budget, then the connection is aborted
+and the gate releases.
 
 **The passphrase rides `X-Password` base64-encoded**: the header
 value is the base64 of the passphrase's UTF-8 bytes (HTTP headers
@@ -458,23 +464,33 @@ DOS reserved stems, components too long for the atomic writer's
 temp sibling — never pass), checks the free space first like the
 update does (every file rounded up to the partition's cluster
 size, twice for the atomic write's tmp copy), and answers `200`
-with the same JSON (`"restarting": true`) before mestro restarts.
+with the same JSON (`"restarting": true`) once the settings
+commit has acked — the restart itself fires right after the
+reply.
 
 **The settings overlay does not go through the write loop.** The
 restore's preflight parses and validates the archived
 `state/mestro/settings.toml` (so a broken overlay fails before
-any file is written), the job writes everything else, and the
-overlay's content rides the internal restart op: on the UI
-thread the in-memory tree is replaced with the restored one and
-persisted through the normal atomic save, then the player
-restarts. That ordering makes every race harmless — a flush or
-an explicit settings restart *before* the op writes the old
-tree over the old file (the restored file is not on disk yet),
-a flush *after* writes the restored tree again — and there is no
-lock to leak or unlock on failure. If the UI thread does not
-ack the op in time, the client has already been answered
-honestly (the files are written, the restart pending) and the
-job gate frees at a hard deadline. Files on the device that the
+any file is written) and the free-space budget counts it too
+(cluster-rounded like every file, its later atomic save holds
+the tmp copy). The job writes everything else, then the overlay
+is **committed before the `200`**: the internal `settings-restored`
+op carries its content to the UI thread, which replaces the
+in-memory tree and persists it through the normal atomic save
+(rolling the tree back when the save fails) and only then acks.
+The endpoint answers `200` only on the ack, and after it fires
+the separate `settings-restart` op. An explicit settings
+restart arriving right after the commit is therefore harmless
+— the restored tree is on disk and in memory. If the ack never
+comes (or the commit fails), there is no `200`: a `500` says
+the files may be partly restored and the player was not
+restarted, and the job gate stays closed for the life of the
+process — the op may still be queued and must never run while
+a second job is in progress. On the happy path the gate is
+held until the restart has really been triggered; the restart
+execs the process, so on success the gate never releases, and
+a player whose UI thread never runs the op cannot serve a
+second restore safely anyway. Files on the device that the
 backup does not hold stay (no wipe); dropbear's host keys and
 the SSH key apply from the next boot.
 
@@ -494,7 +510,7 @@ restore and the inspect alike.
 | 408 / 411 / 413 | a stalled upload / no `Content-Length` / past the upload cap |
 | 409 | another backup job (download, restore or inspect) is running |
 | 422 | the archive is encrypted and no password was given |
-| 500 / 503 / 507 | an I/O error or a failed backup task (or an unrestorable download) / the data partition is not a persistent mount / the data partition cannot hold the restore |
+| 500 / 503 / 507 | an I/O error or a failed backup task (or an unrestorable download), a commit that failed or timed out (the files may be partly restored, no restart) / the data partition is not a persistent mount / the data partition cannot hold the restore |
 
 The allow-list — the archive names are a fixed vocabulary that
 maps onto the configured device paths ([contributing](contributing.md#building-for-another-image),
