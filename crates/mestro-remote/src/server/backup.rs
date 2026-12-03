@@ -49,8 +49,8 @@ const OP_DEADLINE: Duration = Duration::from_secs(15);
 
 /// one backup job at a time (a restore writes the device's files,
 /// an inspect spends the same scrypt budget — neither may
-/// overlap, and the gate stays held through the restore's reply
-/// until its restart has actually been triggered)
+/// overlap, and a finished restore keeps it closed until its
+/// restart has replaced the process)
 static JOB: AtomicBool = AtomicBool::new(false);
 
 /// reopens the job gate after a test deliberately pinned it
@@ -340,8 +340,10 @@ pub(super) async fn upload(
             // is the safe one: a deadline would let a second job
             // start while this restart is still pending, and a
             // player whose UI thread is stuck cannot serve a
-            // second restore safely anyway. So: no timeout here
-            // — the await dies with the process
+            // second restore safely anyway. The port's own reply
+            // bound can still return while the op stays queued,
+            // so the gate is never released on this path at all
+            std::mem::forget(_job);
             let op = mestro_ipc::web::InternalOp::SettingsRestart;
             let envelope = serde_json::to_string(&op)
                 .unwrap_or_else(|_| r#"{"op":"settings-restart"}"#.into());
@@ -639,6 +641,10 @@ mod tests {
 
     fn run<F: std::future::Future>(test: F) -> F::Output {
         let _turn = SERIAL.lock();
+        // every completed restore pins the gate for the life of the
+        // process (its restart may still be queued): each test
+        // starts with it open
+        reset_job_gate_for_tests();
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -735,6 +741,19 @@ mod tests {
                 2,
                 "a restore fires exactly the commit and the restart"
             );
+            // the restart may still sit in the UI queue after the
+            // port's reply bound: no second job until the process
+            // is gone
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                Arc::new(Recording::default()),
+            )
+            .await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            reset_job_gate_for_tests();
         });
         assert_eq!(
             std::fs::read_to_string(to_paths.state_dir.join("settings.toml")).unwrap(),
@@ -959,9 +978,19 @@ mod tests {
             )
             .await;
             assert_eq!(status_of(&response), 409, "{response}");
-            // let the first finish; the gate is free again
+            // let the first finish: a completed restore keeps the
+            // gate for the life of the process (its restart may
+            // still be queued), the test process reopens it
             drop(release);
             let _ = first.await;
+            let response = download_roundtrip(
+                "GET /backup HTTP/1.1\r\nHost: x\r\n\r\n",
+                b"",
+                Device::local(from_paths.clone()),
+            )
+            .await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            reset_job_gate_for_tests();
             let response = download_roundtrip(
                 "GET /backup HTTP/1.1\r\nHost: x\r\n\r\n",
                 b"",
@@ -1219,11 +1248,23 @@ mod tests {
             let response =
                 upload_roundtrip(&head, &archive, Device::local(to_paths.clone()), true, ui).await;
             assert_eq!(status_of(&response), 409, "{response}");
-            // let the first finish; the gate is free again
+            // let the first finish: a completed restore keeps the
+            // gate for the life of the process, the test process
+            // reopens it
             drop(release);
             let _ = first.await;
             let _ = first_done;
             let _ = done;
+            let response = upload_roundtrip(
+                &head,
+                &archive,
+                Device::local(to_paths.clone()),
+                false,
+                Arc::new(Recording::default()),
+            )
+            .await;
+            assert_eq!(status_of(&response), 409, "{response}");
+            reset_job_gate_for_tests();
             let response = upload_roundtrip(
                 &head,
                 &archive,

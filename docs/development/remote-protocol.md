@@ -432,8 +432,8 @@ upload: the whole archive (`Content-Length` required), plus
 `X-Password` when it is encrypted. **One backup job at a time**
 holds a process-wide gate — the download, the inspect and the
 restore all spend the same scrypt budget, so the second of them
-gets `409` while one runs, and a restore holds the gate until
-its restart has actually been triggered. The player decrypts
+gets `409` while one runs, and a finished restore keeps the
+gate closed until the process is gone (its restart execs it). The player decrypts
 and validates **everything** before anything is written: only
 regular files, no symlinks or links, no `..` or absolute paths,
 every archive name on the allow-list below (ASCII only — a
@@ -487,10 +487,12 @@ the files may be partly restored and the player was not
 restarted, and the job gate stays closed for the life of the
 process — the op may still be queued and must never run while
 a second job is in progress. On the happy path the gate is
-held until the restart has really been triggered; the restart
-execs the process, so on success the gate never releases, and
-a player whose UI thread never runs the op cannot serve a
-second restore safely anyway. Files on the device that the
+never released either: the UI port's reply bound can return
+while the restart op still sits in the queue, so a second job
+could otherwise start under a pending restart. The restart
+execs the process and the fresh process starts with the gate
+open; a player whose UI thread never runs the op cannot serve
+a second restore safely anyway. Files on the device that the
 backup does not hold stay (no wipe); dropbear's host keys and
 the SSH key apply from the next boot.
 
