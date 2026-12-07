@@ -33,4 +33,6 @@ Three sourcing recipes, pick by situation:
 
 Everything on `/data` survives OTA upgrades — the upgrade only swaps
 the kernel image, never the data partition. Re-flashing the card
-writes a fresh data partition: copy `/data/tce` off first.
+writes a fresh data partition: copy `/data/tce` off first — or
+make a backup with the extensions included (Settings → System →
+Backup on the phone app; the restore puts the extensions back).

@@ -363,11 +363,10 @@ pub fn serve(
 /// typed must survive app updates) — device-local like the
 /// settings overlay, persisted 0600.
 pub(crate) fn pairing_pin() -> String {
-    const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let path = mestro_os::paths::state_dir().join("web-pin");
     if let Ok(existing) = std::fs::read_to_string(&path) {
         let pin = existing.trim().to_string();
-        if pin.len() == 8 && pin.bytes().all(|b| ALPHABET.contains(&b)) {
+        if mestro_os::pin::is_well_formed(&pin) {
             return pin;
         }
     }
@@ -389,7 +388,10 @@ pub(crate) fn pairing_pin() -> String {
     }
     let pin: String = bytes
         .iter()
-        .map(|b| ALPHABET[*b as usize % ALPHABET.len()] as char)
+        .map(|b| {
+            let alphabet = mestro_os::pin::PIN_ALPHABET;
+            alphabet[*b as usize % alphabet.len()] as char
+        })
         .collect();
     if let Err(e) = save_pin(&path, &pin) {
         tracing::warn!("web: cannot persist the pairing pin: {e}");

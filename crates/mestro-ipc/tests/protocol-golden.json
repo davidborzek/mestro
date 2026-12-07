@@ -7,6 +7,17 @@
       "kind": "vu",
       "name": "round",
       "op": "preview"
+    },
+    {
+      "op": "settings-restored",
+      "toml": "[system]\n"
+    },
+    {
+      "op": "settings-restored",
+      "toml": null
+    },
+    {
+      "op": "settings-restart"
     }
   ],
   "requests": [

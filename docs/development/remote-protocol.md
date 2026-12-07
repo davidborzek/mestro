@@ -24,11 +24,18 @@ GET  /clock-preview?style=<name>&v=<hash>   a clock style's preview PNG (auth)
 GET  /ws                  WS upgrade → JSON protocol (auth)
 POST /ota                 system-image upload (features `ota` + `rpi`,
                           a detected boot control, auth)
+GET  /backup              the player's files as an archive (auth,
+                          feature `backup`; ?extensions=1)
+POST /backup/inspect      validate an uploaded archive, report
+                          what it holds (auth, feature `backup`)
+POST /backup/restore      validate, write and restart (auth,
+                          feature `backup`)
 GET  /diagnostics         the bug-report file, JSON attachment (auth)
 anything else             404 (missing files, non-GET)
 ```
 
-Static assets need no auth. `/ws`, `/ota`, `/cover`, `/diagnostics`,
+Static assets need no auth. `/ws`, `/ota`, `/backup`,
+`/backup/inspect`, `/backup/restore`, `/cover`, `/diagnostics`,
 `/vu-preview` and `/clock-preview` accept either `?pair=<PIN>` or the pairing
 cookie.
 
@@ -124,7 +131,7 @@ with the endpoint. Check with `avahi-browse -rt _mestro._tcp`.
 
   The token is `sha256("mestro-pair:" + PIN)` in hex — the PIN
   itself never sits in a header a browser replays. A paired phone
-  then opens `/ws`, `/ota` and `/cover` without the PIN; the PIN
+  then opens `/ws`, `/ota`, `/backup` and `/cover` without the PIN; the PIN
   compare stays constant-time. The PIN is never rotated
   automatically (`reset-connection` keeps it; re-pairing means a
   new PIN file).
@@ -386,6 +393,158 @@ is written.
   process's environment); the socket drops and the web app reconnects. The init
   script sources the file on every start, so the zone also survives
   reboots.
+
+### Backup and restore (feature `backup`)
+
+One file holds everything a player needs to come back — a new
+card, a re-flash, a damaged data partition. All three endpoints
+are paired-only; an unpaired hotspot client gets `pairing
+required` like for every device op, and `hello` reports
+`capabilities.backup`.
+
+`GET /backup` answers with the archive: a tar of the
+allow-listed files below, age-encrypted with a passphrase when
+the request carries `X-Password` (a plain tar without it). The
+file opens with the plain [`age`](https://age-encryption.org) CLI
+anywhere. `?extensions=1` adds the `tce` extensions — the web
+app's *Include extensions* checkbox starts checked, so its
+downloads carry them by default; unchecking asks for a plain
+settings archive instead. The reply is
+an `application/octet-stream` attachment named
+`mestro-backup-<device id>.tar.age` (`.tar` unencrypted). An
+archive the player could not restore itself (past the upload
+cap once the tar/age overhead is in) is refused with a clear
+`500` instead of served. The download rides the same job gate
+as the uploads (`409` while another backup job runs), a
+malformed `X-Password` is a real `400`, and a client that
+stops reading is cut off: every write step of the response
+body gets a 30-second budget, then the connection is aborted
+and the gate releases.
+
+**The passphrase rides `X-Password` base64-encoded**: the header
+value is the base64 of the passphrase's UTF-8 bytes (HTTP headers
+carry ASCII only — a passphrase with non-ASCII characters must
+not hit the header's byte-string contract), at most 256 decoded
+bytes, on the download and both uploads alike.
+
+`POST /backup/inspect` and `POST /backup/restore` take the same
+upload: the whole archive (`Content-Length` required), plus
+`X-Password` when it is encrypted. **One backup job at a time**
+holds a process-wide gate — the download, the inspect and the
+restore all spend the same scrypt budget, so the second of them
+gets `409` while one runs, and a finished restore keeps the
+gate closed until the process is gone (its restart execs it). The player decrypts
+and validates **everything** before anything is written: only
+regular files, no symlinks or links, no `..` or absolute paths,
+every archive name on the allow-list below (ASCII only — a
+non-ASCII or empty name never passes; names that differ only in
+FAT noise — case, trailing dots or spaces — are rejected as the
+duplicates they are), the manifest matching every file's size
+and sha256, the format version not newer than this build, and
+the size caps (64 MiB the upload, 1 MiB the payload without
+extensions — 64 MiB with, 32 MiB one file, 512 files).
+The age scrypt budget is fixed at both ends (log₂ N = 18, about
+256 MiB per attempt): an uploaded archive cannot force more,
+and the files mestro writes always open on the same device.
+
+`/backup/inspect` answers with what the archive holds and writes
+nothing — the confirm step of the web app:
+
+```jsonc
+{"restarting": false, "created": "2026-06-01T12:00:00+02:00",
+ "mestro": "0.1.0 (abc1234)", "device": "a8724d0c4171",
+ "extensions": true, "files": 14, "bytes": 238}
+```
+
+`/backup/restore` writes each file atomically (key files mode
+0600 — the data partition is FAT and ignores the mode), resolves
+every target before the first byte moves (FAT-unwritable names —
+`" * / : < > ? \ |`, control characters, trailing dots or spaces,
+DOS reserved stems, components too long for the atomic writer's
+temp sibling — never pass), checks the free space first like the
+update does (every file rounded up to the partition's cluster
+size, twice for the atomic write's tmp copy), and answers `200`
+with the same JSON (`"restarting": true`) once the settings
+commit has acked — the restart itself fires right after the
+reply.
+
+**The settings overlay does not go through the write loop.** The
+restore's preflight parses and validates the archived
+`state/mestro/settings.toml` (so a broken overlay fails before
+any file is written) and the free-space budget counts it too
+(cluster-rounded like every file, its later atomic save holds
+the tmp copy). The job writes everything else, then the overlay
+is **committed before the `200`**: the internal `settings-restored`
+op carries its content to the UI thread, which replaces the
+in-memory tree and persists it through the normal atomic save
+(rolling the tree back when the save fails) and only then acks.
+The endpoint answers `200` only on the ack, and after it fires
+the separate `settings-restart` op. An explicit settings
+restart arriving right after the commit is therefore harmless
+— the restored tree is on disk and in memory. If the ack never
+comes (or the commit fails), there is no `200`: a `500` says
+the files may be partly restored and the player was not
+restarted, and the job gate stays closed for the life of the
+process — the op may still be queued and must never run while
+a second job is in progress. On the happy path the gate is
+never released either: the UI port's reply bound can return
+while the restart op still sits in the queue, so a second job
+could otherwise start under a pending restart. The restart
+execs the process and the fresh process starts with the gate
+open; a player whose UI thread never runs the op cannot serve
+a second restore safely anyway. Files on the device that the
+backup does not hold stay (no wipe); dropbear's host keys and
+the SSH key apply from the next boot.
+
+The mount check refuses a data "partition" that is not a
+persistent filesystem of its own: the device id must differ
+from the root's **and** statfs must not report tmpfs or ramfs
+(a bind mount of a `/run` directory would otherwise take the
+restore and evaporate on the next boot) — `503` for the
+restore and the inspect alike.
+
+| status | when |
+|---|---|
+| 200 | the download / the inspect summary / written and restarting |
+| 400 | not a mestro backup, damaged, tampered, off the allow-list, over the caps, a `Content-Length`/password shape bug, a newer format version |
+| 401 | not paired (every endpoint, hotspot included) |
+| 403 | the passphrase does not open the archive — nothing was changed |
+| 408 / 411 / 413 | a stalled upload / no `Content-Length` / past the upload cap |
+| 409 | another backup job (download, restore or inspect) is running |
+| 422 | the archive is encrypted and no password was given |
+| 500 / 503 / 507 | an I/O error or a failed backup task (or an unrestorable download), a commit that failed or timed out (the files may be partly restored, no restart) / the data partition is not a persistent mount / the data partition cannot hold the restore |
+
+The allow-list — the archive names are a fixed vocabulary that
+maps onto the configured device paths ([contributing](contributing.md#building-for-another-image),
+"Building for another image"), so a build that moves the wifi conf
+still reads and writes the same archive:
+
+- `wpa_supplicant.conf` and `wpa_supplicant.conf.good` — the wifi
+  credentials (`MESTRO_WPA_CONF` and its last-good sibling)
+- `authorized_keys`, `timezone` and one `<name>.env` at the data
+  root — the user's own files (`MESTRO_DATA_DIR`, default `/data`),
+  `mestro.env` included
+- `config/mestro/<name>.toml` — the config dir
+- `state/mestro/settings.toml`, `state/mestro/squeezelite.env`,
+  `state/mestro/mestro.env` — the settings overlay and the env
+  files mestro writes
+- `state/mestro/web-pin` — **only in an encrypted backup**: every
+  paired phone's cookie derives from this PIN, and a file holding
+  it must never sit around unencrypted — a plain archive that
+  carries it is refused outright. On restore its shape is
+  validated (the loader's rule) and the restart picks it up, so
+  pairings tied to that PIN work again; an archive without it
+  leaves the device's own
+- `dropbear/<name>` — the SSH host keys
+- `tce/<name>.tcz` and `tce/onboot.lst` — the extensions (only
+  when the download asked for them)
+
+Never in a backup: `state/mestro/trial-boot/`, logs, `GROW-DATA`,
+the persisted `device-id`, anything else on the partition. The
+manifest at the archive root (`manifest.json`) pins the format
+version, the mestro version, the device id, the creation time
+and every file's size and sha256; a restore refuses a newer
+format version and accepts older ones.
 
 ### Diagnostics report (`GET /diagnostics`)
 
