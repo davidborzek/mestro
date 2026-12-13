@@ -8,6 +8,7 @@
         {
           "key": "now-playing.layout",
           "label": "Layout",
+          "group": "layout",
           "kind": {
             "type": "choice",
             "options": [
@@ -25,6 +26,7 @@
         {
           "key": "now-playing.inline-vu",
           "label": "Meter",
+          "group": "layout",
           "kind": {
             "type": "choice",
             "options": [
@@ -48,92 +50,9 @@
           }
         },
         {
-          "key": "now-playing.font.title-size",
-          "label": "Title size",
-          "kind": {
-            "type": "number",
-            "min": 8.0,
-            "max": 48.0,
-            "step": 2.0,
-            "unit": "px"
-          }
-        },
-        {
-          "key": "now-playing.font.title-weight",
-          "label": "Title weight",
-          "kind": {
-            "type": "number",
-            "min": 100.0,
-            "max": 900.0,
-            "step": 100.0
-          }
-        },
-        {
-          "key": "now-playing.font.artist-size",
-          "label": "Artist size",
-          "kind": {
-            "type": "number",
-            "min": 8.0,
-            "max": 48.0,
-            "step": 2.0,
-            "unit": "px"
-          }
-        },
-        {
-          "key": "now-playing.font.artist-weight",
-          "label": "Artist weight",
-          "kind": {
-            "type": "number",
-            "min": 100.0,
-            "max": 900.0,
-            "step": 100.0
-          }
-        },
-        {
-          "key": "now-playing.font.album-size",
-          "label": "Album size",
-          "kind": {
-            "type": "number",
-            "min": 8.0,
-            "max": 48.0,
-            "step": 2.0,
-            "unit": "px"
-          }
-        },
-        {
-          "key": "now-playing.font.album-weight",
-          "label": "Album weight",
-          "kind": {
-            "type": "number",
-            "min": 100.0,
-            "max": 900.0,
-            "step": 100.0
-          }
-        },
-        {
-          "key": "now-playing.font.quality-size",
-          "label": "Quality size",
-          "kind": {
-            "type": "number",
-            "min": 8.0,
-            "max": 48.0,
-            "step": 2.0,
-            "unit": "px"
-          }
-        },
-        {
-          "key": "now-playing.font.quality-weight",
-          "label": "Quality weight",
-          "kind": {
-            "type": "number",
-            "min": 100.0,
-            "max": 900.0,
-            "step": 100.0
-          }
-        },
-        {
           "key": "now-playing.controls",
           "label": "Controls",
+          "group": "controls",
           "kind": {
             "type": "ordered-subset",
             "options": [
@@ -163,6 +82,7 @@
         {
           "key": "now-playing.quality",
           "label": "Quality parts",
+          "group": "controls",
           "kind": {
             "type": "ordered-subset",
             "options": [
@@ -188,17 +108,110 @@
               }
             ]
           }
+        },
+        {
+          "key": "now-playing.font.title-size",
+          "label": "Title size",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 8.0,
+            "max": 48.0,
+            "step": 2.0,
+            "unit": "px"
+          }
+        },
+        {
+          "key": "now-playing.font.title-weight",
+          "label": "Title weight",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 100.0,
+            "max": 900.0,
+            "step": 100.0
+          }
+        },
+        {
+          "key": "now-playing.font.artist-size",
+          "label": "Artist size",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 8.0,
+            "max": 48.0,
+            "step": 2.0,
+            "unit": "px"
+          }
+        },
+        {
+          "key": "now-playing.font.artist-weight",
+          "label": "Artist weight",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 100.0,
+            "max": 900.0,
+            "step": 100.0
+          }
+        },
+        {
+          "key": "now-playing.font.album-size",
+          "label": "Album size",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 8.0,
+            "max": 48.0,
+            "step": 2.0,
+            "unit": "px"
+          }
+        },
+        {
+          "key": "now-playing.font.album-weight",
+          "label": "Album weight",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 100.0,
+            "max": 900.0,
+            "step": 100.0
+          }
+        },
+        {
+          "key": "now-playing.font.quality-size",
+          "label": "Quality size",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 8.0,
+            "max": 48.0,
+            "step": 2.0,
+            "unit": "px"
+          }
+        },
+        {
+          "key": "now-playing.font.quality-weight",
+          "label": "Quality weight",
+          "group": "font",
+          "kind": {
+            "type": "number",
+            "min": 100.0,
+            "max": 900.0,
+            "step": 100.0
+          }
         }
       ]
     },
     {
       "id": "theme",
-      "title": "Theme & UI",
+      "title": "Design",
       "icon": "palette",
       "fields": [
         {
           "key": "theme.palette",
           "label": "Palette",
+          "group": "look",
           "kind": {
             "type": "choice",
             "options": [
@@ -216,6 +229,7 @@
         {
           "key": "theme.variant",
           "label": "Variant",
+          "group": "look",
           "kind": {
             "type": "choice",
             "options": [
@@ -261,6 +275,7 @@
         {
           "key": "ui.rail",
           "label": "Rail",
+          "group": "look",
           "kind": {
             "type": "choice",
             "options": [
@@ -276,8 +291,17 @@
           }
         },
         {
+          "key": "background.blurred_cover",
+          "label": "Blurred cover backdrop",
+          "group": "look",
+          "kind": {
+            "type": "bool"
+          }
+        },
+        {
           "key": "ui.auto_open_now_playing",
           "label": "Auto-open Now Playing",
+          "group": "behavior",
           "kind": {
             "type": "bool"
           }
@@ -285,6 +309,7 @@
         {
           "key": "ui.osk_layout",
           "label": "Keyboard layout",
+          "group": "behavior",
           "kind": {
             "type": "choice",
             "options": [
@@ -298,24 +323,18 @@
               }
             ]
           }
-        },
-        {
-          "key": "background.blurred_cover",
-          "label": "Blurred cover backdrop",
-          "kind": {
-            "type": "bool"
-          }
         }
       ]
     },
     {
       "id": "standby",
-      "title": "Standby",
+      "title": "Standby & clock",
       "icon": "bedtime",
       "fields": [
         {
           "key": "clock.style",
           "label": "Clock style",
+          "group": "clock",
           "kind": {
             "type": "choice",
             "options": [
@@ -335,6 +354,7 @@
         {
           "key": "clock.background.source",
           "label": "Background source",
+          "group": "background",
           "kind": {
             "type": "choice",
             "options": [
@@ -356,6 +376,7 @@
         {
           "key": "clock.background.dim",
           "label": "Darken",
+          "group": "background",
           "kind": {
             "type": "percent"
           },
@@ -369,6 +390,7 @@
         {
           "key": "clock.background.blur",
           "label": "Blur",
+          "group": "background",
           "kind": {
             "type": "bool"
           },
@@ -382,6 +404,7 @@
         {
           "key": "clock.background.interval",
           "label": "Minutes per image",
+          "group": "background",
           "kind": {
             "type": "number",
             "min": 0.0,
@@ -400,7 +423,7 @@
     },
     {
       "id": "display",
-      "title": "Display",
+      "title": "Brightness",
       "icon": "brightness_medium",
       "fields": [
         {
@@ -485,12 +508,13 @@
     },
     {
       "id": "notifications",
-      "title": "Notifications",
+      "title": "Pop-ups",
       "icon": "notifications",
       "fields": [
         {
           "key": "osd.style",
           "label": "Style",
+          "group": "style",
           "kind": {
             "type": "choice",
             "options": [
@@ -508,6 +532,7 @@
         {
           "key": "osd.position",
           "label": "Toast position",
+          "group": "style",
           "kind": {
             "type": "choice",
             "options": [
@@ -537,6 +562,7 @@
         {
           "key": "osd.volume-position",
           "label": "Volume position",
+          "group": "style",
           "kind": {
             "type": "choice",
             "options": [
@@ -566,6 +592,7 @@
         {
           "key": "osd.toast-duration",
           "label": "Toast duration",
+          "group": "style",
           "kind": {
             "type": "number",
             "min": 400.0,
@@ -577,6 +604,7 @@
         {
           "key": "osd.volume-duration",
           "label": "Volume duration",
+          "group": "style",
           "kind": {
             "type": "number",
             "min": 400.0,
@@ -588,6 +616,7 @@
         {
           "key": "osd.transport",
           "label": "Transport toasts",
+          "group": "matrix",
           "kind": {
             "type": "bool"
           }
@@ -595,6 +624,7 @@
         {
           "key": "osd.track",
           "label": "Track toasts",
+          "group": "matrix",
           "kind": {
             "type": "bool"
           }
@@ -602,6 +632,7 @@
         {
           "key": "osd.queue",
           "label": "Queue toasts",
+          "group": "matrix",
           "kind": {
             "type": "bool"
           }
@@ -609,6 +640,7 @@
         {
           "key": "osd.volume",
           "label": "Volume OSD",
+          "group": "matrix",
           "kind": {
             "type": "bool"
           }
@@ -616,6 +648,7 @@
         {
           "key": "osd.now-playing.transport",
           "label": "Transport",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }
@@ -623,6 +656,7 @@
         {
           "key": "osd.now-playing.track",
           "label": "Track",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }
@@ -630,6 +664,7 @@
         {
           "key": "osd.now-playing.queue",
           "label": "Queue",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }
@@ -637,6 +672,7 @@
         {
           "key": "osd.now-playing.volume",
           "label": "Volume",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }
@@ -644,6 +680,7 @@
         {
           "key": "osd.vu.transport",
           "label": "Transport",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }
@@ -651,6 +688,7 @@
         {
           "key": "osd.vu.track",
           "label": "Track",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }
@@ -658,6 +696,7 @@
         {
           "key": "osd.vu.queue",
           "label": "Queue",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }
@@ -665,6 +704,7 @@
         {
           "key": "osd.vu.volume",
           "label": "Volume",
+          "group": "matrix",
           "kind": {
             "type": "inherit-bool"
           }

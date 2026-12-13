@@ -32,6 +32,13 @@ pub struct Field {
     /// the dotted settings key — the write vocabulary
     pub key: String,
     pub label: String,
+    /// the sub-group inside the section: the web renders one grouped
+    /// list per group, the heading from `settings.group.<id>`. The
+    /// fields of a group are adjacent; none = no heading
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<&'static str>,
+    /// English fallback; the web looks up `settings.<key>.help`
+    /// first, so no English text reaches another language
     #[serde(skip_serializing_if = "Option::is_none")]
     pub help: Option<&'static str>,
     pub kind: Kind,
@@ -138,10 +145,22 @@ fn field(key: impl Into<String>, label: impl Into<String>, kind: Kind) -> Field 
     Field {
         key: key.into(),
         label: label.into(),
+        group: None,
         help: None,
         kind,
         visible_if: None,
     }
+}
+
+/// the fields in the sub-group `id`
+fn grouped(id: &'static str, fields: Vec<Field>) -> Vec<Field> {
+    fields
+        .into_iter()
+        .map(|field| Field {
+            group: Some(id),
+            ..field
+        })
+        .collect()
 }
 
 fn choice(options: &[(&str, &str)]) -> Kind {
@@ -340,30 +359,38 @@ fn display_capable() -> Option<VisibleIf> {
 }
 
 fn now_playing() -> Section {
-    let mut fields = vec![
-        field(
-            "now-playing.layout",
-            "Layout",
-            choice(&[("side", "Side"), ("fullbleed", "Fullbleed")]),
-        ),
-        field(
-            "now-playing.inline-vu",
-            "Meter",
-            choice(&[
-                ("off", "Off"),
-                ("led", "LED"),
-                ("thin", "Thin"),
-                ("matrix", "Matrix"),
-            ]),
-        ),
-    ];
+    let mut fields = grouped(
+        "layout",
+        vec![
+            field(
+                "now-playing.layout",
+                "Layout",
+                choice(&[("side", "Side"), ("fullbleed", "Fullbleed")]),
+            ),
+            field(
+                "now-playing.inline-vu",
+                "Meter",
+                choice(&[
+                    ("off", "Off"),
+                    ("led", "LED"),
+                    ("thin", "Thin"),
+                    ("matrix", "Matrix"),
+                ]),
+            ),
+        ],
+    );
+    fields.extend(grouped(
+        "controls",
+        vec![now_playing_controls(), now_playing_quality()],
+    ));
+    let mut font = Vec::new();
     for (line, label) in [
         ("title", "Title"),
         ("artist", "Artist"),
         ("album", "Album"),
         ("quality", "Quality"),
     ] {
-        fields.push(number(
+        font.push(number(
             format!("now-playing.font.{line}-size"),
             format!("{label} size"),
             8.0,
@@ -371,7 +398,7 @@ fn now_playing() -> Section {
             2.0,
             Some("px"),
         ));
-        fields.push(number(
+        font.push(number(
             format!("now-playing.font.{line}-weight"),
             format!("{label} weight"),
             100.0,
@@ -380,7 +407,17 @@ fn now_playing() -> Section {
             None,
         ));
     }
-    fields.push(field(
+    fields.extend(grouped("font", font));
+    Section {
+        id: "now-playing",
+        title: "Now Playing",
+        icon: "music_note",
+        fields,
+    }
+}
+
+fn now_playing_controls() -> Field {
+    field(
         "now-playing.controls",
         "Controls",
         Kind::OrderedSubset {
@@ -393,8 +430,11 @@ fn now_playing() -> Section {
                 })
                 .collect(),
         },
-    ));
-    fields.push(field(
+    )
+}
+
+fn now_playing_quality() -> Field {
+    field(
         "now-playing.quality",
         "Quality parts",
         Kind::OrderedSubset {
@@ -407,13 +447,7 @@ fn now_playing() -> Section {
                 })
                 .collect(),
         },
-    ));
-    Section {
-        id: "now-playing",
-        title: "Now Playing",
-        icon: "music_note",
-        fields,
-    }
+    )
 }
 
 fn control_label(c: &config::TransportControl) -> &'static str {
@@ -441,99 +475,121 @@ fn quality_label(q: &config::QualityPart) -> &'static str {
 fn theme_ui() -> Section {
     Section {
         id: "theme",
-        title: "Theme & UI",
+        title: "Design",
         icon: "palette",
-        fields: vec![
-            field(
-                "theme.palette",
-                "Palette",
-                choice(&[("amber", "Amber"), ("cover", "Cover")]),
+        fields: [
+            grouped(
+                "look",
+                vec![
+                    field(
+                        "theme.palette",
+                        "Palette",
+                        choice(&[("amber", "Amber"), ("cover", "Cover")]),
+                    ),
+                    field(
+                        "theme.variant",
+                        "Variant",
+                        Kind::Choice {
+                            options: named(crate::ui::palette::VARIANTS.as_slice()),
+                        },
+                    ),
+                    field(
+                        "ui.rail",
+                        "Rail",
+                        choice(&[("dark", "Dark"), ("glass", "Glass")]),
+                    ),
+                    field(
+                        "background.blurred_cover",
+                        "Blurred cover backdrop",
+                        Kind::Bool,
+                    ),
+                ],
             ),
-            field(
-                "theme.variant",
-                "Variant",
-                Kind::Choice {
-                    options: named(crate::ui::palette::VARIANTS.as_slice()),
-                },
+            grouped(
+                "behavior",
+                vec![
+                    field(
+                        "ui.auto_open_now_playing",
+                        "Auto-open Now Playing",
+                        Kind::Bool,
+                    ),
+                    field(
+                        "ui.osk_layout",
+                        "Keyboard layout",
+                        Kind::Choice {
+                            options: named(config::OSK_LAYOUTS),
+                        },
+                    ),
+                ],
             ),
-            field(
-                "ui.rail",
-                "Rail",
-                choice(&[("dark", "Dark"), ("glass", "Glass")]),
-            ),
-            field(
-                "ui.auto_open_now_playing",
-                "Auto-open Now Playing",
-                Kind::Bool,
-            ),
-            field(
-                "ui.osk_layout",
-                "Keyboard layout",
-                Kind::Choice {
-                    options: named(config::OSK_LAYOUTS),
-                },
-            ),
-            field(
-                "background.blurred_cover",
-                "Blurred cover backdrop",
-                Kind::Bool,
-            ),
-        ],
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
     }
 }
 
 fn standby(config: &Config) -> Section {
     let style = Field {
-        key: "clock.style".into(),
-        label: "Clock style".into(),
-        help: None,
-        kind: Kind::Choice {
-            options: clock_style_options(config),
-        },
-        visible_if: None,
+        group: Some("clock"),
+        ..field(
+            "clock.style",
+            "Clock style",
+            Kind::Choice {
+                options: clock_style_options(config),
+            },
+        )
     };
     Section {
         id: "standby",
-        title: "Standby",
+        title: "Standby & clock",
         icon: "bedtime",
-        fields: vec![
-            style,
-            field(
-                "clock.background.source",
-                "Background source",
-                choice(&[("black", "Black"), ("cover", "Cover"), ("folder", "Folder")]),
+        fields: [
+            vec![style],
+            grouped(
+                "background",
+                vec![
+                    field(
+                        "clock.background.source",
+                        "Background source",
+                        choice(&[("black", "Black"), ("cover", "Cover"), ("folder", "Folder")]),
+                    ),
+                    Field {
+                        visible_if: source_not_black(),
+                        ..field(
+                            "clock.background.dim",
+                            "Darken",
+                            Kind::Percent { max: None },
+                        )
+                    },
+                    Field {
+                        visible_if: source_not_black(),
+                        ..field("clock.background.blur", "Blur", Kind::Bool)
+                    },
+                    Field {
+                        visible_if: folder_source(),
+                        ..number(
+                            "clock.background.interval",
+                            "Minutes per image",
+                            0.0,
+                            120.0,
+                            5.0,
+                            Some("min"),
+                        )
+                    },
+                ],
             ),
-            Field {
-                visible_if: source_not_black(),
-                ..field(
-                    "clock.background.dim",
-                    "Darken",
-                    Kind::Percent { max: None },
-                )
-            },
-            Field {
-                visible_if: source_not_black(),
-                ..field("clock.background.blur", "Blur", Kind::Bool)
-            },
-            Field {
-                visible_if: folder_source(),
-                ..number(
-                    "clock.background.interval",
-                    "Minutes per image",
-                    0.0,
-                    120.0,
-                    5.0,
-                    Some("min"),
-                )
-            },
-        ],
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
     }
 }
 
 fn display() -> Section {
     Section {
         id: "display",
-        title: "Display",
+        title: "Brightness",
         icon: "brightness_medium",
         fields: vec![
             Field {
@@ -624,49 +680,56 @@ fn notifications() -> Section {
         ("right", "Right"),
         ("center", "Center"),
     ];
-    let mut fields = vec![
-        field(
-            "osd.style",
-            "Style",
-            choice(&[("translucent", "Translucent"), ("solid", "Solid")]),
-        ),
-        field("osd.position", "Toast position", choice(ANCHORS)),
-        field("osd.volume-position", "Volume position", choice(ANCHORS)),
-        number(
-            "osd.toast-duration",
-            "Toast duration",
-            400.0,
-            10000.0,
-            200.0,
-            Some("ms"),
-        ),
-        number(
-            "osd.volume-duration",
-            "Volume duration",
-            400.0,
-            10000.0,
-            200.0,
-            Some("ms"),
-        ),
+    let mut fields = grouped(
+        "style",
+        vec![
+            field(
+                "osd.style",
+                "Style",
+                choice(&[("translucent", "Translucent"), ("solid", "Solid")]),
+            ),
+            field("osd.position", "Toast position", choice(ANCHORS)),
+            field("osd.volume-position", "Volume position", choice(ANCHORS)),
+            number(
+                "osd.toast-duration",
+                "Toast duration",
+                400.0,
+                10000.0,
+                200.0,
+                Some("ms"),
+            ),
+            number(
+                "osd.volume-duration",
+                "Volume duration",
+                400.0,
+                10000.0,
+                200.0,
+                Some("ms"),
+            ),
+        ],
+    );
+    // the matrix group: the four base switches (the "everywhere"
+    // column), then the per-context overrides in the gate order the
+    // device page shows them
+    let mut matrix = vec![
         field("osd.transport", "Transport toasts", Kind::Bool),
         field("osd.track", "Track toasts", Kind::Bool),
         field("osd.queue", "Queue toasts", Kind::Bool),
         field("osd.volume", "Volume OSD", Kind::Bool),
     ];
-    // the per-context overrides, in the gate order the device
-    // page shows them
     for prefix in ["osd.now-playing", "osd.vu"] {
         for name in ["transport", "track", "queue", "volume"] {
-            fields.push(field(
+            matrix.push(field(
                 format!("{prefix}.{name}"),
                 capitalize(name),
                 Kind::InheritBool,
             ));
         }
     }
+    fields.extend(grouped("matrix", matrix));
     Section {
         id: "notifications",
-        title: "Notifications",
+        title: "Pop-ups",
         icon: "notifications",
         fields,
     }
@@ -759,6 +822,41 @@ mod tests {
             .iter()
             .flat_map(|s| s.fields.iter().map(|f| f.key.clone()))
             .collect()
+    }
+
+    #[test]
+    fn the_sub_groups_are_adjacent_and_named_as_planned() {
+        let schema = schema(&Config::default());
+        let groups_of = |section: &str| -> Vec<&str> {
+            let section = schema.sections.iter().find(|s| s.id == section).unwrap();
+            let mut groups: Vec<&str> = Vec::new();
+            for group in section.fields.iter().filter_map(|f| f.group) {
+                if groups.last() != Some(&group) {
+                    groups.push(group);
+                }
+            }
+            groups
+        };
+        assert_eq!(
+            groups_of("now-playing"),
+            ["layout", "controls", "font"],
+            "Now Playing"
+        );
+        assert_eq!(groups_of("notifications"), ["style", "matrix"], "Pop-ups");
+        // a group never reappears after another one started: the web
+        // renders one list per run of equal groups
+        for section in &schema.sections {
+            let mut seen = BTreeSet::new();
+            let mut last = None;
+            for field in &section.fields {
+                if field.group != last {
+                    if let Some(group) = field.group {
+                        assert!(seen.insert(group), "{}: {group} is split", section.id);
+                    }
+                    last = field.group;
+                }
+            }
+        }
     }
 
     #[test]
