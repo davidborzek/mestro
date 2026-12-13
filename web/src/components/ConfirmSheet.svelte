@@ -28,15 +28,14 @@
 <Sheet bind:open {title}>
   <p class="message">{message}</p>
   <div class="buttons">
-    <button class="ghost" onclick={() => (open = false)}>{t("common.cancel")}</button>
+    <button class="secondary" onclick={() => (open = false)}>{t("common.cancel")}</button>
     <button class={danger ? "danger" : "primary"} onclick={confirm}>{confirmLabel}</button>
   </div>
 </Sheet>
 
 <style>
   .message {
-    font-size: 15px;
-    line-height: 1.5;
+    font: var(--t-body);
     color: var(--dim);
     padding-bottom: var(--sp-4);
   }
@@ -44,13 +43,5 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--sp-3);
-  }
-  .danger {
-    min-height: 48px;
-    border-radius: var(--r-14);
-    font-size: 15px;
-    font-weight: 650;
-    background: var(--danger);
-    color: #fff;
   }
 </style>

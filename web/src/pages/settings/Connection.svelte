@@ -217,7 +217,7 @@
       >
         {t("login.submit")}
       </button>
-      <button class="ghost" onclick={closeForms}>{t("common.cancel")}</button>
+      <button class="secondary" onclick={closeForms}>{t("common.cancel")}</button>
     </div>
     <button class="textlink" onclick={() => (manualMode = !manualMode)}>
       {manualMode ? t("login.manualHide") : t("ma.tokenInstead")}
@@ -257,7 +257,7 @@
         <button class="primary" disabled={!editUrl.trim() || probing} onclick={() => void check()}>
           {probing ? t("url.checking") : t("ma.check")}
         </button>
-        <button class="ghost" onclick={closeForms}>{t("common.cancel")}</button>
+        <button class="secondary" onclick={closeForms}>{t("common.cancel")}</button>
       </div>
       {#if loginOpen}
         {@render loginBlock()}

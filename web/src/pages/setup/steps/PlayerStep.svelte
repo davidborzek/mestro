@@ -23,5 +23,5 @@
 </section>
 
 <footer class="actions">
-  <button class="ghost" onclick={onback}>{t("common.back")}</button>
+  <button class="secondary" onclick={onback}>{t("common.back")}</button>
 </footer>

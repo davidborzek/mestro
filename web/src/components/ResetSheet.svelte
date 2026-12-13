@@ -56,7 +56,7 @@
     />
   </label>
   <div class="buttons">
-    <button class="ghost" onclick={() => (open = false)}>{t("common.cancel")}</button>
+    <button class="secondary" onclick={() => (open = false)}>{t("common.cancel")}</button>
     <button class="danger" disabled={!ready} onclick={submit}>
       {t("reset.confirm")}
     </button>
@@ -71,9 +71,8 @@
     gap: var(--sp-2);
     padding: var(--sp-3) var(--sp-4);
     border-radius: var(--r-8);
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
-    font-size: 14px;
-    line-height: 1.5;
+    background: var(--danger-soft);
+    font: var(--t-small);
     color: var(--dim);
   }
   .lost li {
@@ -89,7 +88,7 @@
     flex-direction: column;
     gap: var(--sp-2);
     width: 100%;
-    font-size: 13px;
+    font: var(--t-small);
     color: var(--dim);
   }
   .check {
@@ -97,7 +96,7 @@
     align-items: center;
     gap: var(--sp-3);
     min-height: 44px;
-    font-size: 15px;
+    font: var(--t-body);
     color: var(--text);
   }
   .check input {
@@ -110,17 +109,5 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--sp-3);
-  }
-  .danger {
-    min-height: 48px;
-    border-radius: var(--r-14);
-    font-size: 15px;
-    font-weight: 650;
-    background: var(--danger);
-    color: #fff;
-  }
-  .danger:disabled {
-    background: var(--pill);
-    color: var(--mute);
   }
 </style>

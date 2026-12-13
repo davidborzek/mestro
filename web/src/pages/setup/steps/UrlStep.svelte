@@ -28,5 +28,5 @@
   <button class="primary" disabled={!url.trim() || probing} onclick={oncheck}>
     {probing ? t("url.checking") : t("url.next")}
   </button>
-  <button class="ghost" onclick={onback}>{t("common.back")}</button>
+  <button class="secondary" onclick={onback}>{t("common.back")}</button>
 </footer>

@@ -199,10 +199,10 @@
         aria-label={t("backup.password")}
         autocomplete="off"
       />
-      <button class="ghost" onclick={() => (showPassword = !showPassword)}>
+      <button class="secondary" onclick={() => (showPassword = !showPassword)}>
         {showPassword ? t("backup.hide") : t("backup.show")}
       </button>
-      <button class="ghost" onclick={copyPassword}>
+      <button class="secondary" onclick={copyPassword}>
         {copied ? t("backup.copied") : t("backup.copy")}
       </button>
     </div>
@@ -267,7 +267,7 @@
             {t("backup.retry")}
           </button>
         {/if}
-        <button class="ghost" onclick={resetPicker}>{t("backup.anotherFile")}</button>
+        <button class="secondary" onclick={resetPicker}>{t("backup.anotherFile")}</button>
       {/if}
     {:else if phase === "inspecting"}
       <span class="pill"><span class="dot pulse"></span> {t("backup.inspecting")}</span>

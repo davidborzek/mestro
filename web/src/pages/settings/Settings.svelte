@@ -184,7 +184,7 @@
   {#if !settingsStore.loaded}
     {#if settingsStore.error}
       <p class="state">{t("settings.loadFailed")}</p>
-      <button class="ghost" onclick={() => void loadSettings()}>
+      <button class="secondary" onclick={() => void loadSettings()}>
         {t("settings.retry")}
       </button>
     {:else}

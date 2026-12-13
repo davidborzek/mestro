@@ -182,7 +182,7 @@
   {:else if status === null && statusError !== ""}
     <section class="card center">
       <p>{t("wifi.unreachable")}</p>
-      <button class="ghost" onclick={() => void refresh()}>{t("settings.retry")}</button>
+      <button class="secondary" onclick={() => void refresh()}>{t("settings.retry")}</button>
     </section>
   {:else}
     {#if portal}

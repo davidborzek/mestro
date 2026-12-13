@@ -44,8 +44,8 @@
   <button class="primary" disabled={busy || !username || !password} onclick={onlogin}>
     {t("login.submit")}
   </button>
-  <button class="ghost" onclick={onback}>{t("common.back")}</button>
-  <button class="ghost" onclick={() => (manualMode = !manualMode)}>
+  <button class="secondary" onclick={onback}>{t("common.back")}</button>
+  <button class="secondary" onclick={() => (manualMode = !manualMode)}>
     {manualMode ? t("login.manualHide") : t("login.manualForm")}
   </button>
 </footer>
