@@ -307,7 +307,7 @@ player — the state frame reports the truth.
 
 ### Audio output (feature `audio-output`)
 
-The picker behind Settings → Audio → Audio output. Paired only —
+The picker behind Settings → Audio output. Paired only —
 an unpaired hotspot client gets `pairing required`, like for every
 other device op. `hello` reports `capabilities.audio_output`: true
 only when the build has the feature **and** squeezelite's restart
@@ -353,7 +353,7 @@ in progress` and touches nothing.
 
 ### Timezone (feature `timezone`)
 
-The picker behind Settings → System → Time zone. Paired only (the
+The picker behind Settings → Network & time → Time zone. Paired only (the
 pairing check comes first, on the hotspot too). `hello` reports
 `capabilities.timezone`: true only when the build has the feature
 **and** the zoneinfo database exists (a build setting,
@@ -548,7 +548,7 @@ format version and accepts older ones.
 
 ### Diagnostics report (`GET /diagnostics`)
 
-Settings → Info → *Download diagnostics* saves one JSON file for bug
+Settings → Diagnostics → *Download diagnostics* saves one JSON file for bug
 reports. **Paired only** — the cookie (or `?pair=`) is checked in
 the route, and the unpaired hotspot path never reaches it (that
 path is `hello` plus the wifi ops); without it the answer is `401`.

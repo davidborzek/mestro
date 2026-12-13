@@ -34,9 +34,8 @@ overlay (QR code + wizard URL) until a verified connection exists.
 
 ## Updates
 
-**Updates** install from the web app (Settings → About → System
-update) or over SSH, without re-flashing. Each update boots once on
-trial and falls back to the previous version by itself if it does
+**Updates** install from the web app (Settings → Update) or over
+SSH, without re-flashing. Each update boots once on trial and falls back to the previous version by itself if it does
 not come up. Building the image yourself and adding extensions:
 [Building the image](building-the-image.md) and
 [Extensions](image/extensions.md); how updates work:

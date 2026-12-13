@@ -3,7 +3,7 @@
 Something misbehaves? Give the developers a file that tells them
 what happened:
 
-1. On your phone: *Settings → About → Download diagnostics*. The
+1. On your phone: *Settings → Diagnostics → Download diagnostics report*. The
    player writes one small file and your phone saves it.
 2. Attach it to a GitHub issue:
    [github.com/davidborzek/mestro/issues](https://github.com/davidborzek/mestro/issues),

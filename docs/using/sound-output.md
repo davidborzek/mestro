@@ -19,11 +19,11 @@ headphone jack. You can always pick another one yourself.
 
 ## Picking the output
 
-On your phone: *Settings → Audio → Audio output*. It lists every
+On your phone: *Settings → Audio output*. It lists every
 sound device the player found; the active one is marked.
 Choosing one restarts the player's audio — if the new output
 can't be opened, the previous one stays active.
 
 A DAC plugged in while the player is already running is not
-picked up by itself: choose it under *Settings → Audio* on the
+picked up by itself: choose it under *Settings → Audio output* on the
 phone, or restart the player.

@@ -8,7 +8,7 @@ they are.
    [releases page](https://github.com/davidborzek/mestro/releases):
    the one named `mestro-<version>-pi4.Image`. Not the
    `.img.xz` — that one is for flashing a fresh card.
-2. On your phone: *Settings → About → System update*.
+2. On your phone: *Settings → Update*.
 3. Pick the file and tap *Upload and install*. Keep the window
    open and the player powered.
 4. The player installs the update and restarts. Then it **tests**

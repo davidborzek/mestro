@@ -47,4 +47,10 @@ The wordmark is drawn from **Comfortaa** by Johan Aakerlund,
 © The Comfortaa Project Authors (<https://github.com/alexeiva/comfortaa>),
 licensed under the [SIL Open Font License 1.1](https://openfontlicense.org)
 with the Reserved Font Name "Comfortaa". The logo uses the outlines
-as artwork; no font file ships with mestro.
+as artwork; no Comfortaa font file ships with mestro.
+
+The web app's text is set in **Inter** (variable, Latin subset) by
+The Inter Project Authors (<https://github.com/rsms/inter>), also under
+the SIL Open Font License 1.1. The font file ships with the web app
+(`web/src/assets/fonts/inter-latin.woff2`), the licence text sits next
+to it (`OFL.txt`).

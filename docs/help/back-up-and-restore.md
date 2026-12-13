@@ -7,7 +7,7 @@ card starts from zero, and the backup puts it all back.
 
 ## Download a backup
 
-*Settings → System → Backup* on the phone app. The player suggests
+*Settings → Backup* on the phone app. The player suggests
 a password — keep it somewhere safe, the backup cannot be opened
 without it. You can type your own; the suggestion (four short
 groups of letters and digits, like `K7QM2-…`) is simply a strong

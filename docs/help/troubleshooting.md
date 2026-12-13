@@ -15,10 +15,10 @@
 
 ## No sound
 
-- On your phone, check *Settings → Audio → Audio output*: which
+- On your phone, check *Settings → Audio output*: which
   output is active?
 - A **DAC plugged in while the player was running** is not
-  picked up by itself — choose it under *Settings → Audio*, or
+  picked up by itself — choose it under *Settings → Audio output*, or
   restart the player.
 - The **headphone jack and HDMI** are never used — only USB DACs
   and HATs. A **HAT** needs its one boot-settings line: see
@@ -73,7 +73,7 @@ your WiFi every two minutes. Two ways out:
 
 - join the hotspot `mestro-XXXX` and pick a different network in
   the setup page, or
-- from the phone app: *Settings → System → Change network* — and
+- from the phone app: *Settings → Network & time → Change network* — and
   then move your phone to the new network, or the app can't
   reach the player anymore.
 

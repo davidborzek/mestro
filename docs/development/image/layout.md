@@ -36,7 +36,7 @@ them.
     settings: [Building for another image](../contributing.md#building-for-another-image))
   - `/data/state/mestro/mestro.env` — written by mestro (`TZ`, from the
     timezone setting; the image bakes `/etc/localtime` = Europe/Berlin,
-    `TZ` overrides it). Settings → System → Time zone writes it and
+    `TZ` overrides it). Settings → Network & time → Time zone writes it and
     restarts mestro to apply it — feature `timezone`; the first paired
     browser's zone is adopted once, later phones never change it. The
     legacy `/data/timezone` file (read by `S02data` into `/etc/localtime`)

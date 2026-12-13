@@ -21,7 +21,7 @@ and `logo.nologo`. An OTA update leaves this file alone.
 
 ## Bug reports (diagnostics)
 
-The web app's Settings → Info → *Download diagnostics* saves one
+The web app's Settings → Diagnostics → *Download diagnostics* saves one
 JSON file (`GET /diagnostics`, paired phones only): the version,
 the redacted settings, the wifi status, the tail of `/tmp/mestro.log`
 (and `.old`, the previous run) and `/tmp/ota.log`, the last trial

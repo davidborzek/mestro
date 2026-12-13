@@ -1,6 +1,6 @@
 # Updates (OTA, A/B, trial boot)
 
-From the web app: Settings → About → System update, pick the
+From the web app: Settings → Update, pick the
 `Image` file. The upload streams straight into the inactive slot.
 
 
