@@ -227,7 +227,7 @@
   </div>
 {/snippet}
 
-<Group title={t("ma.section")}>
+<Group>
   <ListRow label={t("ma.status")} sub={providerDetail && !connected ? providerDetail : ""}>
     {#snippet trailing()}
       <span class="status" class:ok={connected} class:bad={!connected}>
@@ -278,11 +278,9 @@
 {/if}
 
 <Group>
-  <ListRow label={t("ma.disconnect")}>
-    {#snippet trailing()}
-      <button class="danger" onclick={() => (confirming = true)}>{t("ma.disconnect")}</button>
-    {/snippet}
-  </ListRow>
+  <div class="block">
+    <button class="danger" onclick={() => (confirming = true)}>{t("ma.disconnect")}</button>
+  </div>
 </Group>
 
 <Sheet bind:open={pickerOpen} title={t("ma.pick")}>

@@ -78,8 +78,8 @@
     padding: 10px 14px;
   }
   .texts {
-    flex: 1 1 120px;
-    min-width: 0;
+    flex: 1 1 0;
+    min-width: 96px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;

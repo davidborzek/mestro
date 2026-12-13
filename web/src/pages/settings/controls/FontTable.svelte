@@ -39,7 +39,7 @@
 
 <Group {title}>
   {#snippet action()}
-    <button class="text" disabled={resetKeys.length === 0} onclick={resetAll}>
+    <button class="text reset" disabled={resetKeys.length === 0} onclick={resetAll}>
       {t("settings.reset")}
     </button>
   {/snippet}
@@ -75,6 +75,11 @@
 </Group>
 
 <style>
+  .reset {
+    min-height: 28px;
+    font: var(--t-small);
+    font-weight: 600;
+  }
   table {
     width: 100%;
     border-collapse: collapse;

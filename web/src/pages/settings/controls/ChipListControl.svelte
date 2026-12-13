@@ -201,7 +201,7 @@
   {/each}
 
   {#if inactive.length}
-    <div class="pool">
+    <div class="available">
       <span class="hint">{t("settings.available")}</span>
       {#each inactive as option (option.value)}
         <button class="item pool" class:tiles {disabled} onclick={() => append(option)}>
@@ -360,7 +360,7 @@
   }
 
   /* ── the available pool: same grid, dashed, plus to append ── */
-  .pool {
+  .available {
     display: flex;
     flex-direction: column;
     gap: var(--sp-2);
