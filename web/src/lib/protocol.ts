@@ -209,6 +209,7 @@ export type HelloData = {
     factory_reset?: boolean;
     audio_output?: boolean;
     timezone?: boolean;
+    backup?: boolean;
   };
 };
 

@@ -27,6 +27,9 @@ export const device = $state({
   audioOutput: false,
   // the timezone picker works here (hello capability `timezone`)
   timezone: false,
+  // the backup & restore section works here (hello capability
+  // `backup`, feature of the same name)
+  backup: false,
   remoteUrl: "",
   configured: false,
   configUrl: "",
@@ -62,6 +65,7 @@ export async function runHandshake(): Promise<void> {
   device.factoryReset = hello.capabilities?.factory_reset ?? false;
   device.audioOutput = hello.capabilities?.audio_output ?? false;
   device.timezone = hello.capabilities?.timezone ?? false;
+  device.backup = hello.capabilities?.backup ?? false;
   device.remoteUrl = hello.remote_url;
   await refreshDevice();
   if (device.timezone) void adoptBrowserZone();

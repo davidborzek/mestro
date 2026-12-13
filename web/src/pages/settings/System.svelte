@@ -8,6 +8,7 @@
   import ResetSheet from "../../components/ResetSheet.svelte";
   import { navigate } from "../../lib/router.svelte";
   import TimezonePicker from "./TimezonePicker.svelte";
+  import Backup from "./Backup.svelte";
 
   // the hand-built System section: where the player is (timezone,
   // wifi) and the two things that restart or wipe it. The facts
@@ -61,6 +62,8 @@
     {/if}
   </section>
 {/if}
+
+<Backup />
 
 <section class="card">
   {#if restarting}

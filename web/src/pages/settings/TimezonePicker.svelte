@@ -44,7 +44,7 @@
       {#if picker.applying}
         <span class="dot pulse"></span> {t("timezone.applying")}
       {:else}
-        {label}
+        <span class="zone">{label}</span>
         {#if !picker.chosen}<span class="auto">{t("timezone.auto")}</span>{/if}
       {/if}
     </span>
@@ -84,6 +84,7 @@
 
 <style>
   .changerow {
+    width: 100%;
     min-height: 44px;
     display: flex;
     align-items: center;
@@ -102,10 +103,16 @@
     min-width: 0;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     justify-content: flex-end;
-    gap: var(--sp-2);
+    column-gap: var(--sp-2);
     font-weight: 600;
     text-align: right;
+  }
+  /* a long zone wraps inside the row instead of pushing the
+     chevron out of the card */
+  .zone {
+    min-width: 0;
     overflow-wrap: anywhere;
   }
   .auto {

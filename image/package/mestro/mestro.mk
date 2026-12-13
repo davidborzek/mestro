@@ -61,7 +61,7 @@ MESTRO_CARGO_ENV = \
 MESTRO_CARGO_BUILD_OPTS = \
 	-p mestro \
 	--no-default-features \
-	--features linuxkms,ota,rpi,wifi-setup,audio-output,timezone \
+	--features linuxkms,ota,rpi,wifi-setup,audio-output,timezone,backup \
 	-p mestro-update \
 	--features cli,rpi
 

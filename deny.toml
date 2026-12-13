@@ -32,6 +32,13 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant unmaintained; transitive via slint accessibility (accesskit/atspi), no untrusted input" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive unmaintained; transitive via slint accessibility (accesskit/atspi), no untrusted input" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names unmaintained; transitive via slint accessibility (accesskit/atspi), no untrusted input" },
+
+  # basic-toml: age's built-in CLI i18n (i18n-embed-fl) parses its
+  # own compile-time translation metadata with it. Unmaintained
+  # but stable; the crate is transitive behind age, and mestro
+  # feeds it nothing — the alternative (toml) is age's choice to
+  # make, not ours.
+  { id = "RUSTSEC-2026-0374", reason = "basic-toml unmaintained; transitive via age's compile-time i18n only, no mestro input reaches it" },
 ]
 
 # licenses: allow only what the dependency tree actually uses, and
