@@ -53,6 +53,32 @@ export function hasPreviews(field: Field): boolean {
   return field.kind.options.some((option) => !!option.preview);
 }
 
+// a choice shows as a segmented control while it is short: up to
+// four options whose labels together stay under a phone row's room
+// (thumbnail options never do); longer sets open the chooser sheet
+export const SEGMENTED_MAX_OPTIONS = 4;
+export const SEGMENTED_MAX_CHARS = 26;
+
+export function fitsSegmented(labels: string[], previews: boolean): boolean {
+  if (previews || labels.length < 2 || labels.length > SEGMENTED_MAX_OPTIONS) return false;
+  return labels.reduce((sum, label) => sum + label.length, 0) <= SEGMENTED_MAX_CHARS;
+}
+
+// the fields of a section split into runs of equal sub-group, in
+// schema order (fields without a group form one run without id)
+export type FieldRun = { group: string | null; fields: Field[] };
+
+export function fieldRuns(fields: Field[]): FieldRun[] {
+  const runs: FieldRun[] = [];
+  for (const field of fields) {
+    const group = field.group ?? null;
+    const last = runs[runs.length - 1];
+    if (last && last.group === group) last.fields.push(field);
+    else runs.push({ group, fields: [field] });
+  }
+  return runs;
+}
+
 export function percentToShown(value: unknown, max = 1): number {
   const stored = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(stored)) return 0;

@@ -61,12 +61,11 @@
   .tri {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: var(--sp-1);
-    width: 100%;
   }
   .hint {
-    font-size: 12px;
+    font: var(--t-small);
     color: var(--mute);
   }
 </style>

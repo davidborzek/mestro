@@ -38,7 +38,8 @@
   // phone settings navigation: a picked section shows as the
   // detail (two-pane layouts always show both)
   const settingsDetail = $derived(inSettings && layout.shape !== "D" && route.section !== null);
-  const settingsHeading = $derived(settingsDetail ? selectedSectionTitle() : t("settings.title"));
+  // the overview and the wide layout carry their own page title
+  const settingsHeading = $derived(settingsDetail ? selectedSectionTitle() : "");
 
   // the settings back button: the skin's section, the section
   // list on the phone, else the remote — history.back() when
@@ -58,7 +59,7 @@
     layout.shape === "A"
       ? t("common.back")
       : inWifiSetup
-        ? t("system.section")
+        ? t("system.network")
         : settingsBack.label,
   );
 
@@ -106,7 +107,7 @@
   <TopBar>
     {#snippet left()}
       {#if paired}
-        <button class="back" onclick={() => goBack("/settings/system")}>
+        <button class="back" onclick={() => goBack("/settings/network")}>
           <Icon name="chevronLeft" />
           <span class="back-label">{backLabel}</span>
         </button>

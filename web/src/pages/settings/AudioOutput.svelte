@@ -5,6 +5,8 @@
   import { outputLabel, switchOutput, type AudioSend } from "../../lib/audio";
   import { audioOutputs, refreshAudioOutputs } from "../../lib/audioOutputs.svelte";
   import Icon from "../../components/Icon.svelte";
+  import Group from "../../components/Group.svelte";
+  import ListRow from "../../components/ListRow.svelte";
   import Sheet from "../../components/Sheet.svelte";
 
   // the output block of the Audio section: the ALSA playback devices
@@ -39,29 +41,28 @@
   }
 </script>
 
-<section class="card">
-  <h2>{t("audio.outputTitle")}</h2>
+<Group title={t("audio.outputTitle")}>
   {#if !audioOutputs.loaded}
     <p class="muted">{t("audio.loading")}</p>
   {:else if audioOutputs.outputs.length === 0}
     <p class="muted">{t("audio.empty")}</p>
   {:else}
-    <button class="select" disabled={switching} onclick={() => (open = true)}>
-      <span class="label">{t("audio.output")}</span>
-      <span class="value">
-        {#if switching}
-          <span class="dot pulse"></span> {t("audio.switching")}
-        {:else}
-          {outputLabel(audioOutputs.outputs, t("audio.unknown"))}
-        {/if}
-      </span>
-      <Icon name="chevronDown" size={18} />
-    </button>
+    <ListRow label={t("audio.output")} disabled={switching} onclick={() => (open = true)}>
+      {#snippet trailing()}
+        <span class="value">
+          {#if switching}
+            <span class="dot pulse"></span> {t("audio.switching")}
+          {:else}
+            {outputLabel(audioOutputs.outputs, t("audio.unknown"))}
+          {/if}
+        </span>
+      {/snippet}
+    </ListRow>
   {/if}
   {#if error}
     <div class="err" role="alert"><Icon name="alert" size={16} /> {error}</div>
   {/if}
-</section>
+</Group>
 
 <Sheet bind:open title={t("audio.output")}>
   <div class="options">
@@ -79,35 +80,23 @@
 
 <style>
   .muted {
-    font-size: 15px;
+    padding: var(--sp-3) 14px;
+    font: var(--t-body);
     color: var(--dim);
   }
-  .select {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    font-size: 15px;
-    color: var(--text);
-  }
-  .label {
-    flex: 0 0 auto;
-    color: var(--dim);
+  .err {
+    padding: var(--sp-3) 14px;
   }
   .value {
-    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: var(--sp-2);
-    font-weight: 600;
+    font: var(--t-body);
+    color: var(--dim);
     text-align: right;
     overflow-wrap: anywhere;
-  }
-  .select :global(svg) {
-    flex: 0 0 auto;
-    color: var(--mute);
   }
   .dot {
     width: 8px;
@@ -135,7 +124,7 @@
     min-height: 48px;
     padding: 0 var(--sp-2);
     border-radius: var(--r-8);
-    font-size: 15px;
+    font: var(--t-body);
     color: var(--text);
     text-align: left;
   }
@@ -148,7 +137,7 @@
   }
   .hint {
     margin-top: var(--sp-3);
-    font-size: 13px;
+    font: var(--t-small);
     color: var(--dim);
   }
 </style>

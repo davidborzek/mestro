@@ -82,6 +82,17 @@ const core = createRouter({
 });
 
 export const navigate = core.navigate;
+
+// a plain left click on an in-app link navigates without a reload;
+// modified clicks and other origins keep the browser's behavior
+export function followLink(event: MouseEvent, href: string): void {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const url = new URL(href, location.href);
+  if (url.origin !== location.origin) return;
+  event.preventDefault();
+  core.navigate(url.pathname);
+}
 export const goBack = core.goBack;
 
 // own the scroll restoration and index the current entry; call

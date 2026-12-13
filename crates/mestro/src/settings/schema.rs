@@ -594,14 +594,26 @@ fn display() -> Section {
         fields: vec![
             Field {
                 visible_if: display_capable(),
-                ..number("display.brightness", "Brightness", 1.0, 100.0, 1.0, Some("%"))
+                ..number(
+                    "display.brightness",
+                    "Brightness",
+                    1.0,
+                    100.0,
+                    1.0,
+                    Some("%"),
+                )
             },
             Field {
-                help: Some(
-                    "While the standby clock shows. 0 turns the panel dark, 100 keeps it at full brightness.",
-                ),
+                help: Some("While the clock shows. 0 turns the panel dark."),
                 visible_if: display_capable(),
-                ..number("display.standby-brightness", "Dim to", 0.0, 100.0, 1.0, Some("%"))
+                ..number(
+                    "display.standby-brightness",
+                    "Dim to",
+                    0.0,
+                    100.0,
+                    1.0,
+                    Some("%"),
+                )
             },
         ],
     }

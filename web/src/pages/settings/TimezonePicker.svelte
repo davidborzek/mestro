@@ -6,9 +6,10 @@
     timezonePicker as picker,
   } from "../../lib/systemFacts.svelte";
   import Icon from "../../components/Icon.svelte";
+  import ListRow from "../../components/ListRow.svelte";
   import Sheet from "../../components/Sheet.svelte";
 
-  // the timezone row of the System section: the zone the player runs
+  // the timezone row of the Network & time section: the zone the player runs
   // in, a searchable list of the device's zoneinfo. Choosing one
   // writes it on the device, which restarts the player to apply it
   // (no unsafe tzset) — the reconnect banner covers the gap. The
@@ -34,22 +35,22 @@
 </script>
 
 {#if picker.loaded && picker.zones.length > 0}
-  <button
-    class="changerow"
+  <ListRow
+    label={t("timezone.row")}
     disabled={picker.applying}
     onclick={() => ((query = ""), (open = true))}
   >
-    <span class="label">{t("timezone.row")}</span>
-    <span class="value">
-      {#if picker.applying}
-        <span class="dot pulse"></span> {t("timezone.applying")}
-      {:else}
-        <span class="zone">{label}</span>
-        {#if !picker.chosen}<span class="auto">{t("timezone.auto")}</span>{/if}
-      {/if}
-    </span>
-    <Icon name="chevronRight" size={18} />
-  </button>
+    {#snippet trailing()}
+      <span class="value">
+        {#if picker.applying}
+          <span class="dot pulse"></span> {t("timezone.applying")}
+        {:else}
+          <span class="zone">{label}</span>
+          {#if !picker.chosen}<span class="auto">{t("timezone.auto")}</span>{/if}
+        {/if}
+      </span>
+    {/snippet}
+  </ListRow>
 {/if}
 {#if picker.error}
   <div class="err" role="alert"><Icon name="alert" size={16} /> {picker.error}</div>
@@ -83,30 +84,15 @@
 </Sheet>
 
 <style>
-  .changerow {
-    width: 100%;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding-top: var(--sp-2);
-    border-top: 1px solid var(--hairline);
-    font-size: 15px;
-    color: var(--text);
-  }
-  .label {
-    flex: 0 0 auto;
-    color: var(--dim);
-  }
   .value {
-    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     justify-content: flex-end;
     column-gap: var(--sp-2);
-    font-weight: 600;
+    font: var(--t-body);
+    color: var(--dim);
     text-align: right;
   }
   /* a long zone wraps inside the row instead of pushing the
@@ -116,13 +102,11 @@
     overflow-wrap: anywhere;
   }
   .auto {
-    font-size: 12px;
-    font-weight: 500;
+    font: var(--t-small);
     color: var(--mute);
   }
-  .changerow :global(svg) {
-    flex: 0 0 auto;
-    color: var(--mute);
+  .err {
+    padding: var(--sp-3) 14px;
   }
   .dot {
     width: 8px;
@@ -144,10 +128,9 @@
     margin-bottom: var(--sp-2);
     padding: 0 var(--sp-3);
     border: 1px solid var(--hairline);
-    border-radius: var(--r-8);
-    background: var(--pill);
-    font: inherit;
-    font-size: 16px;
+    border-radius: var(--r-10);
+    background: var(--surface-2);
+    font: var(--t-body);
     color: var(--text);
   }
   .options {
@@ -164,7 +147,7 @@
     min-height: 44px;
     padding: 0 var(--sp-2);
     border-radius: var(--r-8);
-    font-size: 15px;
+    font: var(--t-body);
     color: var(--text);
     text-align: left;
   }
@@ -177,7 +160,7 @@
   }
   .hint {
     margin-top: var(--sp-3);
-    font-size: 13px;
+    font: var(--t-small);
     color: var(--dim);
   }
 </style>

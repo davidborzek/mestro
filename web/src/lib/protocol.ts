@@ -163,6 +163,9 @@ export type Field = {
   // the dotted settings key (as `set`/`reset` accept it)
   key: string;
   label: string;
+  // the sub-group inside the section (heading: settings.group.<id>)
+  group?: string;
+  // English fallback; settings.<key>.help carries the translations
   help?: string;
   kind: FieldKind;
   visible_if?: VisibleIf;

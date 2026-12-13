@@ -443,7 +443,7 @@
         {
           "key": "display.standby-brightness",
           "label": "Dim to",
-          "help": "While the standby clock shows. 0 turns the panel dark, 100 keeps it at full brightness.",
+          "help": "While the clock shows. 0 turns the panel dark.",
           "kind": {
             "type": "number",
             "min": 0.0,

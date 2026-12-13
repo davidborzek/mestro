@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Field } from "../../../lib/protocol";
   import {
+    fieldHelp,
     fieldLabel,
     fieldValue,
     isOverridden,
@@ -16,25 +17,19 @@
   import TextControl from "./TextControl.svelte";
   import { hasPreviews } from "../../../lib/settingsSchema";
 
-  // one settings entry: label + help on the left, the control on
-  // the right; wide controls (sliders, chip lists) move below the
-  // label. Overridden fields offer the per-key reset.
+  // one row of a grouped list: label (+ one-line help, + the per-key
+  // reset) on the left, the control on the right. Lists and
+  // thumbnail tiles are too wide for that and sit below the label.
 
   let { field, onopenskin }: { field: Field; onopenskin?: (skin: string) => void } = $props();
 
   const overridden = $derived(isOverridden(field.key));
-  // wide controls (sliders, chip lists, segmented) wrap below the
-  // label — a segmented row never squeezes the label on a phone;
-  // thumbnail choices wrap too (they render as image tiles)
-  const wide = $derived(
-    field.kind.type === "number" ||
-      field.kind.type === "percent" ||
-      field.kind.type === "ordered-subset" ||
+  const help = $derived(fieldHelp(field));
+  const stacked = $derived(
+    field.kind.type === "ordered-subset" ||
       field.kind.type === "permutation" ||
-      field.kind.type === "inherit-bool" ||
       field.kind.type === "text" ||
-      hasPreviews(field) ||
-      (field.kind.type === "choice" && field.kind.options.length <= 3),
+      hasPreviews(field),
   );
 
   function reset() {
@@ -44,14 +39,14 @@
   }
 </script>
 
-<div class="field" class:wide>
+<div class="field" class:stacked>
   <div class="texts">
     <span class="label">{fieldLabel(field)}</span>
-    {#if field.help}<span class="help">{field.help}</span>{/if}
+    {#if help}<span class="help">{help}</span>{/if}
+    {#if overridden}
+      <button class="text reset" onclick={reset}>{t("settings.reset")}</button>
+    {/if}
   </div>
-  {#if overridden}
-    <button class="reset" onclick={reset}>{t("settings.reset")}</button>
-  {/if}
   <div class="control">
     {#if field.kind.type === "bool"}
       <SwitchControl
@@ -76,65 +71,46 @@
 <style>
   .field {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-2) 0;
+    gap: var(--sp-1) var(--sp-3);
+    min-height: 56px;
+    padding: 10px 14px;
   }
   .texts {
-    flex: 1 1 auto;
+    flex: 1 1 120px;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: flex-start;
+    gap: 1px;
   }
   .label {
-    font-size: 15px;
+    font: var(--t-body);
+    font-weight: 500;
     color: var(--text);
   }
-  /* inline rows keep one line: the label gives way instead of
-     running under the control */
-  .field:not(.wide) .label {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .help {
-    font-size: 12px;
+    font: var(--t-small);
     color: var(--mute);
   }
   .reset {
-    flex: 0 0 auto;
-    min-height: 32px;
-    padding: 0 var(--sp-2);
-    border-radius: var(--r-8);
-    font-size: 12px;
+    min-height: 28px;
+    padding: 0;
+    font: var(--t-small);
     font-weight: 600;
     color: var(--accent-live);
   }
   .control {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    text-align: right;
   }
-  /* inline: the control hugs the row's right edge, the reset
-     follows it */
-  .field:not(.wide) .control {
-    order: 2;
-  }
-  .field:not(.wide) .reset {
-    order: 3;
-  }
-  /* wide controls wrap below the label row */
-  .field.wide {
-    flex-wrap: wrap;
-  }
-  .field.wide .control {
+  /* lists, tiles and text inputs take the full row below the label */
+  .stacked .control {
     flex: 1 1 100%;
-    /* a flex item's min-width is its content: without this a wide
-       control (the VU rows) pushes past the screen edge */
-    min-width: 0;
     justify-content: flex-start;
   }
 </style>

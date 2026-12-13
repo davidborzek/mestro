@@ -1,8 +1,8 @@
 <script lang="ts" generics="V extends string">
   import Icon, { type IconName } from "./Icon.svelte";
 
-  // pill segmented control: 36 px tall, the active segment is a
-  // lighter pill; the hit area reaches 44 px (see ::before). Icon
+  // segmented control: 36 px tall, a surface track with the active
+  // segment raised; the hit area reaches 44 px (see ::before). Icon
   // segments are square, text segments size to their label.
   type Item = { value: V; label: string; icon?: IconName };
 
@@ -46,21 +46,21 @@
     height: 36px;
     padding: 2px;
     gap: 2px;
-    border-radius: 18px;
-    background: var(--pill);
+    border-radius: var(--r-10);
+    background: var(--surface-2);
   }
   .segment {
     position: relative;
     height: 32px;
     min-width: 40px;
-    padding: 0 var(--sp-4);
-    border-radius: 16px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-8);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--mute);
+    font: var(--t-small);
+    font-weight: 550;
+    color: var(--dim);
     transition:
       background var(--t-press) var(--ease),
       color var(--t-press) var(--ease),
@@ -76,8 +76,9 @@
     inset: -6px 0;
   }
   .segment.on {
-    background: var(--pill-active);
+    background: var(--hover);
     color: var(--text);
+    box-shadow: 0 1px 2px #0006;
   }
   .segment:active:not(:disabled) {
     transform: scale(0.94);

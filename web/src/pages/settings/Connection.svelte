@@ -5,6 +5,8 @@
   import { refreshDevice, socket } from "../../lib/connection.svelte";
   import { t } from "../../lib/i18n.svelte";
   import Icon from "../../components/Icon.svelte";
+  import Group from "../../components/Group.svelte";
+  import ListRow from "../../components/ListRow.svelte";
   import StatusDot from "../../components/StatusDot.svelte";
   import Sheet from "../../components/Sheet.svelte";
   import ConfirmSheet from "../../components/ConfirmSheet.svelte";
@@ -209,7 +211,7 @@
       onlogin={() => void doLogin()}
       onsavetoken={() => void saveManualToken()}
     />
-    <div class="block-actions">
+    <div class="actions">
       <button
         class="primary"
         disabled={busy || !username || !password}
@@ -218,42 +220,33 @@
         {t("login.submit")}
       </button>
       <button class="secondary" onclick={closeForms}>{t("common.cancel")}</button>
+      <button class="text" onclick={() => (manualMode = !manualMode)}>
+        {manualMode ? t("login.manualHide") : t("ma.tokenInstead")}
+      </button>
     </div>
-    <button class="textlink" onclick={() => (manualMode = !manualMode)}>
-      {manualMode ? t("login.manualHide") : t("ma.tokenInstead")}
-    </button>
   </div>
 {/snippet}
 
-<section class="card">
-  <div class="row">
-    <div class="texts">
-      <span class="label">{t("ma.status")}</span>
-      <span class="value" class:ok={connected} class:bad={!connected}>
+<Group title={t("ma.section")}>
+  <ListRow label={t("ma.status")} sub={providerDetail && !connected ? providerDetail : ""}>
+    {#snippet trailing()}
+      <span class="status" class:ok={connected} class:bad={!connected}>
+        <StatusDot tone={connected ? "ok" : "error"} />
         {connected ? t("ma.connected") : t("ma.disconnected")}
       </span>
-    </div>
-    <StatusDot tone={connected ? "ok" : "error"} />
-  </div>
-  {#if providerDetail && !connected}
-    <p class="detail">{providerDetail}</p>
-  {/if}
-
-  <div class="row">
-    <div class="stack">
-      <span class="label">{t("ma.server")}</span>
-      <span class="value nowrap">{url || "—"}</span>
-    </div>
-    {#if !editing}
-      <button class="link" onclick={startEdit}>
-        <span class="link-text">{t("ma.change")}</span>
-      </button>
-    {/if}
-  </div>
+    {/snippet}
+  </ListRow>
+  <ListRow label={t("ma.server")} sub={url || "—"}>
+    {#snippet trailing()}
+      {#if !editing}
+        <button class="text" onclick={startEdit}>{t("ma.change")}</button>
+      {/if}
+    {/snippet}
+  </ListRow>
   {#if editing}
     <div class="block">
       <MaUrlField bind:url={editUrl} bind:probe {probing} oncheck={() => void check()} />
-      <div class="block-actions">
+      <div class="actions">
         <button class="primary" disabled={!editUrl.trim() || probing} onclick={() => void check()}>
           {probing ? t("url.checking") : t("ma.check")}
         </button>
@@ -264,47 +257,33 @@
       {/if}
     </div>
   {/if}
-
-  <div class="row">
-    <div class="stack">
-      <span class="label">{t("ma.player")}</span>
-      <span class="value nowrap">{player || t("ma.auto")}</span>
-    </div>
-    <button
-      class="link"
-      disabled={!url}
-      aria-label={t("ma.pick")}
-      onclick={() => void openPicker()}
-    >
-      <Icon name="chevronDown" size={18} />
-    </button>
-  </div>
-
-  <div class="row">
-    <div class="stack">
-      <span class="label">{t("ma.login")}</span>
-      <span class="value nowrap">{tokenSet ? t("ma.signedIn") : t("ma.noToken")}</span>
-    </div>
-    <button class="link collapses" aria-label={t("ma.relogin")} onclick={startLogin}>
-      <span class="link-text">{t("ma.relogin")}</span>
-      <span class="link-icon"><Icon name="restart" size={18} /></span>
-    </button>
-  </div>
+  <ListRow
+    label={t("ma.player")}
+    sub={player || t("ma.auto")}
+    disabled={!url}
+    onclick={() => void openPicker()}
+  />
+  <ListRow label={t("ma.login")} sub={tokenSet ? t("ma.signedIn") : t("ma.noToken")}>
+    {#snippet trailing()}
+      <button class="text" onclick={startLogin}>{t("ma.relogin")}</button>
+    {/snippet}
+  </ListRow>
   {#if loginOpen && !editing}
     {@render loginBlock()}
   {/if}
-</section>
+</Group>
 
 {#if error}
   <div class="err" role="alert"><Icon name="alert" size={16} /> {error}</div>
 {/if}
 
-<section class="card">
-  <button class="danger" onclick={() => (confirming = true)}>
-    <Icon name="close" size={20} />
-    {t("ma.disconnect")}
-  </button>
-</section>
+<Group>
+  <ListRow label={t("ma.disconnect")}>
+    {#snippet trailing()}
+      <button class="danger" onclick={() => (confirming = true)}>{t("ma.disconnect")}</button>
+    {/snippet}
+  </ListRow>
+</Group>
 
 <Sheet bind:open={pickerOpen} title={t("ma.pick")}>
   <MaPlayerList
@@ -326,118 +305,29 @@
 />
 
 <style>
-  .row {
-    display: flex;
+  .status {
+    display: inline-flex;
     align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-2) 0;
-  }
-  .row {
-    border-top: 1px solid var(--hairline);
-  }
-  .row:first-child {
-    border-top: 0;
-  }
-  .stack {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .texts {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--sp-3);
-  }
-  .label {
-    font-size: 15px;
-    color: var(--text);
+    gap: var(--sp-2);
+    font: var(--t-body);
     white-space: nowrap;
   }
-  .value {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--dim);
-    text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .value.nowrap {
-    text-align: left;
-  }
-  .value.ok {
+  .status.ok {
     color: var(--ok);
   }
-  .value.bad {
+  .status.bad {
     color: var(--danger);
-  }
-  .detail {
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--danger);
-    overflow-wrap: anywhere;
-  }
-  .link {
-    flex: 0 0 auto;
-    min-height: 32px;
-    padding: 0 var(--sp-2);
-    /* the padding is hit area, not layout: the glyphs end on the
-       same right edge as the status dot */
-    margin-right: calc(-1 * var(--sp-2));
-    border-radius: var(--r-8);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--accent-live);
-  }
-  .link:disabled {
-    opacity: 0.45;
-  }
-  .link-icon {
-    display: none;
-  }
-  /* the narrowest phones: the action shrinks to its icon so the
-     value beside it stays whole */
-  @media (max-width: 340px) {
-    .link.collapses .link-text {
-      display: none;
-    }
-    .link.collapses .link-icon {
-      display: flex;
-    }
   }
   .block {
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
-    padding: var(--sp-2) 0;
-    border-top: 1px solid var(--hairline);
+    padding: var(--sp-3) 14px;
   }
-  .block-actions {
+  .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-2);
-  }
-  .textlink {
-    min-height: 44px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--accent-live);
-    text-align: center;
-  }
-  .danger {
-    width: 100%;
-    min-height: 48px;
-    display: flex;
     align-items: center;
-    justify-content: flex-start;
     gap: var(--sp-2);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--danger);
   }
 </style>

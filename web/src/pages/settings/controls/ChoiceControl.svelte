@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { Field, Option } from "../../../lib/protocol";
   import { fieldLabel, fieldValue, setField, valueTexts } from "../../../lib/settings.svelte";
-  import { formatValue, hasPreviews } from "../../../lib/settingsSchema";
+  import { fitsSegmented, formatValue, hasPreviews } from "../../../lib/settingsSchema";
   import Segmented from "../../../components/Segmented.svelte";
   import Sheet from "../../../components/Sheet.svelte";
   import Icon from "../../../components/Icon.svelte";
 
-  // choice: up to three options fit the segmented control, the
-  // rest open a bottom sheet with the option list. Options with
+  // choice: a short set (fitsSegmented) is a segmented control, the
+  // rest opens a bottom sheet with the option list. Options with
   // thumbnails (clock styles) render as image tiles instead.
 
   let {
@@ -23,7 +23,12 @@
   const current = $derived(fieldValue(field.key));
   const text = $derived(formatValue(field, current, valueTexts()));
   const tiles = $derived(hasPreviews(field));
-  const segmented = $derived(!tiles && options.length <= 3);
+  const segmented = $derived(
+    fitsSegmented(
+      options.map((option) => valueTexts().optionLabel(option)),
+      tiles,
+    ),
+  );
 
   let open = $state(false);
 
@@ -102,9 +107,8 @@
     min-height: 36px;
     padding: 0 var(--sp-2);
     border-radius: var(--r-8);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text);
+    font: var(--t-body);
+    color: var(--dim);
   }
   .select .value {
     max-width: 180px;
@@ -127,7 +131,7 @@
     min-height: 48px;
     padding: 0 var(--sp-2);
     border-radius: var(--r-8);
-    font-size: 15px;
+    font: var(--t-body);
     color: var(--text);
   }
   .option.active {
@@ -144,6 +148,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: var(--sp-2);
     width: 100%;
+    padding-top: var(--sp-1);
   }
   .tile {
     display: flex;
@@ -162,7 +167,7 @@
     aspect-ratio: 5 / 3;
     border-radius: var(--r-8);
     border: 1px solid var(--hairline);
-    background: var(--pill);
+    background: var(--surface-2);
     overflow: hidden;
   }
   .thumb img {
@@ -186,10 +191,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--panel);
+    color: var(--accent-ink);
   }
   .name {
-    font-size: 13px;
+    font: var(--t-small);
     color: var(--dim);
     overflow: hidden;
     text-overflow: ellipsis;

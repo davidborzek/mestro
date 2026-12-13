@@ -12,8 +12,11 @@
     type BackupSummary,
   } from "../../lib/backup";
   import Icon from "../../components/Icon.svelte";
+  import Group from "../../components/Group.svelte";
+  import ListRow from "../../components/ListRow.svelte";
+  import SwitchControl from "./controls/SwitchControl.svelte";
 
-  // the System section's Backup card: one file holds everything a
+  // the Backup page: one file holds everything a
   // player needs to come back. Download with a password (the
   // pairing rides along only then), restore after the player has
   // validated the whole archive. The logic lives in lib/backup.ts.
@@ -188,143 +191,173 @@
 </script>
 
 {#if device.backup}
-  <section class="card">
-    <h2>{t("backup.downloadTitle")}</h2>
-    <p>{t("backup.passwordHint")}</p>
-    <div class="password">
-      <input
-        bind:this={passwordField}
-        type={showPassword ? "text" : "password"}
-        bind:value={password}
-        aria-label={t("backup.password")}
-        autocomplete="off"
-      />
-      <button class="secondary" onclick={() => (showPassword = !showPassword)}>
-        {showPassword ? t("backup.hide") : t("backup.show")}
-      </button>
-      <button class="secondary" onclick={copyPassword}>
-        {copied ? t("backup.copied") : t("backup.copy")}
-      </button>
-    </div>
-    {#if copyFailed}
-      <div class="err"><Icon name="alert" size={16} /> {t("backup.copyFallback")}</div>
-    {/if}
-    <label class="check">
-      <input type="checkbox" bind:checked={withoutPassword} />
-      {t("backup.withoutPassword")}
-    </label>
-    {#if plainWarning}
-      <div class="warn"><Icon name="alert" size={16} /> {t("backup.plainWarning")}</div>
-    {/if}
-    <label class="check">
-      <input type="checkbox" bind:checked={extensions} />
-      {t("backup.extensions")}
-    </label>
-    {#if downloading}
-      <span class="pill"><span class="dot pulse"></span> {t("backup.downloading")}</span>
-    {:else}
-      <button class="primary" disabled={!canDownload} onclick={download}>
-        {t("backup.download")}
-      </button>
-    {/if}
-    {#if downloadError}
-      <div class="err">
-        <Icon name="alert" size={16} />
-        {t("backup.downloadFailed", { reason: downloadError })}
+  <Group title={t("backup.downloadTitle")}>
+    <div class="block">
+      <div class="password">
+        <input
+          bind:this={passwordField}
+          type={showPassword ? "text" : "password"}
+          bind:value={password}
+          aria-label={t("backup.password")}
+          autocomplete="off"
+        />
+        <button class="secondary" onclick={() => (showPassword = !showPassword)}>
+          {showPassword ? t("backup.hide") : t("backup.show")}
+        </button>
+        <button class="secondary" onclick={copyPassword}>
+          {copied ? t("backup.copied") : t("backup.copy")}
+        </button>
       </div>
-      {#if extensions && downloadError.includes("too large")}
-        <div class="warn">
-          <Icon name="alert" size={16} />
-          {t("backup.tooLargeHint")}
-        </div>
+      <p class="help">{t("backup.passwordHint")}</p>
+      {#if copyFailed}
+        <div class="err"><Icon name="alert" size={16} /> {t("backup.copyFallback")}</div>
       {/if}
+    </div>
+    <ListRow label={t("backup.extensions")} chevron={false}>
+      {#snippet trailing()}
+        <SwitchControl
+          label={t("backup.extensions")}
+          value={extensions}
+          onchange={(next) => (extensions = next)}
+        />
+      {/snippet}
+    </ListRow>
+    <ListRow label={t("backup.withoutPassword")} chevron={false}>
+      {#snippet trailing()}
+        <SwitchControl
+          label={t("backup.withoutPassword")}
+          value={withoutPassword}
+          onchange={(next) => (withoutPassword = next)}
+        />
+      {/snippet}
+    </ListRow>
+    {#if plainWarning}
+      <div class="block">
+        <div class="warn"><Icon name="alert" size={16} /> {t("backup.plainWarning")}</div>
+      </div>
     {/if}
-  </section>
+    <div class="block">
+      {#if downloading}
+        <span class="pill"><span class="dot pulse"></span> {t("backup.downloading")}</span>
+      {:else}
+        <button class="primary" disabled={!canDownload} onclick={download}>
+          {t("backup.download")}
+        </button>
+      {/if}
+      {#if downloadError}
+        <div class="err">
+          <Icon name="alert" size={16} />
+          {t("backup.downloadFailed", { reason: downloadError })}
+        </div>
+        {#if extensions && downloadError.includes("too large")}
+          <div class="warn">
+            <Icon name="alert" size={16} />
+            {t("backup.tooLargeHint")}
+          </div>
+        {/if}
+      {/if}
+    </div>
+  </Group>
 
-  <section class="card">
-    <h2>{t("backup.restoreTitle")}</h2>
+  <Group title={t("backup.restoreTitle")}>
     {#if phase === "idle" || phase === "error"}
       <label class="picker">
         <input class="file" type="file" onchange={pick} aria-label={t("backup.pickFile")} />
-        <span class="choose"><Icon name="upload" size={20} /> {t("backup.pickFile")}</span>
-        {#if file}
-          <span class="picked"><strong class="name">{file.name}</strong></span>
-        {/if}
+        <ListRow label={t("backup.fromFile")} sub={file ? file.name : t("backup.fromFileHelp")}>
+          {#snippet trailing()}
+            <span class="choose"><Icon name="upload" size={18} /> {t("backup.pickFile")}</span>
+          {/snippet}
+        </ListRow>
       </label>
       {#if phase === "error"}
-        <div class="err">
-          <Icon name="alert" size={16} />
-          {t("backup.restoreFailed", { reason: restoreError })}
+        <div class="block">
+          <div class="err">
+            <Icon name="alert" size={16} />
+            {t("backup.restoreFailed", { reason: restoreError })}
+          </div>
+          <div class="actions">
+            {#if file}
+              <button
+                class="primary"
+                onclick={() => {
+                  const retry = file;
+                  if (retry) void inspect(retry, "");
+                }}
+              >
+                {t("backup.retry")}
+              </button>
+            {/if}
+            <button class="secondary" onclick={resetPicker}>{t("backup.anotherFile")}</button>
+          </div>
         </div>
-        {#if file}
-          <button
-            class="primary"
-            onclick={() => {
-              const retry = file;
-              if (retry) void inspect(retry, "");
-            }}
-          >
-            {t("backup.retry")}
-          </button>
-        {/if}
-        <button class="secondary" onclick={resetPicker}>{t("backup.anotherFile")}</button>
       {/if}
     {:else if phase === "inspecting"}
-      <span class="pill"><span class="dot pulse"></span> {t("backup.inspecting")}</span>
+      <div class="block">
+        <span class="pill"><span class="dot pulse"></span> {t("backup.inspecting")}</span>
+      </div>
     {:else if phase === "confirm"}
       {#if needsPassword}
-        {#if wrongPassword}
-          <div class="err"><Icon name="alert" size={16} /> {t("backup.wrongPassword")}</div>
-        {/if}
-        <div class="password">
-          <input
-            type="password"
-            bind:value={restorePassword}
-            aria-label={t("backup.password")}
-            autocomplete="off"
-          />
-          <button class="primary" disabled={!restorePassword} onclick={inspectAgain}>
-            {t("backup.check")}
-          </button>
+        <div class="block">
+          {#if wrongPassword}
+            <div class="err"><Icon name="alert" size={16} /> {t("backup.wrongPassword")}</div>
+          {/if}
+          <div class="password">
+            <input
+              type="password"
+              bind:value={restorePassword}
+              aria-label={t("backup.password")}
+              autocomplete="off"
+            />
+            <button class="primary" disabled={!restorePassword} onclick={inspectAgain}>
+              {t("backup.check")}
+            </button>
+          </div>
         </div>
       {:else if summary}
-        <dl class="summary">
-          <div class="line">
-            <dt>{t("backup.summaryDate")}</dt>
-            <dd>{createdLabel}</dd>
-          </div>
-          <div class="line">
-            <dt>{t("backup.summaryVersion")}</dt>
-            <dd>{summary.mestro}</dd>
-          </div>
-          <div class="line">
-            <dt>{t("backup.summaryFiles")}</dt>
-            <dd>{summary.files}</dd>
-          </div>
-          <div class="line">
-            <dt>{t("backup.summarySize")}</dt>
-            <dd>{formatSize(summary.bytes)}</dd>
-          </div>
-          {#if summary.extensions}
-            <div class="line">
-              <dt></dt>
-              <dd>{t("backup.extensionsIn")}</dd>
-            </div>
-          {/if}
-        </dl>
-        <p>{t("backup.replaceHint")}</p>
-        <button class="primary" onclick={restore}>{t("backup.confirm")}</button>
+        <ListRow label={t("backup.summaryDate")} chevron={false}>
+          {#snippet trailing()}<span class="val">{createdLabel}</span>{/snippet}
+        </ListRow>
+        <ListRow label={t("backup.summaryVersion")} chevron={false}>
+          {#snippet trailing()}<span class="val">{summary?.mestro}</span>{/snippet}
+        </ListRow>
+        <ListRow label={t("backup.summaryFiles")} chevron={false}>
+          {#snippet trailing()}<span class="val">{summary?.files}</span>{/snippet}
+        </ListRow>
+        <ListRow label={t("backup.summarySize")} chevron={false}>
+          {#snippet trailing()}<span class="val">{formatSize(summary?.bytes ?? 0)}</span>{/snippet}
+        </ListRow>
+        {#if summary.extensions}
+          <ListRow label={t("backup.extensionsIn")} chevron={false} />
+        {/if}
+        <div class="block">
+          <p class="help">{t("backup.replaceHint")}</p>
+          <button class="primary" onclick={restore}>{t("backup.confirm")}</button>
+        </div>
       {/if}
     {:else if phase === "restoring"}
-      <p>{t("backup.restoring", { percent: String(percent) })}</p>
-      <progress max="100" value={percent}></progress>
+      <div class="block">
+        <p class="help">{t("backup.restoring", { percent: String(percent) })}</p>
+        <progress max="100" value={percent}></progress>
+      </div>
     {:else if phase === "restarting"}
-      <span class="pill"><span class="dot pulse"></span> {t("backup.restarting")}</span>
+      <div class="block">
+        <span class="pill"><span class="dot pulse"></span> {t("backup.restarting")}</span>
+      </div>
     {/if}
-  </section>
+  </Group>
 {/if}
 
 <style>
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    padding: var(--sp-3) 14px;
+  }
+  .help {
+    font: var(--t-small);
+    color: var(--mute);
+  }
   /* on a narrow phone the buttons drop below the field instead of
      squeezing it to nothing */
   .password {
@@ -335,49 +368,36 @@
   .password input {
     flex: 1 1 180px;
     min-width: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: 0.04em;
   }
   .password button {
     flex: 0 0 auto;
-    padding: 0 var(--sp-4);
-  }
-  /* same as the reset sheet's: the global input rule (full width,
-     48px) must not stretch a checkbox */
-  .check {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    min-height: 44px;
-    font-size: 15px;
-    color: var(--text);
-    cursor: pointer;
-  }
-  .check input {
-    width: 20px;
-    height: 20px;
-    flex: 0 0 auto;
-    accent-color: var(--accent-live);
   }
   .warn,
   .err {
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--r-14);
-    font-size: 14px;
+    font: var(--t-small);
+    color: var(--danger);
   }
   .warn {
-    border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
-    color: var(--danger);
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-10);
+    background: var(--danger-soft);
   }
-  .err {
-    border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
-    color: var(--danger);
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
   }
   .picker {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
+    display: block;
+    cursor: pointer;
+  }
+  .picker:focus-within {
+    background: var(--hover);
   }
   .file {
     position: absolute;
@@ -386,45 +406,20 @@
     opacity: 0;
   }
   .choose {
-    align-self: flex-start;
-    min-height: 44px;
     display: inline-flex;
     align-items: center;
     gap: var(--sp-2);
-    padding: 0 var(--sp-4);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-14);
+    padding: 6px var(--sp-3);
+    border-radius: var(--r-10);
+    background: var(--surface-2);
+    font: var(--t-small);
+    font-weight: 600;
     color: var(--text);
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color var(--t-press) var(--ease);
+    white-space: nowrap;
   }
-  .picker:focus-within .choose {
-    border-color: var(--accent-live);
-  }
-  .picked {
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-  .summary {
-    display: flex;
-    flex-direction: column;
-  }
-  .summary .line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    min-height: 36px;
-  }
-  .summary dt {
-    font-size: 15px;
+  .val {
+    font: var(--t-body);
     color: var(--dim);
-  }
-  .summary dd {
-    font-size: 15px;
-    font-weight: 600;
     text-align: right;
     overflow-wrap: anywhere;
   }

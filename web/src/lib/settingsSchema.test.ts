@@ -3,7 +3,9 @@ import {
   basePinned,
   createFieldWriter,
   createSettingsFeed,
+  fieldRuns,
   fieldVisible,
+  fitsSegmented,
   formatValue,
   hasPreviews,
   percentToShown,
@@ -412,4 +414,31 @@ test("hasPreviews detects thumbnail options", () => {
     kind: { type: "number", min: 1, max: 100, step: 1, unit: "%" },
   };
   expect(hasPreviews(number)).toBe(false);
+});
+
+test("fitsSegmented keeps short choices inline and long ones in the chooser", () => {
+  expect(fitsSegmented(["Side", "Fullbleed"], false)).toBe(true);
+  expect(fitsSegmented(["Off", "LED", "Thin", "Matrix"], false)).toBe(true);
+  expect(fitsSegmented(["Durchscheinend", "Deckend"], false)).toBe(true);
+  // five anchors, long labels, a single option, thumbnails: no
+  expect(fitsSegmented(["Bottom", "Top", "Left", "Right", "Center"], false)).toBe(false);
+  expect(fitsSegmented(["Zufallswiedergabe", "Wiederholen", "Weiter"], false)).toBe(false);
+  expect(fitsSegmented(["Only"], false)).toBe(false);
+  expect(fitsSegmented(["Digital", "Analog"], true)).toBe(false);
+});
+
+test("fieldRuns splits a section into runs of equal sub-group", () => {
+  const field = (key: string, group?: string): Field => ({
+    key,
+    label: key,
+    group,
+    kind: { type: "bool" },
+  });
+  const runs = fieldRuns([field("a", "x"), field("b", "x"), field("c", "y"), field("d")]);
+  expect(runs.map((run) => [run.group, run.fields.map((f) => f.key)])).toEqual([
+    ["x", ["a", "b"]],
+    ["y", ["c"]],
+    [null, ["d"]],
+  ]);
+  expect(fieldRuns([])).toEqual([]);
 });

@@ -70,7 +70,7 @@
     display: flex;
     align-items: center;
     gap: var(--sp-3);
-    width: 100%;
+    width: min(100%, 240px);
   }
   input {
     flex: 1 1 auto;
@@ -85,7 +85,7 @@
     flex: 0 0 auto;
     min-width: 5ch;
     text-align: right;
-    font-size: 13px;
+    font: var(--t-small);
     font-variant-numeric: tabular-nums;
     color: var(--dim);
   }

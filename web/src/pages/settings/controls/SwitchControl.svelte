@@ -1,5 +1,6 @@
 <script lang="ts">
-  // the bool toggle: pill track, the knob slides, accent when on
+  // the bool toggle: pill track, the knob slides, accent when on.
+  // A real button with role=switch: Space/Enter flip it
 
   let {
     label,
@@ -29,37 +30,44 @@
 <style>
   .switch {
     flex: 0 0 auto;
-    width: 52px;
-    height: 32px;
-    border-radius: 16px;
-    background: var(--track);
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
     position: relative;
     transition: background var(--t-press) var(--ease);
   }
   .knob {
     position: absolute;
-    left: 3px;
-    top: 3px;
-    width: 26px;
-    height: 26px;
+    left: 2px;
+    top: 2px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    background: var(--mute);
+    background: var(--dim);
     transition:
       transform var(--t-press) var(--ease),
       background var(--t-press) var(--ease);
   }
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
   .switch.on {
     background: var(--accent-live);
+    border-color: var(--accent-live);
   }
   .switch.on .knob {
-    transform: translateX(20px);
+    transform: translateX(18px);
     background: var(--accent-ink);
   }
   .switch:active:not(:disabled) .knob {
     transform: scale(0.92);
   }
   .switch.on:active:not(:disabled) .knob {
-    transform: translateX(20px) scale(0.92);
+    transform: translateX(18px) scale(0.92);
   }
   .switch:disabled {
     opacity: 0.4;

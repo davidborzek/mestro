@@ -243,9 +243,8 @@
     column-gap: var(--sp-2);
     min-height: 48px;
     padding: 0 var(--sp-2);
-    border-radius: var(--r-14);
-    background: var(--glass);
-    border: 1px solid var(--hairline);
+    border-radius: var(--r-10);
+    background: var(--surface-2);
     /* the crossed rows glide into place; the dragged one follows
          the pointer directly (see .dragging). Under
          prefers-reduced-motion the theme zeroes every transition */
@@ -275,8 +274,7 @@
   .item.dragging {
     transition: none;
     z-index: 1;
-    border-color: transparent;
-    background: var(--panel);
+    background: var(--hover);
     box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
   }
 
@@ -318,8 +316,7 @@
     width: 64px;
     aspect-ratio: 16 / 10;
     border-radius: var(--r-8);
-    border: 1px solid var(--hairline);
-    background: var(--pill);
+    background: var(--bg);
     overflow: hidden;
   }
   .thumb img {
@@ -342,8 +339,8 @@
   .name {
     min-width: 0;
     flex: 0 1 auto;
-    font-size: 15px;
-    font-weight: 600;
+    font: var(--t-body);
+    font-weight: 500;
     color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -356,9 +353,10 @@
     align-items: center;
     min-height: 36px;
     padding: 0 var(--sp-3);
-    border-radius: 18px;
-    background: var(--pill);
-    font-size: 14px;
+    border-radius: var(--r-8);
+    background: var(--hover);
+    font: var(--t-small);
+    font-weight: 550;
   }
 
   /* ── the available pool: same grid, dashed, plus to append ── */
@@ -369,15 +367,13 @@
     padding-top: var(--sp-2);
   }
   .hint {
-    font-size: 11px;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
+    font: var(--t-head);
     color: var(--mute);
   }
   .item.pool {
     width: 100%;
     background: none;
-    border-style: dashed;
+    border: 1px dashed var(--line-strong);
     text-align: left;
   }
   .item.pool .name {

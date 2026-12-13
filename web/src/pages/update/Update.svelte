@@ -3,6 +3,8 @@
   import type { HelloData } from "../../lib/protocol";
   import { t } from "../../lib/i18n.svelte";
   import Icon from "../../components/Icon.svelte";
+  import Group from "../../components/Group.svelte";
+  import ListRow from "../../components/ListRow.svelte";
 
   type Phase = "idle" | "uploading" | "rebooting" | "done" | "error";
 
@@ -89,45 +91,80 @@
   }
 </script>
 
-<section class="card update">
-  <h2>{t("update.title")}</h2>
-  <p>{t("update.current", { version: device.version })}</p>
+<Group title={t("update.title")}>
+  <ListRow label={t("info.version")} chevron={false}>
+    {#snippet trailing()}<span class="val">{device.version}</span>{/snippet}
+  </ListRow>
 
   {#if phase === "idle" || phase === "error"}
-    <p>{t("update.lead")}</p>
     <label class="picker">
-      <!-- the native input is invisible; the button carries it -->
+      <!-- the native input is invisible; the row carries it -->
       <input class="file" type="file" onchange={pick} aria-label={t("update.chooseFile")} />
-      <span class="choose"><Icon name="upload" size={20} /> {t("update.chooseFile")}</span>
-      {#if file}
-        <span class="picked">
-          <strong class="name">{file.name}</strong>
-          <span class="size">{formatSize(file.size)}</span>
-        </span>
-      {/if}
+      <ListRow
+        label={t("update.chooseFile")}
+        sub={file ? `${file.name} · ${formatSize(file.size)}` : t("update.lead")}
+      >
+        {#snippet trailing()}
+          <span class="choose"><Icon name="upload" size={18} /></span>
+        {/snippet}
+      </ListRow>
     </label>
-    {#if phase === "error"}
-      <div class="err"><Icon name="alert" size={16} /> {t("update.error", { reason })}</div>
-    {/if}
-    <button class="primary" disabled={!file} onclick={upload}>
-      {phase === "error" ? t("update.retry") : t("update.start")}
-    </button>
+    <div class="block">
+      {#if phase === "error"}
+        <div class="err"><Icon name="alert" size={16} /> {t("update.error", { reason })}</div>
+      {/if}
+      <button class="primary" disabled={!file} onclick={upload}>
+        {phase === "error" ? t("update.retry") : t("update.start")}
+      </button>
+    </div>
   {:else if phase === "uploading"}
-    <p>{t("update.uploading", { percent: String(percent) })}</p>
-    <progress max="100" value={percent}></progress>
-    <div class="note">{t("update.keepOpen")}</div>
+    <div class="block">
+      <p class="help">{t("update.uploading", { percent: String(percent) })}</p>
+      <progress max="100" value={percent}></progress>
+      <p class="help">{t("update.keepOpen")}</p>
+    </div>
   {:else if phase === "rebooting"}
-    <div class="pill"><span class="dot pulse"></span> {t("update.rebooting")}</div>
+    <div class="block">
+      <div class="pill"><span class="dot pulse"></span> {t("update.rebooting")}</div>
+    </div>
   {:else}
-    <div class="pill ok"><span class="dot"></span> {t("update.done", { version: newVersion })}</div>
+    <div class="block">
+      <div class="pill ok">
+        <span class="dot"></span>
+        {t("update.done", { version: newVersion })}
+      </div>
+    </div>
   {/if}
-</section>
+</Group>
 
 <style>
-  .picker {
+  .block {
     display: flex;
     flex-direction: column;
+    gap: var(--sp-3);
+    padding: var(--sp-3) 14px;
+  }
+  .help {
+    font: var(--t-small);
+    color: var(--mute);
+  }
+  .err {
+    display: flex;
+    align-items: center;
     gap: var(--sp-2);
+    font: var(--t-small);
+    color: var(--danger);
+  }
+  .val {
+    font: var(--t-body);
+    color: var(--dim);
+  }
+  .picker {
+    display: block;
+    cursor: pointer;
+  }
+  .picker:focus-within {
+    background: var(--hover);
   }
   .file {
     position: absolute;
@@ -136,36 +173,13 @@
     opacity: 0;
   }
   .choose {
-    align-self: flex-start;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    padding: 0 var(--sp-4);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-14);
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 32px;
+    border-radius: var(--r-10);
+    background: var(--surface-2);
     color: var(--text);
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color var(--t-press) var(--ease);
-  }
-  .picker:focus-within .choose {
-    border-color: var(--accent-live);
-  }
-  .picked {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-  .picked .name {
-    font-weight: 600;
-  }
-  .picked .size {
-    color: var(--mute);
-    font-variant-numeric: tabular-nums;
   }
   progress {
     width: 100%;

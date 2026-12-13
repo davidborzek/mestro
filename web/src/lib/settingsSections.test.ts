@@ -2,86 +2,93 @@ import { describe, expect, test } from "bun:test";
 import {
   availableDeviceSections,
   openDeviceSection,
-  systemBlocks,
   systemSummaryText,
+  type DeviceSectionFacts,
 } from "./settingsSections";
 
+const full: DeviceSectionFacts = {
+  audioOutput: true,
+  timezone: true,
+  wifi: true,
+  backup: true,
+  ota: true,
+};
+const bare: DeviceSectionFacts = {
+  audioOutput: false,
+  timezone: false,
+  wifi: false,
+  backup: false,
+  ota: false,
+};
+
 describe("availableDeviceSections", () => {
-  test("lists audio, system, info in that order when the build has the audio output", () => {
-    expect(availableDeviceSections({ audioOutput: true })).toEqual(["audio", "system", "info"]);
+  test("a full build lists every device section in order", () => {
+    expect(availableDeviceSections(full)).toEqual([
+      "audio",
+      "network",
+      "backup",
+      "update",
+      "diagnostics",
+      "reset",
+    ]);
   });
 
-  test("drops audio on a build without it, system and info are always there", () => {
-    expect(availableDeviceSections({ audioOutput: false })).toEqual(["system", "info"]);
+  test("a bare build keeps diagnostics and reset (the restart is always there)", () => {
+    expect(availableDeviceSections(bare)).toEqual(["diagnostics", "reset"]);
+  });
+
+  test("network needs the wifi lane or the timezone picker", () => {
+    expect(availableDeviceSections({ ...bare, wifi: true })).toContain("network");
+    expect(availableDeviceSections({ ...bare, timezone: true })).toContain("network");
+    expect(availableDeviceSections(bare)).not.toContain("network");
+  });
+
+  test("audio, backup and update follow their capability", () => {
+    expect(availableDeviceSections({ ...bare, audioOutput: true })).toContain("audio");
+    expect(availableDeviceSections({ ...bare, backup: true })).toContain("backup");
+    expect(availableDeviceSections({ ...bare, ota: true })).toContain("update");
   });
 });
 
 describe("openDeviceSection", () => {
   test("opens the device sections this build has", () => {
-    expect(openDeviceSection("audio", { audioOutput: true })).toBe("audio");
-    expect(openDeviceSection("system", { audioOutput: true })).toBe("system");
-    expect(openDeviceSection("info", { audioOutput: true })).toBe("info");
+    for (const id of ["audio", "network", "backup", "update", "diagnostics", "reset"]) {
+      expect(openDeviceSection(id, full)).toBe(id as never);
+    }
   });
 
   test("an unavailable device section is treated like an unknown one", () => {
-    expect(openDeviceSection("audio", { audioOutput: false })).toBeNull();
-    expect(openDeviceSection("system", { audioOutput: false })).toBe("system");
-    expect(openDeviceSection("info", { audioOutput: false })).toBe("info");
+    expect(openDeviceSection("audio", bare)).toBeNull();
+    expect(openDeviceSection("backup", bare)).toBeNull();
+    expect(openDeviceSection("diagnostics", bare)).toBe("diagnostics");
   });
 
-  test("schema, connection, unknown and no section are not device sections", () => {
-    const facts = { audioOutput: true };
-    expect(openDeviceSection("vu", facts)).toBeNull();
-    expect(openDeviceSection("connection", facts)).toBeNull();
-    expect(openDeviceSection("nope", facts)).toBeNull();
-    expect(openDeviceSection(null, facts)).toBeNull();
-  });
-});
-
-describe("systemBlocks", () => {
-  test("a full build shows every block", () => {
-    expect(systemBlocks({ timezone: true, wifi: true, factoryReset: true })).toEqual({
-      timezone: true,
-      wifi: true,
-      network: true,
-      factoryReset: true,
-    });
-  });
-
-  test("the network card needs the timezone or the wifi lane", () => {
-    expect(systemBlocks({ timezone: true, wifi: false, factoryReset: false }).network).toBe(true);
-    expect(systemBlocks({ timezone: false, wifi: true, factoryReset: false }).network).toBe(true);
-    expect(systemBlocks({ timezone: false, wifi: false, factoryReset: false })).toEqual({
-      timezone: false,
-      wifi: false,
-      network: false,
-      factoryReset: false,
-    });
-  });
-
-  test("the danger zone follows the factory reset capability alone", () => {
-    expect(systemBlocks({ timezone: false, wifi: false, factoryReset: true }).factoryReset).toBe(
-      true,
-    );
+  test("schema, connection, legacy, unknown and no section are not device sections", () => {
+    expect(openDeviceSection("vu", full)).toBeNull();
+    expect(openDeviceSection("connection", full)).toBeNull();
+    expect(openDeviceSection("system", full)).toBeNull();
+    expect(openDeviceSection("info", full)).toBeNull();
+    expect(openDeviceSection("nope", full)).toBeNull();
+    expect(openDeviceSection(null, full)).toBeNull();
   });
 });
 
 describe("systemSummaryText", () => {
-  const full = { timezone: true, wifi: true, factoryReset: true };
+  const facts = { timezone: true, wifi: true };
 
   test("prefers the wifi network", () => {
-    expect(systemSummaryText(full, "HomeNet", "Europe/Berlin")).toBe("HomeNet");
+    expect(systemSummaryText(facts, "HomeNet", "Europe/Berlin")).toBe("HomeNet");
   });
 
   test("falls back to the timezone while the network is unknown or absent", () => {
-    expect(systemSummaryText(full, "", "Europe/Berlin")).toBe("Europe/Berlin");
-    expect(systemSummaryText({ ...full, wifi: false }, "HomeNet", "Europe/Berlin")).toBe(
+    expect(systemSummaryText(facts, "", "Europe/Berlin")).toBe("Europe/Berlin");
+    expect(systemSummaryText({ ...facts, wifi: false }, "HomeNet", "Europe/Berlin")).toBe(
       "Europe/Berlin",
     );
   });
 
   test("is empty when neither is known or the capability is missing", () => {
-    expect(systemSummaryText(full, "", null)).toBe("");
-    expect(systemSummaryText({ ...full, timezone: false }, "", "Europe/Berlin")).toBe("");
+    expect(systemSummaryText(facts, "", null)).toBe("");
+    expect(systemSummaryText({ ...facts, timezone: false }, "", "Europe/Berlin")).toBe("");
   });
 });

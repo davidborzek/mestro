@@ -28,9 +28,14 @@ export const RESERVED_PATHS = [
   "/diagnostics",
 ];
 
-// legacy paths fold onto their new home (the System hub became
-// the settings Info section) so old links keep working
-const REDIRECTS: Record<string, string> = { "/system": "/settings/info" };
+// legacy paths fold onto their new home so old links keep working:
+// the System hub (/system) and the Info section became Diagnostics,
+// the System section became Network & time
+const REDIRECTS: Record<string, string> = {
+  "/system": "/settings/diagnostics",
+  "/settings/info": "/settings/diagnostics",
+  "/settings/system": "/settings/network",
+};
 
 function normalize(pathname: string): string {
   return pathname.replace(/\/+$/, "") || "/";

@@ -9,21 +9,32 @@ import {
   createFieldWriter,
   createSettingsFeed,
   fieldVisible,
+  formatValue,
   readPath,
   type Capabilities,
   type ValueTexts,
 } from "./settingsSchema";
-import { t, tf } from "./i18n.svelte";
+import { getLocale, t, tf } from "./i18n.svelte";
 import { localizeProviderStatus, PROVIDER_DETAILS } from "./maConnection";
 import { route } from "./router.svelte";
 import {
   AUDIO_SECTION_ID,
-  INFO_SECTION_ID,
+  BACKUP_SECTION_ID,
+  DIAGNOSTICS_SECTION_ID,
   MA_SECTION_ID,
+  NETWORK_SECTION_ID,
   openDeviceSection,
-  SYSTEM_SECTION_ID,
+  RESET_SECTION_ID,
+  UPDATE_SECTION_ID,
   type DeviceSectionFacts,
 } from "./settingsSections";
+import type { OverviewGroupId } from "./settingsOverview";
+import { statusLine, type StatusContext } from "./settingsStatus";
+import { maSummary } from "./maConnection";
+import { currentOutput } from "./audio";
+import { audioOutputs } from "./audioOutputs.svelte";
+import { remoteState } from "./remoteState.svelte";
+import { systemSummary } from "./systemFacts.svelte";
 
 export const settingsStore = $state({
   schema: null as Schema | null,
@@ -86,6 +97,17 @@ export function fieldLabel(field: Field): string {
   return tf(match ? `settings.vu.${match[1]}` : `settings.${field.key}`, field.label);
 }
 
+// the one-line help under a field, in the UI language: the i18n key
+// first, the schema's English text only for a language without one
+export function fieldHelp(field: Field): string {
+  return tf(`settings.${field.key}.help`, field.help ?? "");
+}
+
+// a sub-group's heading
+export function groupTitle(id: string): string {
+  return tf(`settings.group.${id}`, id);
+}
+
 export function sectionTitle(title: string, id: string): string {
   return tf(`settings.section.${id}`, title);
 }
@@ -108,18 +130,42 @@ export function skinLabel(skin: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export function deviceSectionFacts(): DeviceSectionFacts {
-  return { audioOutput: device.audioOutput };
+const OVERVIEW_GROUP_KEYS = {
+  music: "overview.music",
+  screen: "overview.screen",
+  appearance: "overview.appearance",
+  device: "overview.device",
+} as const;
+
+export function overviewGroupTitle(id: OverviewGroupId): string {
+  return t(OVERVIEW_GROUP_KEYS[id]);
 }
+
+export function deviceSectionFacts(): DeviceSectionFacts {
+  return {
+    audioOutput: device.audioOutput,
+    timezone: device.timezone,
+    wifi: device.wifi,
+    backup: device.backup,
+    ota: device.ota,
+  };
+}
+
+const DEVICE_TITLE_KEYS = {
+  [AUDIO_SECTION_ID]: "audio.section",
+  [NETWORK_SECTION_ID]: "system.network",
+  [BACKUP_SECTION_ID]: "backup.section",
+  [UPDATE_SECTION_ID]: "update.section",
+  [DIAGNOSTICS_SECTION_ID]: "info.diag",
+  [RESET_SECTION_ID]: "reset.section",
+} as const;
 
 // a section's localized title, falling back to the page title
 // (also for a device section this build does not have)
 export function sectionTitleOf(id: string | null): string {
   if (id === MA_SECTION_ID) return t("ma.section");
   const deviceSection = openDeviceSection(id, deviceSectionFacts());
-  if (deviceSection === AUDIO_SECTION_ID) return t("audio.section");
-  if (deviceSection === SYSTEM_SECTION_ID) return t("system.section");
-  if (deviceSection === INFO_SECTION_ID) return t("info.section");
+  if (deviceSection) return t(DEVICE_TITLE_KEYS[deviceSection]);
   const section = settingsStore.schema?.sections.find((candidate) => candidate.id === id);
   return section ? sectionTitle(section.title, section.id) : t("settings.title");
 }
@@ -242,4 +288,42 @@ export function providerStatusText(status: string): string {
     },
     details,
   );
+}
+
+// the Music Assistant row's status: connected · player, else the
+// (localized) provider error
+export function connectionSummary(): string {
+  if (!settingsStore.state) return "";
+  return maSummary(
+    {
+      connected: remoteState.connected,
+      player: String(readPath(settingsStore.state.config, "music-assistant.player") ?? ""),
+      providerStatus: providerStatusText(settingsStore.state.provider_status),
+    },
+    { connected: t("ma.connected"), notConnected: t("ma.disconnected") },
+  );
+}
+
+// the localized label of the option a choice setting holds
+function choiceText(key: string): string {
+  const field = settingsStore.schema?.sections
+    .flatMap((section) => section.fields)
+    .find((candidate) => candidate.key === key);
+  return field ? formatValue(field, fieldValue(key), valueTexts()) : "";
+}
+
+// the overview's status line of one section, from the live values
+export function sectionStatus(sectionId: string): string {
+  const context: StatusContext = {
+    value: fieldValue,
+    choice: choiceText,
+    skin: skinLabel,
+    t: (key, vars) => t(key, vars),
+    decimal: (value) => new Intl.NumberFormat(getLocale()).format(value),
+    maSummary: connectionSummary(),
+    audioOutput: currentOutput(audioOutputs.outputs)?.name ?? "",
+    networkSummary: systemSummary(),
+    version: device.version,
+  };
+  return statusLine(sectionId, context);
 }

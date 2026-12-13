@@ -90,10 +90,10 @@ describe("matchRoute", () => {
       section: null,
       skin: null,
     });
-    expect(matchRoute("/settings/info")).toEqual({
+    expect(matchRoute("/settings/diagnostics")).toEqual({
       page: "settings",
-      path: "/settings/info",
-      section: "info",
+      path: "/settings/diagnostics",
+      section: "diagnostics",
       skin: null,
     });
     expect(matchRoute("/settings/vu")).toEqual({
@@ -111,7 +111,7 @@ describe("matchRoute", () => {
   });
 
   test("the device sections are plain settings sections", () => {
-    for (const section of ["audio", "system"]) {
+    for (const section of ["audio", "network"]) {
       expect(matchRoute(`/settings/${section}`)).toEqual({
         page: "settings",
         path: `/settings/${section}`,
@@ -121,8 +121,30 @@ describe("matchRoute", () => {
     }
   });
 
-  test("the legacy /system path redirects to the info section", () => {
-    expect(matchRoute("/system")).toEqual(matchRoute("/settings/info"));
+  test("the legacy /system path redirects to the diagnostics section", () => {
+    expect(matchRoute("/system")).toEqual(matchRoute("/settings/diagnostics"));
+  });
+
+  test("the old Info and System sections redirect to their new pages", () => {
+    expect(matchRoute("/settings/info")).toEqual(matchRoute("/settings/diagnostics"));
+    expect(matchRoute("/settings/system")).toEqual(matchRoute("/settings/network"));
+    expect(matchRoute("/settings/system/")).toEqual(matchRoute("/settings/network"));
+    expect(matchRoute("/settings/info")).toMatchObject({
+      path: "/settings/diagnostics",
+      section: "diagnostics",
+    });
+  });
+
+  test("a legacy settings link in the history is rewritten in place", () => {
+    const { history, routes, router } = setup("/settings");
+    router.navigate("/settings/system");
+    expect(history.entries).toHaveLength(1);
+    expect(history.entries[0]?.url).toBe("/settings/network");
+    expect(last(routes)).toMatchObject({ page: "settings", section: "network" });
+
+    const deepLink = setup("/settings/info");
+    expect(deepLink.history.entries[0]?.url).toBe("/settings/diagnostics");
+    expect(deepLink.routes[0]).toMatchObject({ section: "diagnostics" });
   });
 
   test("the wifi setup route matches", () => {
@@ -210,12 +232,12 @@ describe("navigate", () => {
     const { history, routes, router } = setup("/");
     router.navigate("/system");
     expect(history.entries).toHaveLength(1);
-    expect(history.entries[0]).toMatchObject({ url: "/settings/info", state: { d: 0 } });
-    expect(last(routes)).toMatchObject({ page: "settings", section: "info" });
+    expect(history.entries[0]).toMatchObject({ url: "/settings/diagnostics", state: { d: 0 } });
+    expect(last(routes)).toMatchObject({ page: "settings", section: "diagnostics" });
   });
 
   test("a redirected path already on its target is a no-op", () => {
-    const { history, routes, router } = setup("/settings/info");
+    const { history, routes, router } = setup("/settings/diagnostics");
     router.navigate("/system");
     expect(history.entries).toHaveLength(1);
     expect(routes).toHaveLength(1);
@@ -236,7 +258,7 @@ describe("navigate", () => {
 
   test("an unknown path on popstate is replaced with /", () => {
     const { history, routes, router } = setup("/settings");
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
 
     history.entries[0].url = "/ws";
     history.back();
@@ -246,25 +268,25 @@ describe("navigate", () => {
 
   test("a legacy /system entry on popstate is rewritten to its target", () => {
     const { history, routes, router } = setup("/settings");
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
 
     history.entries[0].url = "/system";
     history.back();
-    expect(history.entries[0]?.url).toBe("/settings/info");
-    expect(last(routes)).toMatchObject({ page: "settings", section: "info" });
+    expect(history.entries[0]?.url).toBe("/settings/diagnostics");
+    expect(last(routes)).toMatchObject({ page: "settings", section: "diagnostics" });
   });
 
-  test("a /system deep link is adopted as the info section", () => {
+  test("a /system deep link is adopted as the diagnostics section", () => {
     const { history, routes } = setup("/system");
-    expect(history.entries[0]?.url).toBe("/settings/info");
-    expect(routes[0]).toMatchObject({ page: "settings", section: "info" });
+    expect(history.entries[0]?.url).toBe("/settings/diagnostics");
+    expect(routes[0]).toMatchObject({ page: "settings", section: "diagnostics" });
   });
 });
 
 describe("back", () => {
   test("goBack from a device section lands on the list, from a deep link too", () => {
     const { history, routes, router } = setup("/settings");
-    router.navigate("/settings/system");
+    router.navigate("/settings/network");
     router.goBack("/settings");
     expect(history.index).toBe(0);
     expect(last(routes)).toMatchObject({ page: "settings", section: null });
@@ -278,24 +300,24 @@ describe("back", () => {
     });
   });
 
-  test("the wifi setup returns to the system section", () => {
-    const { history, routes, router } = setup("/settings/system");
+  test("the wifi setup returns to the network section", () => {
+    const { history, routes, router } = setup("/settings/network");
     router.navigate("/setup/wifi");
-    router.goBack("/settings/system");
+    router.goBack("/settings/network");
     expect(history.index).toBe(0);
-    expect(last(routes)).toMatchObject({ page: "settings", section: "system" });
+    expect(last(routes)).toMatchObject({ page: "settings", section: "network" });
   });
 
   test("popstate restores the previous route", () => {
     const { history, routes, router } = setup("/settings");
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
     history.back();
     expect(last(routes)).toMatchObject({ page: "settings", path: "/settings" });
   });
 
   test("popstate keeps the depth stored in the entry", () => {
     const { history, router } = setup("/settings/vu/night");
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
     history.back(); // back onto the deep link: its entry is depth 0
     router.goBack("/settings/vu");
     // the fallback pushed — a stale depth would have gone history.back
@@ -348,7 +370,7 @@ describe("scroll", () => {
   test("leaving an entry saves its position, coming back restores it", async () => {
     const scroll = fakeScroll({ window: 320, "settings-list": 40 });
     const { history, router } = setup("/settings", scroll.sink);
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
     expect(history.entries[0]?.state).toMatchObject({
       d: 0,
       scroll: { window: 320, "settings-list": 40 },
@@ -362,18 +384,18 @@ describe("scroll", () => {
   test("new routes start at the top", () => {
     const scroll = fakeScroll({ window: 320 });
     const { router } = setup("/settings", scroll.sink);
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
     expect(last(scroll.applied)).toEqual({});
   });
 
   test("forward onto an entry left via browser back starts at the top", async () => {
     const scroll = fakeScroll({ window: 320 });
     const { history, router } = setup("/settings", scroll.sink);
-    router.navigate("/settings/info");
-    history.back(); // leaves the info entry via back: nothing saved on it
+    router.navigate("/settings/diagnostics");
+    history.back(); // leaves the diagnostics entry via back: nothing saved on it
     await flush();
     expect(last(scroll.applied)).toEqual({ window: 320 });
-    history.index += 1; // browser forward onto the info entry
+    history.index += 1; // browser forward onto the diagnostics entry
     history.onPopState();
     await flush();
     expect(last(scroll.applied)).toEqual({});
@@ -391,7 +413,7 @@ describe("scroll", () => {
       apply: (map) => applied.push({ ...map }),
     };
     const { history, router } = setup("/settings", sink);
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
     history.back();
     await flush();
     // applied only after one render cycle made the content fit
@@ -420,7 +442,7 @@ describe("scroll", () => {
     });
     history.onPopState = () => router.onPopState();
     router.init();
-    router.navigate("/settings/info");
+    router.navigate("/settings/diagnostics");
     clock = 0;
     history.back();
     await flush();
