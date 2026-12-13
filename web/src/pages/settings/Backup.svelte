@@ -333,12 +333,26 @@
     flex: 1;
     min-width: 0;
   }
+  .password button {
+    flex: 0 0 auto;
+    padding: 0 var(--sp-4);
+  }
+  /* same as the reset sheet's: the global input rule (full width,
+     48px) must not stretch a checkbox */
   .check {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: var(--sp-3);
+    min-height: 44px;
     font-size: 15px;
     color: var(--text);
+    cursor: pointer;
+  }
+  .check input {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    accent-color: var(--accent-live);
   }
   .warn,
   .err {
