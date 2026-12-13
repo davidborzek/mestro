@@ -325,12 +325,15 @@
 {/if}
 
 <style>
+  /* on a narrow phone the buttons drop below the field instead of
+     squeezing it to nothing */
   .password {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--sp-2);
   }
   .password input {
-    flex: 1;
+    flex: 1 1 180px;
     min-width: 0;
   }
   .password button {
