@@ -6,6 +6,14 @@
 //! while `WPA_CTRL_DIR` feeds the setup lane's plan.
 
 use crate::paths::setting;
+use std::path::Path;
+
+/// the last-good sibling of the persistent STA conf, named the way
+/// the wifi lane names it (`conf.good`) — shared with the backup
+/// archive, which reads and writes the same file
+pub fn good_conf(sta: &Path) -> std::path::PathBuf {
+    sta.with_extension("conf.good")
+}
 
 /// wpa_supplicant's control socket directory
 pub const WPA_CTRL_DIR: &str = setting(option_env!("MESTRO_WPA_CTRL_DIR"), "/run/wpa_supplicant");

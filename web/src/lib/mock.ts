@@ -242,6 +242,7 @@ class MockSocket {
             factory_reset: true,
             audio_output: true,
             timezone: true,
+            backup: true,
           },
         });
         return;

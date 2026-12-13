@@ -11,10 +11,13 @@
 
 pub mod atomic_file;
 pub mod audio;
+#[cfg(feature = "backup")]
+pub mod backup;
 pub mod display;
 pub mod identity;
 pub mod logs;
 pub mod paths;
+pub mod pin;
 #[cfg(feature = "wifi-setup")]
 pub mod reset;
 #[cfg(feature = "timezone")]

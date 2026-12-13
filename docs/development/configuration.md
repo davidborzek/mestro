@@ -267,8 +267,10 @@ owns the wpa trio (`MESTRO_WPA_CTRL_DIR`, `MESTRO_WPA_CONF`,
 `MESTRO_WPA_TEMPLATE`), the squeezelite pair
 (`MESTRO_SQUEEZELITE_ENV`, `MESTRO_SQUEEZELITE_RESTART`), the
 timezone trio (`MESTRO_ENV_FILE`, `MESTRO_ZONEINFO_DIR`,
-`MESTRO_LOCALTIME`) and the log locations (`MESTRO_LOG_DIR`,
-`MESTRO_STATUS_COMMAND`). Defaults and meaning: [contributing](contributing.md#building-for-another-image),
+`MESTRO_LOCALTIME`), the log locations (`MESTRO_LOG_DIR`,
+`MESTRO_STATUS_COMMAND`) and the data partition's mount point
+(`MESTRO_DATA_DIR`, the backup archive's root). Defaults and
+meaning: [contributing](contributing.md#building-for-another-image),
 "Building for another image".
 | flag | effect |
 |---|---|

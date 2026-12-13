@@ -126,6 +126,11 @@ fn internal_ops() -> Vec<InternalOp> {
             kind: "vu".into(),
             name: "round".into(),
         },
+        InternalOp::SettingsRestored {
+            toml: Some("[system]\n".into()),
+        },
+        InternalOp::SettingsRestored { toml: None },
+        InternalOp::SettingsRestart,
     ]
 }
 

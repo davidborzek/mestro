@@ -130,7 +130,7 @@ pub fn plan(
         iface,
         ctrl_dir: ctrl_dir.to_path_buf(),
         sta_bak: sta.with_extension("conf.bak"),
-        sta_good: sta.with_extension("conf.good"),
+        sta_good: crate::wifi::paths::good_conf(&sta),
         sta,
         ap: PathBuf::from("/run/mestro/ap.conf"),
         ap_net: config.ap_net(),
