@@ -320,6 +320,8 @@
       
         
       
+        
+      
     
     
     
@@ -964,6 +966,8 @@
       
         
       
+        
+      
     
     
     
@@ -1031,6 +1035,33 @@
     
   
   Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../help/back-up-and-restore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Back up and restore
 
     
   </span>
@@ -2589,6 +2620,12 @@ call sites read the constants.</p>
 <td>mestro-os (<code>wifi::paths</code>)</td>
 <td>the image's seeded default conf the factory reset restores (setup lane); a missing template means the credentials are removed instead</td>
 </tr>
+<tr>
+<td><code>MESTRO_DATA_DIR</code></td>
+<td><code>/data</code></td>
+<td>mestro-os (<code>backup</code>)</td>
+<td>the data partition's mount point: the root of the backup archive's relative names (<code>authorized_keys</code>, the user's <code>*.env</code>, <code>dropbear/</code>, <code>tce/</code>)</td>
+</tr>
 </tbody>
 </table>
 <h2 id="formatting">Formatting<a class="headerlink" href="#formatting" title="Permanent link">&para;</a></h2>
@@ -2682,6 +2719,10 @@ the previous renders.</p>
 <tr>
 <td><code>timezone</code></td>
 <td>the web app's time zone picker (a desktop follows the OS zone)</td>
+</tr>
+<tr>
+<td><code>backup</code></td>
+<td>the web app's backup &amp; restore: <code>GET /backup</code> downloads the allow-listed files of the data partition as an age-encrypted (or plain) tar, <code>POST /backup/restore</code> writes one after full validation (image only; the archive logic lives in mestro-os's feature of the same name)</td>
 </tr>
 </tbody>
 </table>

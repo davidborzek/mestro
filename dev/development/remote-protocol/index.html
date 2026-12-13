@@ -320,6 +320,8 @@
       
         
       
+        
+      
     
     
     
@@ -964,6 +966,8 @@
       
         
       
+        
+      
     
     
     
@@ -1031,6 +1035,33 @@
     
   
   Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../help/back-up-and-restore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Back up and restore
 
     
   </span>
@@ -1746,6 +1777,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#backup-and-restore-feature-backup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Backup and restore (feature <code>backup</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#diagnostics-report-get-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2344,6 +2386,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#backup-and-restore-feature-backup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Backup and restore (feature <code>backup</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#diagnostics-report-get-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2516,10 +2569,17 @@ same port, gated per connection on the peer address (below).</p>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>GET  /ws                  WS upgrade → JSON protocol (auth)
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>POST /ota                 system-image upload (features `ota` + `rpi`,
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                          a detected boot control, auth)
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>GET  /diagnostics         the bug-report file, JSON attachment (auth)
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>anything else             404 (missing files, non-GET)
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>GET  /backup              the player's files as an archive (auth,
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>                          feature `backup`; ?extensions=1)
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>POST /backup/inspect      validate an uploaded archive, report
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>                          what it holds (auth, feature `backup`)
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>POST /backup/restore      validate, write and restart (auth,
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>                          feature `backup`)
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>GET  /diagnostics         the bug-report file, JSON attachment (auth)
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>anything else             404 (missing files, non-GET)
 </span></code></pre></div>
-<p>Static assets need no auth. <code>/ws</code>, <code>/ota</code>, <code>/cover</code>, <code>/diagnostics</code>,
+<p>Static assets need no auth. <code>/ws</code>, <code>/ota</code>, <code>/backup</code>,
+<code>/backup/inspect</code>, <code>/backup/restore</code>, <code>/cover</code>, <code>/diagnostics</code>,
 <code>/vu-preview</code> and <code>/clock-preview</code> accept either <code>?pair=&lt;PIN&gt;</code> or the pairing
 cookie.</p>
 <p><code>POST /ota</code> answers (the body is the reply text):</p>
@@ -2629,7 +2689,7 @@ with the endpoint. Check with <code>avahi-browse -rt _mestro._tcp</code>.</p>
 </span></code></pre></div>
 <p>The token is <code>sha256("mestro-pair:" + PIN)</code> in hex — the PIN
   itself never sits in a header a browser replays. A paired phone
-  then opens <code>/ws</code>, <code>/ota</code> and <code>/cover</code> without the PIN; the PIN
+  then opens <code>/ws</code>, <code>/ota</code>, <code>/backup</code> and <code>/cover</code> without the PIN; the PIN
   compare stays constant-time. The PIN is never rotated
   automatically (<code>reset-connection</code> keeps it; re-pairing means a
   new PIN file).
@@ -2876,6 +2936,177 @@ is written.</p>
   script sources the file on every start, so the zone also survives
   reboots.</li>
 </ul>
+<h3 id="backup-and-restore-feature-backup">Backup and restore (feature <code>backup</code>)<a class="headerlink" href="#backup-and-restore-feature-backup" title="Permanent link">&para;</a></h3>
+<p>One file holds everything a player needs to come back — a new
+card, a re-flash, a damaged data partition. All three endpoints
+are paired-only; an unpaired hotspot client gets <code>pairing
+required</code> like for every device op, and <code>hello</code> reports
+<code>capabilities.backup</code>.</p>
+<p><code>GET /backup</code> answers with the archive: a tar of the
+allow-listed files below, age-encrypted with a passphrase when
+the request carries <code>X-Password</code> (a plain tar without it). The
+file opens with the plain <a href="https://age-encryption.org"><code>age</code></a> CLI
+anywhere. <code>?extensions=1</code> adds the <code>tce</code> extensions — the web
+app's <em>Include extensions</em> checkbox starts checked, so its
+downloads carry them by default; unchecking asks for a plain
+settings archive instead. The reply is
+an <code>application/octet-stream</code> attachment named
+<code>mestro-backup-&lt;device id&gt;.tar.age</code> (<code>.tar</code> unencrypted). An
+archive the player could not restore itself (past the upload
+cap once the tar/age overhead is in) is refused with a clear
+<code>500</code> instead of served. The download rides the same job gate
+as the uploads (<code>409</code> while another backup job runs), a
+malformed <code>X-Password</code> is a real <code>400</code>, and a client that
+stops reading is cut off: every write step of the response
+body gets a 30-second budget, then the connection is aborted
+and the gate releases.</p>
+<p><strong>The passphrase rides <code>X-Password</code> base64-encoded</strong>: the header
+value is the base64 of the passphrase's UTF-8 bytes (HTTP headers
+carry ASCII only — a passphrase with non-ASCII characters must
+not hit the header's byte-string contract), at most 256 decoded
+bytes, on the download and both uploads alike.</p>
+<p><code>POST /backup/inspect</code> and <code>POST /backup/restore</code> take the same
+upload: the whole archive (<code>Content-Length</code> required), plus
+<code>X-Password</code> when it is encrypted. <strong>One backup job at a time</strong>
+holds a process-wide gate — the download, the inspect and the
+restore all spend the same scrypt budget, so the second of them
+gets <code>409</code> while one runs, and a finished restore keeps the
+gate closed until the process is gone (its restart execs it). The player decrypts
+and validates <strong>everything</strong> before anything is written: only
+regular files, no symlinks or links, no <code>..</code> or absolute paths,
+every archive name on the allow-list below (ASCII only — a
+non-ASCII or empty name never passes; names that differ only in
+FAT noise — case, trailing dots or spaces — are rejected as the
+duplicates they are), the manifest matching every file's size
+and sha256, the format version not newer than this build, and
+the size caps (64 MiB the upload, 1 MiB the payload without
+extensions — 64 MiB with, 32 MiB one file, 512 files).
+The age scrypt budget is fixed at both ends (log₂ N = 18, about
+256 MiB per attempt): an uploaded archive cannot force more,
+and the files mestro writes always open on the same device.</p>
+<p><code>/backup/inspect</code> answers with what the archive holds and writes
+nothing — the confirm step of the web app:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{"restarting": false, "created": "2026-06-01T12:00:00+02:00",
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a> "mestro": "0.1.0 (abc1234)", "device": "a8724d0c4171",
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a> "extensions": true, "files": 14, "bytes": 238}
+</span></code></pre></div>
+<p><code>/backup/restore</code> writes each file atomically (key files mode
+0600 — the data partition is FAT and ignores the mode), resolves
+every target before the first byte moves (FAT-unwritable names —
+<code>" * / : &lt; &gt; ? \ |</code>, control characters, trailing dots or spaces,
+DOS reserved stems, components too long for the atomic writer's
+temp sibling — never pass), checks the free space first like the
+update does (every file rounded up to the partition's cluster
+size, twice for the atomic write's tmp copy), and answers <code>200</code>
+with the same JSON (<code>"restarting": true</code>) once the settings
+commit has acked — the restart itself fires right after the
+reply.</p>
+<p><strong>The settings overlay does not go through the write loop.</strong> The
+restore's preflight parses and validates the archived
+<code>state/mestro/settings.toml</code> (so a broken overlay fails before
+any file is written) and the free-space budget counts it too
+(cluster-rounded like every file, its later atomic save holds
+the tmp copy). The job writes everything else, then the overlay
+is <strong>committed before the <code>200</code></strong>: the internal <code>settings-restored</code>
+op carries its content to the UI thread, which replaces the
+in-memory tree and persists it through the normal atomic save
+(rolling the tree back when the save fails) and only then acks.
+The endpoint answers <code>200</code> only on the ack, and after it fires
+the separate <code>settings-restart</code> op. An explicit settings
+restart arriving right after the commit is therefore harmless
+— the restored tree is on disk and in memory. If the ack never
+comes (or the commit fails), there is no <code>200</code>: a <code>500</code> says
+the files may be partly restored and the player was not
+restarted, and the job gate stays closed for the life of the
+process — the op may still be queued and must never run while
+a second job is in progress. On the happy path the gate is
+never released either: the UI port's reply bound can return
+while the restart op still sits in the queue, so a second job
+could otherwise start under a pending restart. The restart
+execs the process and the fresh process starts with the gate
+open; a player whose UI thread never runs the op cannot serve
+a second restore safely anyway. Files on the device that the
+backup does not hold stay (no wipe); dropbear's host keys and
+the SSH key apply from the next boot.</p>
+<p>The mount check refuses a data "partition" that is not a
+persistent filesystem of its own: the device id must differ
+from the root's <strong>and</strong> statfs must not report tmpfs or ramfs
+(a bind mount of a <code>/run</code> directory would otherwise take the
+restore and evaporate on the next boot) — <code>503</code> for the
+restore and the inspect alike.</p>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>the download / the inspect summary / written and restarting</td>
+</tr>
+<tr>
+<td>400</td>
+<td>not a mestro backup, damaged, tampered, off the allow-list, over the caps, a <code>Content-Length</code>/password shape bug, a newer format version</td>
+</tr>
+<tr>
+<td>401</td>
+<td>not paired (every endpoint, hotspot included)</td>
+</tr>
+<tr>
+<td>403</td>
+<td>the passphrase does not open the archive — nothing was changed</td>
+</tr>
+<tr>
+<td>408 / 411 / 413</td>
+<td>a stalled upload / no <code>Content-Length</code> / past the upload cap</td>
+</tr>
+<tr>
+<td>409</td>
+<td>another backup job (download, restore or inspect) is running</td>
+</tr>
+<tr>
+<td>422</td>
+<td>the archive is encrypted and no password was given</td>
+</tr>
+<tr>
+<td>500 / 503 / 507</td>
+<td>an I/O error or a failed backup task (or an unrestorable download), a commit that failed or timed out (the files may be partly restored, no restart) / the data partition is not a persistent mount / the data partition cannot hold the restore</td>
+</tr>
+</tbody>
+</table>
+<p>The allow-list — the archive names are a fixed vocabulary that
+maps onto the configured device paths (<a href="../contributing/#building-for-another-image">contributing</a>,
+"Building for another image"), so a build that moves the wifi conf
+still reads and writes the same archive:</p>
+<ul>
+<li><code>wpa_supplicant.conf</code> and <code>wpa_supplicant.conf.good</code> — the wifi
+  credentials (<code>MESTRO_WPA_CONF</code> and its last-good sibling)</li>
+<li><code>authorized_keys</code>, <code>timezone</code> and one <code>&lt;name&gt;.env</code> at the data
+  root — the user's own files (<code>MESTRO_DATA_DIR</code>, default <code>/data</code>),
+  <code>mestro.env</code> included</li>
+<li><code>config/mestro/&lt;name&gt;.toml</code> — the config dir</li>
+<li><code>state/mestro/settings.toml</code>, <code>state/mestro/squeezelite.env</code>,
+  <code>state/mestro/mestro.env</code> — the settings overlay and the env
+  files mestro writes</li>
+<li><code>state/mestro/web-pin</code> — <strong>only in an encrypted backup</strong>: every
+  paired phone's cookie derives from this PIN, and a file holding
+  it must never sit around unencrypted — a plain archive that
+  carries it is refused outright. On restore its shape is
+  validated (the loader's rule) and the restart picks it up, so
+  pairings tied to that PIN work again; an archive without it
+  leaves the device's own</li>
+<li><code>dropbear/&lt;name&gt;</code> — the SSH host keys</li>
+<li><code>tce/&lt;name&gt;.tcz</code> and <code>tce/onboot.lst</code> — the extensions (only
+  when the download asked for them)</li>
+</ul>
+<p>Never in a backup: <code>state/mestro/trial-boot/</code>, logs, <code>GROW-DATA</code>,
+the persisted <code>device-id</code>, anything else on the partition. The
+manifest at the archive root (<code>manifest.json</code>) pins the format
+version, the mestro version, the device id, the creation time
+and every file's size and sha256; a restore refuses a newer
+format version and accepts older ones.</p>
 <h3 id="diagnostics-report-get-diagnostics">Diagnostics report (<code>GET /diagnostics</code>)<a class="headerlink" href="#diagnostics-report-get-diagnostics" title="Permanent link">&para;</a></h3>
 <p>Settings → Info → <em>Download diagnostics</em> saves one JSON file for bug
 reports. <strong>Paired only</strong> — the cookie (or <code>?pair=</code>) is checked in
@@ -2886,18 +3117,18 @@ The reply is <code>application/json</code> with
 and <code>Cache-Control: no-store</code>. It is a JSON file, not an archive:
 a <code>.tar.gz</code> would need a new direct dependency (flate2 is only in
 the tree through the UI stack).</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  "report": "mestro-diagnostics", "format": 1,
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  "generated": "2026-11-21T10:00:00+01:00",
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  "version": "0.1.0 (abc1234)",
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  "hello": { … },          // as an unpaired caller sees it: no pairing URL
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>  "state": { … },          // settings state: config + effective, redacted
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>  "wifi": { "state": "sta", "ssid": "Home", … },  // status only, never a PSK
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  "files": { "/proc/version": [ … ], "/proc/asound/cards": [ … ] },
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  "logs": { "/tmp/mestro.log": [ last N lines ], "/tmp/mestro.log.old": [ … ], "/tmp/ota.log": [ … ] },
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>  "upgrade_status": { "command": "/usr/sbin/mestro-update status", "output": [ … ] },
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  "skipped": { "missing": [ … ], "refused": [ … ] }
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  "report": "mestro-diagnostics", "format": 1,
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>  "generated": "2026-11-21T10:00:00+01:00",
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  "version": "0.1.0 (abc1234)",
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>  "hello": { … },          // as an unpaired caller sees it: no pairing URL
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>  "state": { … },          // settings state: config + effective, redacted
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>  "wifi": { "state": "sta", "ssid": "Home", … },  // status only, never a PSK
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>  "files": { "/proc/version": [ … ], "/proc/asound/cards": [ … ] },
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>  "logs": { "/tmp/mestro.log": [ last N lines ], "/tmp/mestro.log.old": [ … ], "/tmp/ota.log": [ … ] },
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>  "upgrade_status": { "command": "/usr/sbin/mestro-update status", "output": [ … ] },
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>  "skipped": { "missing": [ … ], "refused": [ … ] }
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>}
 </span></code></pre></div>
 <p>What is collected is fixed per image (build settings, <a href="../contributing/#building-for-another-image">contributing</a>
 "Building for another image"): the last 200 lines of mestro's and
@@ -2944,35 +3175,35 @@ the player; the <code>ctl</code> socket cannot write settings) every paired
 socket also receives
 <code>{"event":"settings"}</code> — no payload, clients refetch the
 settings state.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  "connected": true,            // player ↔ Music Assistant
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>  "ma_url": "http://ma.local:8095",  // the MA web UI, "" = unknown
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  "player": {
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    "name": "wohnzimmer",      // configured/auto-picked player
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    "powered": true, "playing": true, "loading": false,
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    "has_media": true, "volume": 42,
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    "source": "",            // "" = Music Assistant's queue, else the external
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>                               // source playing: "AirPlay Receiver", "Spotify Connect", ...
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    "source_caps": {           // what the source can do (all true on the queue)
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>      "play_pause": true, "seek": true, "next_previous": true,
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>      "shuffle": true, "repeat": true
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>    },
-</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    "title": "…", "artist": "…",
-</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>    "cover": "/cover?v=3",     // "" = none
-</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>    "accent": "#f3bd6e"        // from the cover palette, "" = default
-</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>  },
-</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>  "view": {
-</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>    "now_playing": false, "queue": false, "vu": false, "standby": true,
-</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>    "vu_index": 2,             // the active VU skin, 0-based
-</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>    "vu_count": 10,
-</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>    "vu_skins": ["night", "cream", "round", "wall", "wall-light",
-</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a>                 "arc", "orbit", "modern", "spectrum", "bars"]  // cycle order = vu_index order
-</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a>  },
-</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>  "display": {
-</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>    "supported": true,         // a backlight exists (capabilities.display)
-</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>    "brightness": 80           // 1..100, writes: settings set display.brightness
-</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a>  }
-</span><span id="__span-11-29"><a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>{
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  "connected": true,            // player ↔ Music Assistant
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>  "ma_url": "http://ma.local:8095",  // the MA web UI, "" = unknown
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>  "player": {
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    "name": "wohnzimmer",      // configured/auto-picked player
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    "powered": true, "playing": true, "loading": false,
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    "has_media": true, "volume": 42,
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    "source": "",            // "" = Music Assistant's queue, else the external
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>                               // source playing: "AirPlay Receiver", "Spotify Connect", ...
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    "source_caps": {           // what the source can do (all true on the queue)
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>      "play_pause": true, "seek": true, "next_previous": true,
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>      "shuffle": true, "repeat": true
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>    },
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>    "title": "…", "artist": "…",
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>    "cover": "/cover?v=3",     // "" = none
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>    "accent": "#f3bd6e"        // from the cover palette, "" = default
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>  },
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>  "view": {
+</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>    "now_playing": false, "queue": false, "vu": false, "standby": true,
+</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>    "vu_index": 2,             // the active VU skin, 0-based
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>    "vu_count": 10,
+</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>    "vu_skins": ["night", "cream", "round", "wall", "wall-light",
+</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>                 "arc", "orbit", "modern", "spectrum", "bars"]  // cycle order = vu_index order
+</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>  },
+</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>  "display": {
+</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>    "supported": true,         // a backlight exists (capabilities.display)
+</span><span id="__span-12-27"><a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a>    "brightness": 80           // 1..100, writes: settings set display.brightness
+</span><span id="__span-12-28"><a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>  }
+</span><span id="__span-12-29"><a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a>}
 </span></code></pre></div>
 <p><code>player.source</code> names an <strong>external source</strong> (AirPlay, Spotify
 Connect, ...) the player plays instead of Music Assistant's queue —
