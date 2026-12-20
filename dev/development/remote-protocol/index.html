@@ -3182,28 +3182,30 @@ settings state.</p>
 </span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    "name": "wohnzimmer",      // configured/auto-picked player
 </span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    "powered": true, "playing": true, "loading": false,
 </span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    "has_media": true, "volume": 42,
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    "source": "",            // "" = Music Assistant's queue, else the external
-</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>                               // source playing: "AirPlay Receiver", "Spotify Connect", ...
-</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    "source_caps": {           // what the source can do (all true on the queue)
-</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>      "play_pause": true, "seek": true, "next_previous": true,
-</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>      "shuffle": true, "repeat": true
-</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>    },
-</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>    "title": "…", "artist": "…",
-</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>    "cover": "/cover?v=3",     // "" = none
-</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>    "accent": "#f3bd6e"        // from the cover palette, "" = default
-</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>  },
-</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>  "view": {
-</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>    "now_playing": false, "queue": false, "vu": false, "standby": true,
-</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>    "vu_index": 2,             // the active VU skin, 0-based
-</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>    "vu_count": 10,
-</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>    "vu_skins": ["night", "cream", "round", "wall", "wall-light",
-</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>                 "arc", "orbit", "modern", "spectrum", "bars"]  // cycle order = vu_index order
-</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>  },
-</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>  "display": {
-</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>    "supported": true,         // a backlight exists (capabilities.display)
-</span><span id="__span-12-27"><a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a>    "brightness": 80           // 1..100, writes: settings set display.brightness
-</span><span id="__span-12-28"><a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>  }
-</span><span id="__span-12-29"><a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a>}
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    "available": true,         // false = Music Assistant lists the player but cannot reach it
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>    "unavailable_name": "",    // while unavailable: the matched player's own name
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    "source": "",            // "" = Music Assistant's queue, else the external
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>                               // source playing: "AirPlay Receiver", "Spotify Connect", ...
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>    "source_caps": {           // what the source can do (all true on the queue)
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>      "play_pause": true, "seek": true, "next_previous": true,
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>      "shuffle": true, "repeat": true
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>    },
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>    "title": "…", "artist": "…",
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>    "cover": "/cover?v=3",     // "" = none
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>    "accent": "#f3bd6e"        // from the cover palette, "" = default
+</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>  },
+</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>  "view": {
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>    "now_playing": false, "queue": false, "vu": false, "standby": true,
+</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>    "vu_index": 2,             // the active VU skin, 0-based
+</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>    "vu_count": 10,
+</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>    "vu_skins": ["night", "cream", "round", "wall", "wall-light",
+</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>                 "arc", "orbit", "modern", "spectrum", "bars"]  // cycle order = vu_index order
+</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>  },
+</span><span id="__span-12-27"><a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a>  "display": {
+</span><span id="__span-12-28"><a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>    "supported": true,         // a backlight exists (capabilities.display)
+</span><span id="__span-12-29"><a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a>    "brightness": 80           // 1..100, writes: settings set display.brightness
+</span><span id="__span-12-30"><a id="__codelineno-12-30" name="__codelineno-12-30" href="#__codelineno-12-30"></a>  }
+</span><span id="__span-12-31"><a id="__codelineno-12-31" name="__codelineno-12-31" href="#__codelineno-12-31"></a>}
 </span></code></pre></div>
 <p><code>player.source</code> names an <strong>external source</strong> (AirPlay, Spotify
 Connect, ...) the player plays instead of Music Assistant's queue —
@@ -3215,6 +3217,19 @@ describe what the source plays; there is no queue view. A <code>ctl</code>
 <code>queue is not available while &lt;source&gt; plays</code>; clients should offer
 no queue entry while <code>source</code> is non-empty. <code>now-playing</code> and <code>vu</code>
 keep working.</p>
+<p><code>player.available</code> is <code>false</code> while Music Assistant lists the matched
+player as unavailable (a stale or offline entry), or answered a
+command for it with error code 10 (additive; older servers omit it,
+treat a missing value as <code>true</code>). <code>player.unavailable_name</code> is the
+matched player's own name while it is unavailable (additive, <code>""</code>
+otherwise or unknown) — <code>player.name</code> is the <em>configured</em> name and
+is empty when the player is auto-picked, so the notice names
+<code>unavailable_name</code>, and without one drops the name. The player shows
+one persistent notice, “Player “<name>” is unavailable in Music
+Assistant”, and clients should show the same; it clears by itself once the player is
+available again or another player is matched. The same text is the
+settings <code>state</code> op's <code>provider_status</code> while the connection itself
+is fine.</p>
 <p><code>player.source_caps</code> says which controls the source takes — Music
 Assistant's own <code>can_play_pause</code>, <code>can_seek</code>, <code>can_next_previous</code>,
 <code>can_shuffle</code> and <code>can_repeat</code> of the active source (additive;
