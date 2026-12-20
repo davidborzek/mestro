@@ -84,6 +84,9 @@ const state: RemoteState = {
     playing: params.get("state") === null,
     loading: false,
     has_media: params.get("state") !== "nothing",
+    // /?mock&state=unavailable shows the unavailable-player notice
+    available: params.get("state") !== "unavailable",
+    unavailable_name: params.get("state") === "unavailable" ? "Wohnzimmer" : "",
     // /?mock&source=AirPlay shows the external-source remote
     source: params.get("source") ?? "",
     // an external source lists what it can do; AirPlay: nothing

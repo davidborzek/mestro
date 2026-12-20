@@ -115,6 +115,12 @@ export type RemoteState = {
     playing: boolean;
     loading: boolean;
     has_media: boolean;
+    // false = Music Assistant lists the player but cannot reach it;
+    // absent (older servers) = available
+    available?: boolean;
+    // the matched player's own name while unavailable ("" = unknown;
+    // `name` is the configured one, empty when auto-picked)
+    unavailable_name?: string;
     // the external source playing ("AirPlay", ...), "" = the MA queue
     source: string;
     // what the source can do; absent (older servers) or the queue = all

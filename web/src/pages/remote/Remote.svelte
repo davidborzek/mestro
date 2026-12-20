@@ -5,7 +5,7 @@
   import { optimistic } from "../../lib/optimistic.svelte";
   import { ctl, player as sendPlayer, setSetting } from "../../lib/commands";
   import { t } from "../../lib/i18n.svelte";
-  import { playPauseAvailable, tileAvailable } from "../../lib/remoteTiles";
+  import { playPauseAvailable, tileAvailable, unavailableNotice } from "../../lib/remoteTiles";
   import type { CtlCmd } from "../../lib/protocol";
   import Icon, { type IconName } from "../../components/Icon.svelte";
   import IconButton from "../../components/IconButton.svelte";
@@ -43,6 +43,12 @@
     { cmd: "vu", view: "vu", icon: "vu", label: t("remote.tileVu") },
   ]);
 
+  const unavailableText = $derived(
+    unavailableNotice(player.unavailable_name, {
+      named: (name) => t("remote.playerUnavailable", { player: name }),
+      unnamed: t("remote.playerUnavailableUnnamed"),
+    }),
+  );
   const sourceName = $derived(player.source);
   const canPlayPause = $derived(playPauseAvailable(player.source_caps));
 
@@ -99,6 +105,11 @@
     {:else if maDown}
       <p class="line">{t("remote.maDisconnected")}</p>
     {:else}
+      {#if player.available === false}
+        <p class="notice" role="status">
+          {unavailableText}
+        </p>
+      {/if}
       <div class="head">
         <span class="thumb">
           {#if player.cover}
@@ -321,6 +332,11 @@
   }
   .volume {
     margin-top: var(--sp-2);
+  }
+  .notice {
+    margin-bottom: var(--sp-2);
+    font-size: 13px;
+    color: var(--danger);
   }
   .line {
     min-height: 32px;

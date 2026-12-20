@@ -43,6 +43,17 @@
 - Type the **address shown on the player's screen** into the
   browser; during setup that is `mestro.setup`.
 
+## “Player … is unavailable in Music Assistant”
+
+- Music Assistant lists the player but cannot reach it. The
+  player picks the entry that is really there when **several
+  players share the same name** (for example after a
+  network change); if it still shows this, the one it picked
+  is offline.
+- Open Music Assistant and check *Settings → Players*. Delete the
+  stale entries with the same name — mestro never deletes
+  players for you.
+
 ## An update failed
 
 - **Wrong file?** The update needs the `.Image` file from the

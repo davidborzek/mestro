@@ -235,7 +235,11 @@ export function providerStatusText(status: string): string {
   );
   return localizeProviderStatus(
     status,
-    { unreachable: t("ma.providerUnreachable"), auth: t("ma.providerAuth") },
+    {
+      unreachable: t("ma.providerUnreachable"),
+      auth: t("ma.providerAuth"),
+      playerUnavailable: (player) => t("ma.providerPlayerUnavailable", { player }),
+    },
     details,
   );
 }

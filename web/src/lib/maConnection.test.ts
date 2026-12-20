@@ -82,6 +82,16 @@ describe("localizeProviderStatus", () => {
     );
   });
 
+  test("translates the unavailable-player notice, keeping the name", () => {
+    const withPlayer = {
+      ...leadins,
+      playerUnavailable: (player: string) => `Player „${player}“ ist nicht erreichbar`,
+    };
+    expect(
+      localizeProviderStatus("Player “Living Room” is unavailable in Music Assistant", withPlayer),
+    ).toBe("Player „Living Room“ ist nicht erreichbar");
+  });
+
   test("unknown texts pass through untouched", () => {
     expect(localizeProviderStatus("something else broke", leadins)).toBe("something else broke");
     expect(localizeProviderStatus("", leadins)).toBe("");

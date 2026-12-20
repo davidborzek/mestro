@@ -13,7 +13,7 @@
 //! the retry loop raises it, the core loop lowers it. Transient
 //! failures raise it only after a grace window (banner.rs).
 
-use super::banner::BannerGate;
+use super::banner::{BannerGate, BannerText};
 use super::startup::{Startup, StartupGate};
 use super::{PlaybackSource, SourceCommand, SourceEvent};
 use crate::library;
@@ -45,6 +45,20 @@ fn set_status(ui_weak: &slint::Weak<Mestro>, text: &str) {
     let _ = slint::invoke_from_event_loop(move || {
         if let Some(ui) = weak.upgrade() {
             ui.set_provider_status(text.into());
+        }
+    });
+}
+
+/// whether the matched player is available on the server, and its
+/// own name while it is not — the remote's player state mirrors both
+fn set_player_availability(ui_weak: &slint::Weak<Mestro>, unavailable_name: Option<&str>) {
+    let available = unavailable_name.is_none();
+    let name = unavailable_name.unwrap_or_default().to_string();
+    let weak = ui_weak.clone();
+    let _ = slint::invoke_from_event_loop(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.set_player_unavailable_name(name.into());
+            ui.set_player_available(available);
         }
     });
 }
@@ -111,7 +125,8 @@ impl PlayerFeed {
             SourceEvent::Options { shuffle, repeat } => Event::Options { shuffle, repeat },
             other @ (SourceEvent::Browse { .. }
             | SourceEvent::SubjectImage { .. }
-            | SourceEvent::Search { .. }) => return Some(other),
+            | SourceEvent::Search { .. }
+            | SourceEvent::PlayerUnavailable(_)) => return Some(other),
         };
         self.shell.dispatch(event, now);
         None
@@ -134,6 +149,7 @@ pub fn spawn<P, F>(
     F: Fn() -> P + Send + 'static,
 {
     let banner_up = Arc::new(AtomicBool::new(false));
+    let banner_text = Arc::new(Mutex::new(BannerText::default()));
     let connected_up = Arc::new(AtomicBool::new(false));
     let gate = Arc::new(Mutex::new(BannerGate::new(Instant::now())));
     let startup = Arc::new(Mutex::new(StartupGate::new(Instant::now())));
@@ -180,7 +196,9 @@ pub fn spawn<P, F>(
                         let now = Instant::now();
                         let booting = !startup.lock().show_failure(now, retry.heals_on_retry);
                         if !booting && gate.lock().on_failure(now, retry.heals_on_retry) {
-                            set_status(&ui_weak, &retry.message);
+                            let mut banner = banner_text.lock();
+                            banner.set_failure(&retry.message);
+                            set_status(&ui_weak, &banner.text());
                             banner_up.store(true, Ordering::Relaxed);
                         }
                         if connected_up.swap(false, Ordering::Relaxed) {
@@ -196,7 +214,9 @@ pub fn spawn<P, F>(
                     // the first event proves auth + subscription —
                     // drop the banner before applying it
                     if banner_up.swap(false, Ordering::Relaxed) {
-                        set_status(&ui_weak, "");
+                        let mut banner = banner_text.lock();
+                        banner.clear_failure();
+                        set_status(&ui_weak, &banner.text());
                     }
                     if !connected_up.swap(true, Ordering::Relaxed) {
                         set_connected(&ui_weak, true);
@@ -214,7 +234,15 @@ pub fn spawn<P, F>(
                         Some(SourceEvent::Search { key, entries }) => {
                             Search::apply_results(&ui_weak, &key, entries);
                         }
-                        // `apply` hands back only the library and search events
+                        // the notice is its own state: only this event
+                        // changes it, ordinary events never clear it
+                        Some(SourceEvent::PlayerUnavailable(player)) => {
+                            let mut banner = banner_text.lock();
+                            banner.set_player_unavailable(player);
+                            set_player_availability(&ui_weak, banner.unavailable_name());
+                            set_status(&ui_weak, &banner.text());
+                        }
+                        // `apply` hands back only the library, search and notice events
                         Some(_) => {}
                     }
                 }

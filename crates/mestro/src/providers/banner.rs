@@ -33,9 +33,97 @@ impl BannerGate {
     }
 }
 
+/// What the provider banner says: a connection failure while not
+/// connected, else the notice that the matched player is unavailable
+/// on the server. The two are separate states — an ordinary event
+/// clears the failure but never the player notice, and a failure
+/// never erases it (it shows again after the reconnect).
+#[derive(Default)]
+pub struct BannerText {
+    failure: String,
+    player_unavailable: Option<String>,
+}
+
+impl BannerText {
+    pub fn set_failure(&mut self, message: &str) {
+        self.failure = message.to_string();
+    }
+
+    pub fn clear_failure(&mut self) {
+        self.failure.clear();
+    }
+
+    /// the matched player's name while it is unavailable, None once
+    /// it is back or another player is matched
+    pub fn set_player_unavailable(&mut self, player: Option<String>) {
+        self.player_unavailable = player;
+    }
+
+    /// the unavailable matched player's own name (not the configured
+    /// one — it may be auto-picked); None while it is available
+    pub fn unavailable_name(&self) -> Option<&str> {
+        self.player_unavailable.as_deref()
+    }
+
+    /// the banner text, "" = nothing to show
+    pub fn text(&self) -> String {
+        if !self.failure.is_empty() {
+            return self.failure.clone();
+        }
+        self.player_unavailable
+            .as_ref()
+            .map(|name| format!("Player “{name}” is unavailable in Music Assistant"))
+            .unwrap_or_default()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_player_notice_shows_once_connected() {
+        let mut banner = BannerText::default();
+        assert_eq!(banner.text(), "");
+        banner.set_player_unavailable(Some("Living Room".into()));
+        assert_eq!(
+            banner.text(),
+            "Player “Living Room” is unavailable in Music Assistant"
+        );
+        assert_eq!(banner.unavailable_name(), Some("Living Room"));
+    }
+
+    #[test]
+    fn ordinary_events_do_not_clear_the_player_notice() {
+        let mut banner = BannerText::default();
+        banner.set_player_unavailable(Some("Living Room".into()));
+        // what the core loop does on every first event after a failure
+        banner.clear_failure();
+        banner.clear_failure();
+        assert!(banner.text().contains("Living Room"));
+    }
+
+    #[test]
+    fn recovery_or_a_switch_clears_the_player_notice() {
+        let mut banner = BannerText::default();
+        banner.set_player_unavailable(Some("Living Room".into()));
+        banner.set_player_unavailable(None);
+        assert_eq!(banner.text(), "");
+        assert_eq!(banner.unavailable_name(), None);
+    }
+
+    #[test]
+    fn a_connection_failure_shows_over_the_notice_and_the_notice_returns() {
+        let mut banner = BannerText::default();
+        banner.set_player_unavailable(Some("Living Room".into()));
+        banner.set_failure("Music Assistant unreachable: connect timeout");
+        assert_eq!(
+            banner.text(),
+            "Music Assistant unreachable: connect timeout"
+        );
+        banner.clear_failure();
+        assert!(banner.text().contains("Living Room"));
+    }
 
     #[test]
     fn boot_failures_stay_quiet_within_the_grace_window() {

@@ -70,6 +70,10 @@ impl From<SourceCaps> for RemoteSourceCaps {
     }
 }
 
+fn available_by_default() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RemotePlayer {
     /// the configured/auto-picked player name
@@ -78,6 +82,16 @@ pub struct RemotePlayer {
     pub playing: bool,
     pub loading: bool,
     pub has_media: bool,
+    /// the player is available on the server; false = Music Assistant
+    /// lists it but cannot reach it (additive, older servers omit it:
+    /// treat missing as true)
+    #[serde(default = "available_by_default")]
+    pub available: bool,
+    /// the matched player's own name while `available` is false ("" =
+    /// unknown): the configured `name` may be empty (auto-picked) or
+    /// another player's (additive, missing = "")
+    #[serde(default)]
+    pub unavailable_name: String,
     /// the external source playing on the player ("AirPlay", ...),
     /// "" = Music Assistant's queue. While set, the queue (view,
     /// `queue` ctl) and next/prev/seek do not apply
@@ -124,6 +138,8 @@ pub struct RemoteDisplay {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteContext {
     pub connected: bool,
+    pub player_available: bool,
+    pub player_unavailable_name: String,
     pub ma_url: String,
     pub view: RemoteView,
     pub display: RemoteDisplay,
@@ -151,6 +167,12 @@ pub fn from_player(
             playing: state.playing,
             loading: state.loading,
             has_media: state.has_media,
+            available: ctx.player_available,
+            unavailable_name: if ctx.player_available {
+                String::new()
+            } else {
+                ctx.player_unavailable_name.clone()
+            },
             source: state.external.clone().unwrap_or_default(),
             source_caps: state.source_caps.into(),
             volume: state.volume.clamp(0, 100),
@@ -267,6 +289,8 @@ mod tests {
     fn ctx() -> RemoteContext {
         RemoteContext {
             connected: true,
+            player_available: true,
+            player_unavailable_name: String::new(),
             ma_url: "http://ma.local:8095".into(),
             view: RemoteView {
                 now_playing: true,
@@ -292,6 +316,27 @@ mod tests {
     }
 
     #[test]
+    fn an_unavailable_player_is_flagged_and_a_missing_flag_reads_available() {
+        let ctx = RemoteContext {
+            player_available: false,
+            player_unavailable_name: "Living Room".into(),
+            ..ctx()
+        };
+        // the config says nothing (auto-picked): the notice still has the name
+        let state = from_player(&sample(), "", &ctx, &art());
+        assert!(!state.player.available);
+        assert_eq!(state.player.name, "");
+        assert_eq!(state.player.unavailable_name, "Living Room");
+        let mut json = serde_json::to_value(&state).unwrap();
+        let player = json["player"].as_object_mut().unwrap();
+        player.remove("available");
+        player.remove("unavailable_name");
+        let older: RemoteState = serde_json::from_value(json).unwrap();
+        assert!(older.player.available);
+        assert_eq!(older.player.unavailable_name, "");
+    }
+
+    #[test]
     fn golden_serialization_shape() {
         let state = from_player(&sample(), "wohnzimmer", &ctx(), &art());
         let frame = serde_json::to_value(PushFrame::state(state)).unwrap();
@@ -308,6 +353,8 @@ mod tests {
                         "playing": true,
                         "loading": false,
                         "has_media": true,
+                        "available": true,
+                        "unavailable_name": "",
                         "source": "",
                         "source_caps": {
                             "play_pause": true,

@@ -14,6 +14,8 @@ const emptyState: RemoteState = {
     playing: false,
     loading: false,
     has_media: false,
+    available: true,
+    unavailable_name: "",
     source: "",
     volume: 0,
     title: "",

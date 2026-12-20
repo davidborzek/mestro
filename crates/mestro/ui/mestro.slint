@@ -406,6 +406,18 @@ export component Mestro inherits Window {
     // verified connection (real events flowed) — the overlay's
     // dismissal truth, provider-owned
     in property <bool> provider-connected: false;
+    // the matched player is available on the server (the remote's
+    // player state mirrors it; the banner text carries the notice)
+    in property <bool> player-available: true;
+    // its own name while it is not (the remote's notice names it;
+    // the configured player may be empty = auto-picked)
+    in property <string> player-unavailable-name: "";
+    changed player-available => {
+        root.view-changed();
+    }
+    changed player-unavailable-name => {
+        root.view-changed();
+    }
     // a clear re-arms the overlay (it is dismissed, not gone)
     changed first-run-detected => {
         if (!root.first-run-detected) {
