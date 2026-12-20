@@ -153,6 +153,8 @@ pub fn view_of(ui: &Mestro, ma_ws_url: &str) -> UiView {
         display_supported: ui.get_display_supported(),
         brightness: ui.get_display_brightness().round() as i32,
         connected: ui.get_provider_connected(),
+        player_available: ui.get_player_available(),
+        player_unavailable_name: ui.get_player_unavailable_name().to_string(),
         ma_ws_url: ma_ws_url.to_string(),
     }
 }

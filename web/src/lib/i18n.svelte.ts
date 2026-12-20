@@ -103,6 +103,8 @@ const strings = {
     "remote.viaSource": "über {source}",
     "remote.waitingForSource": "Warte auf {source}",
     "remote.maDisconnected": "Player ist nicht mit Music Assistant verbunden",
+    "remote.playerUnavailable": "Player „{player}“ ist in Music Assistant nicht erreichbar",
+    "remote.playerUnavailableUnnamed": "Der Player ist in Music Assistant nicht erreichbar",
     "remote.settings": "Einstellungen",
     "remote.nowPlayingAnnouncement": "Jetzt läuft: {title} von {artist}",
 
@@ -254,6 +256,7 @@ const strings = {
     "ma.detail.refused": "Verbindung abgelehnt",
     "ma.detail.network": "Netzwerk nicht erreichbar",
     "ma.providerAuth": "Music Assistant – Anmeldung: ",
+    "ma.providerPlayerUnavailable": "Player „{player}“ ist in Music Assistant nicht erreichbar",
     "ma.disconnect": "Verbindung trennen",
     "ma.disconnectConfirm":
       "Der Player vergisst Server, Anmeldung und Player und startet die Ersteinrichtung neu.",
@@ -375,6 +378,8 @@ const strings = {
     "remote.viaSource": "via {source}",
     "remote.waitingForSource": "Waiting for {source}",
     "remote.maDisconnected": "Player is not connected to Music Assistant",
+    "remote.playerUnavailable": "Player “{player}” is unavailable in Music Assistant",
+    "remote.playerUnavailableUnnamed": "The player is unavailable in Music Assistant",
     "remote.settings": "Settings",
     "remote.nowPlayingAnnouncement": "Now playing: {title} by {artist}",
 
@@ -524,6 +529,7 @@ const strings = {
     "ma.detail.refused": "connection refused",
     "ma.detail.network": "network unreachable",
     "ma.providerAuth": "Music Assistant: ",
+    "ma.providerPlayerUnavailable": "Player “{player}” is unavailable in Music Assistant",
     "ma.disconnect": "Disconnect",
     "ma.disconnectConfirm":
       "The player forgets server, sign-in and player and returns to the first-run setup.",

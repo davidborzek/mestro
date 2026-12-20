@@ -15,3 +15,13 @@ export function tileAvailable(cmd: CtlCmd, source: string): boolean {
 export function playPauseAvailable(caps: SourceCaps | undefined): boolean {
   return caps?.play_pause ?? true;
 }
+
+// the unavailable-player notice: names the matched player, and drops
+// the name when the device does not know one (never the configured
+// name — it is empty when the player is auto-picked)
+export function unavailableNotice(
+  name: string | undefined,
+  labels: { named: (player: string) => string; unnamed: string },
+): string {
+  return name ? labels.named(name) : labels.unnamed;
+}

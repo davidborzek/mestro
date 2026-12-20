@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { playPauseAvailable, tileAvailable } from "./remoteTiles";
+import { playPauseAvailable, tileAvailable, unavailableNotice } from "./remoteTiles";
 
 test("the queue tile is off while an external source plays", () => {
   expect(tileAvailable("queue", "AirPlay")).toBe(false);
@@ -26,4 +26,18 @@ test("play/pause follows the source's capability", () => {
 
 test("a server without source_caps allows play/pause", () => {
   expect(playPauseAvailable(undefined)).toBe(true);
+});
+
+const labels = {
+  named: (player: string) => `Player “${player}” is unavailable`,
+  unnamed: "The player is unavailable",
+};
+
+test("the unavailable notice names the matched player", () => {
+  expect(unavailableNotice("Living Room", labels)).toBe("Player “Living Room” is unavailable");
+});
+
+test("an unknown name (auto-picked, older server) gives the name-less notice", () => {
+  expect(unavailableNotice("", labels)).toBe("The player is unavailable");
+  expect(unavailableNotice(undefined, labels)).toBe("The player is unavailable");
 });

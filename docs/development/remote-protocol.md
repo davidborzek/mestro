@@ -630,6 +630,8 @@ settings state.
     "name": "wohnzimmer",      // configured/auto-picked player
     "powered": true, "playing": true, "loading": false,
     "has_media": true, "volume": 42,
+    "available": true,         // false = Music Assistant lists the player but cannot reach it
+    "unavailable_name": "",    // while unavailable: the matched player's own name
     "source": "",            // "" = Music Assistant's queue, else the external
                                // source playing: "AirPlay Receiver", "Spotify Connect", ...
     "source_caps": {           // what the source can do (all true on the queue)
@@ -664,6 +666,20 @@ describe what the source plays; there is no queue view. A `ctl`
 `queue is not available while <source> plays`; clients should offer
 no queue entry while `source` is non-empty. `now-playing` and `vu`
 keep working.
+
+`player.available` is `false` while Music Assistant lists the matched
+player as unavailable (a stale or offline entry), or answered a
+command for it with error code 10 (additive; older servers omit it,
+treat a missing value as `true`). `player.unavailable_name` is the
+matched player's own name while it is unavailable (additive, `""`
+otherwise or unknown) — `player.name` is the *configured* name and
+is empty when the player is auto-picked, so the notice names
+`unavailable_name`, and without one drops the name. The player shows
+one persistent notice, “Player “<name>” is unavailable in Music
+Assistant”, and clients should show the same; it clears by itself once the player is
+available again or another player is matched. The same text is the
+settings `state` op's `provider_status` while the connection itself
+is fine.
 
 `player.source_caps` says which controls the source takes — Music
 Assistant's own `can_play_pause`, `can_seek`, `can_next_previous`,

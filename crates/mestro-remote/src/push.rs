@@ -235,6 +235,10 @@ pub struct UiView {
     pub brightness: i32,
     /// kiosk ↔ Music Assistant
     pub connected: bool,
+    /// the matched player is available on the server
+    pub player_available: bool,
+    /// the matched player's own name while it is unavailable
+    pub player_unavailable_name: String,
     /// the configured MA ws endpoint ("" = unconfigured) — the
     /// frame's `ma_url` derives from it
     pub ma_ws_url: String,
@@ -254,6 +258,8 @@ impl Default for UiView {
             // the frame contract: 100 = the untouched default
             brightness: 100,
             connected: false,
+            player_available: true,
+            player_unavailable_name: String::new(),
             ma_ws_url: String::new(),
         }
     }
@@ -455,6 +461,8 @@ impl Push {
 fn context_of(view: &UiView) -> RemoteContext {
     RemoteContext {
         connected: view.connected,
+        player_available: view.player_available,
+        player_unavailable_name: view.player_unavailable_name.clone(),
         ma_url: state::ma_web_url(&view.ma_ws_url),
         view: RemoteView {
             now_playing: view.np_open,
@@ -556,6 +564,8 @@ mod tests {
     fn context(ma_url: &str) -> RemoteContext {
         RemoteContext {
             connected: true,
+            player_available: true,
+            player_unavailable_name: String::new(),
             ma_url: ma_url.into(),
             view: RemoteView {
                 now_playing: false,
@@ -814,6 +824,8 @@ mod tests {
     fn context_vu(vu_index: i32) -> RemoteContext {
         RemoteContext {
             connected: true,
+            player_available: true,
+            player_unavailable_name: String::new(),
             ma_url: "http://ma.local:8095".into(),
             view: RemoteView {
                 now_playing: false,

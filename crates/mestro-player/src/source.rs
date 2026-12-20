@@ -293,6 +293,11 @@ pub enum SourceEvent {
     /// late-arriving image for a detail subject (the artist image
     /// comes from a chained artists/get alongside the albums)
     SubjectImage { key: String, image_url: String },
+    /// the matched player is unavailable on the server (carries its
+    /// name) or available again (None). Sent once per change of that
+    /// state, never per failed command; a session's first pass always
+    /// reports it, so a notice from before a reconnect cannot go stale
+    PlayerUnavailable(Option<String>),
 }
 
 /// How the retry loop reacts to one failed attempt: the banner

@@ -46,12 +46,22 @@ export const PROVIDER_LEADINS = {
   auth: "Music Assistant: ",
 } as const;
 
+// the notice for a matched player Music Assistant lists but cannot
+// reach (the device's English text, the name in curly quotes)
+const PLAYER_UNAVAILABLE = /^Player “(.*)” is unavailable in Music Assistant$/;
+
 export function localizeProviderStatus(
   status: string,
-  leadins: { unreachable: string; auth: string },
+  leadins: {
+    unreachable: string;
+    auth: string;
+    playerUnavailable?: (player: string) => string;
+  },
   details: Record<string, string> = {},
 ): string {
   const detail = (rest: string) => details[rest.trim()] ?? rest;
+  const unavailable = PLAYER_UNAVAILABLE.exec(status);
+  if (unavailable && leadins.playerUnavailable) return leadins.playerUnavailable(unavailable[1]);
   if (status.startsWith(PROVIDER_LEADINS.unreachable))
     return leadins.unreachable + detail(status.slice(PROVIDER_LEADINS.unreachable.length));
   if (status.startsWith(PROVIDER_LEADINS.auth))
