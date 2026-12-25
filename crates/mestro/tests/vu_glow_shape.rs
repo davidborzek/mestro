@@ -258,8 +258,12 @@ fn baked_glow_art_never_carries_alpha() {
             let baked = baked.to_rgba8().expect("the bake is a pixel buffer");
             // the bake rasterizes at 2x the art's natural size: compare
             // against the art rendered at the bake's own size
-            let tree = resvg::usvg::Tree::from_data(&base, &resvg::usvg::Options::default())
-                .expect("the art loads");
+            let tree = resvg::usvg::Tree::from_data(
+                &base,
+                &resvg::usvg::Options::default(),
+                &resvg::usvg::Resolvers::default(),
+            )
+            .expect("the art loads");
             let mut base = resvg::tiny_skia::Pixmap::new(baked.width(), baked.height())
                 .expect("the bake has a size");
             let scale = resvg::tiny_skia::Transform::from_scale(
