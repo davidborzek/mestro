@@ -10,14 +10,14 @@ publish = false
 # cover decode (fetch results, the blur) — same version the binary uses
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 # the M3 score's IndexMap alias is private; the concrete type is ours to build
-indexmap = "2.3"
-ahash = "0.8"
+indexmap = "2.15.0"
+ahash = "0.8.17"
 # the Material You dynamic scheme (accent, tertiary, harmonized danger)
 material-colors = "0.4.2"
 # the shell's shared-state lock (no poisoning)
 parking_lot = { workspace = true }
 # the shell's publish channel
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1.55.0", features = ["sync"] }
 tracing = { workspace = true }
 
 [lints.clippy]

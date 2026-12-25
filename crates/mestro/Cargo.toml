@@ -41,17 +41,17 @@ i-slint-compiler = { version = "=1.19.0", default-features = false }
 spin_on = "0.1"
 # the shared-state locks (VU levels, pairing gate, MA config, cover caches)
 parking_lot = { workspace = true }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "process"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "time", "sync", "net", "process"] }
 tokio-tungstenite = "0.30"
 futures-util = "0.3"
 serde.workspace = true
 serde_json = "1"
-toml = "1"
+toml = "1.2.3"
 ureq = { version = "2", features = ["json"] }
-chrono = "0.4"
-clap = { version = "4", features = ["derive", "env"] }
+chrono = "0.4.46"
+clap = { version = "4.6.10", features = ["derive", "env"] }
 tracing.workspace = true
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 rustfft = "6.4.1"
 qrcode = { version = "0.15", default-features = false }
