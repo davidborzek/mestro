@@ -9,6 +9,7 @@ pub mod ui;
 pub mod vu;
 
 // how it talks to the outside
+mod http;
 pub mod providers;
 pub mod remote;
 
