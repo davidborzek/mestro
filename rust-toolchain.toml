@@ -2,6 +2,6 @@
 # rustc and ignores this file — keep the channel in sync with
 # the version in flake.nix). Renovate bumps the channel.
 [toolchain]
-channel = "1.95.0"
+channel = "1.99.1"
 components = ["rustfmt", "clippy"]
 profile = "minimal"

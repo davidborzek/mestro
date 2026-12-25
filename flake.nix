@@ -1,7 +1,7 @@
 {
   description = "mestro — now playing + control panel for the Music Assistant player";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =
     {
@@ -89,7 +89,7 @@
             # slint-lsp must match the slint crate pin exactly — the
             # formatter and the compiler must agree on the language
             # version (Cargo.toml, the CI pins and this derivation
-            # move together, see renovate.json). nixpkgs (nixos-26.05)
+            # move together, see renovate.json). nixpkgs (nixos-26.11)
             # doesn't carry the current release, so wrap the official
             # release binary; CI downloads the same asset (ci.yml)
             slintLspVersion = "1.19.1";
