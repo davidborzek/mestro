@@ -92,13 +92,13 @@
             # move together, see renovate.json). nixpkgs (nixos-26.05)
             # doesn't carry the current release, so wrap the official
             # release binary; CI downloads the same asset (ci.yml)
-            slintLspVersion = "1.19.0";
+            slintLspVersion = "1.19.1";
             slintLsp = pkgs.stdenv.mkDerivation {
               pname = "slint-lsp";
               version = slintLspVersion;
               src = pkgs.fetchurl {
                 url = "https://github.com/slint-ui/slint/releases/download/v${slintLspVersion}/slint-lsp-linux.tar.gz";
-                sha256 = "a9e8a2ba904965c5cc01ca783aee44fcac91354e047b78997136ad3d3dde4dff";
+                sha256 = "a8a1aa5a023a3eaef4b97394db3e8037adf18a4bf14c48bf8dd961e0a0eb78ff";
               };
               nativeBuildInputs = [ pkgs.autoPatchelfHook ];
               buildInputs = with pkgs; [

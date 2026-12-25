@@ -29,15 +29,15 @@ mestro-remote = { path = "../mestro-remote", version = "0.1.0" }
 mestro-update = { path = "../mestro-update", version = "0.1.0", default-features = false, optional = true }
 # exact pin: all slint crates move as one (renovate.json groups
 # them); a bump needs the snapshot tests re-run (docs/development/contributing.md)
-slint = { version = "=1.19.0", default-features = false, features = ["std", "compat-1-2", "accessibility", "renderer-femtovg", "renderer-software"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "renderer-femtovg", "renderer-software"] }
 # runtime-compiled VU skins (ComponentContainer embedding)
-slint-interpreter = { version = "=1.19.0", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg", "internal"] }
+slint-interpreter = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg", "internal"] }
 # only to name InternalToken + ComponentSelection for the
 # interpreter's component selection (embedded skins are
 # non-Window exports; see vu/manifest.rs) — internal crates, so
 # they must be pinned to the exact same version as slint
-i-slint-core = { version = "=1.19.0", default-features = false }
-i-slint-compiler = { version = "=1.19.0", default-features = false }
+i-slint-core = { version = "=1.19.1", default-features = false }
+i-slint-compiler = { version = "=1.19.1", default-features = false }
 spin_on = "0.1"
 # the shared-state locks (VU levels, pairing gate, MA config, cover caches)
 parking_lot = { workspace = true }
@@ -109,7 +109,7 @@ name = "vu-feed"
 path = "tools/vu-feed.rs"
 
 [build-dependencies]
-slint-build = { version = "=1.19.0" }
+slint-build = { version = "=1.19.1" }
 
 [dev-dependencies]
 # temp-dir state for the conf-writer and factory-reset tests
