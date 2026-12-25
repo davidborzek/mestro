@@ -2810,7 +2810,7 @@ old wizard bundle):</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{"id": 1, "ok": true, "data": {
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  "app": "0.1.0 (abc1234)", "version": "0.1.0 (abc1234)",
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  "protocol": 1,           // wire revision, bumped only on a breaking change
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  "id": "a8724d0c4171",    // stable player id: a MAC, lowercase hex, no colons
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  "id": "02000000000a",    // stable player id: a MAC, lowercase hex, no colons
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>  "name": "Wohnzimmer",    // the configured MA player name, else the hostname
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>  "remote_url": "…", "ota": true,
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>  "capabilities": {"ota": true, "display": true, "wifi": true, "factory_reset": true,
@@ -2987,7 +2987,7 @@ and the files mestro writes always open on the same device.</p>
 <p><code>/backup/inspect</code> answers with what the archive holds and writes
 nothing — the confirm step of the web app:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{"restarting": false, "created": "2026-06-01T12:00:00+02:00",
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a> "mestro": "0.1.0 (abc1234)", "device": "a8724d0c4171",
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a> "mestro": "0.1.0 (abc1234)", "device": "02000000000a",
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a> "extensions": true, "files": 14, "bytes": 238}
 </span></code></pre></div>
 <p><code>/backup/restore</code> writes each file atomically (key files mode

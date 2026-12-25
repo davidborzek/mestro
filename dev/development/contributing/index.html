@@ -2746,13 +2746,13 @@ WebSocket API elsewhere:</p>
   decided the way MA's own frontend does it: <code>active_source</code> is set,
   is not the player's own id (the queue) and is listed in
   <code>source_list</code> — anything else is the queue. The listed <code>name</code>
-  ("AirPlay Receiver (HiFi)") is the source's name, shown without the
+  ("AirPlay Receiver (Loft)") is the source's name, shown without the
   player's " (<name>)" suffix. The queue then sends NOTHING and
   <code>current_media</code> (flat fields: title, artist, album, image_url,
   duration, elapsed_time with <code>elapsed_time_last_updated</code>) is the
   only metadata. It starts as a placeholder: the title is the
   source's name (so is the album of a source without one), later
-  <code>AirPlay | HiFi | Music Assistant</code>; the title moves seconds before
+  <code>AirPlay | Loft | Music Assistant</code>; the title moves seconds before
   the elapsed clock on a skip; <code>image_url</code> is MA's public hostname
   with <code>size=0</code>. <code>current_media</code> is read ONLY while the source is
   external (<code>crates/mestro/src/providers/ma/external.rs</code>); on the queue it lags and
