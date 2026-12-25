@@ -30,7 +30,7 @@ jobs:
   # instead of coming from a distro package: the versions must
   # match the dev shell exactly
   format:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       TREEFMT_VERSION: "2.6.0"
       TREEFMT_SHA256: "2deff4c0f381d560784c5632cf5860da712891ccd9185306e73d8ba37778ab7f"
@@ -41,7 +41,7 @@ jobs:
       NIXFMT_VERSION: "1.5.0"
       NIXFMT_SHA256: "aa029247ab89c897e2f3948463967553f902f86e86e3402fa28cb29c4a44f745"
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # rustfmt comes from the pinned toolchain
       - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
         with:
@@ -91,9 +91,9 @@ jobs:
   # apt: what the dev shell's buildInputs provide — the slint
   # femtovg/skia/winit/linuxkms backends need them at build time
   clippy-desktop:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
         with:
           components: clippy
@@ -111,9 +111,9 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
 
   clippy-kiosk:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
         with:
           components: clippy
@@ -143,9 +143,9 @@ jobs:
   # Material Symbols has no Ubuntu package — icons render empty
   # in those snapshots, they never run in CI)
   test-desktop:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
       - run: >
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
@@ -162,9 +162,9 @@ jobs:
       - run: cargo test
 
   test-kiosk:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
       - run: >
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
@@ -190,9 +190,9 @@ jobs:
       - run: cargo test -p mestro-update --features cli,rpi
 
   web:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5" # keep in sync with the dev shell (flake.nix)
@@ -201,12 +201,12 @@ jobs:
   # cargo-deny release binary (static musl build) instead of the
   # Docker action: the version must match the dev shell exactly
   deny:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       CARGO_DENY_VERSION: "0.21.0"
       CARGO_DENY_SHA256: "a2170b854ff697e79e39c4c538981c9c1bdd803addbae6719a4cb66b4585a903"
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # cargo-deny shells out to `cargo metadata`
       - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
       - name: Install the pinned cargo-deny
@@ -224,12 +224,12 @@ jobs:
   # cargo-machete release binary (static musl build), faster than
   # the action (which installs the latest, not the pinned version)
   machete:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       CARGO_MACHETE_VERSION: "0.10.0"
       CARGO_MACHETE_SHA256: "a29820e830f3cbfadb176c5e5653803ca04a4afd6964fc7ebca2d08a485f10eb"
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the pinned cargo-machete
         run: |
           set -euo pipefail
