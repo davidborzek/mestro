@@ -222,6 +222,7 @@ fn player_from(player: &Value) -> Option<PlayerSummary> {
 
 // ── HTTP plumbing ──
 
+#[derive(Debug)]
 enum HttpErr {
     Down,
     Status(u16),
@@ -260,31 +261,42 @@ pub(crate) fn same_endpoint(a: &str, b: &str) -> bool {
     !a.trim().is_empty() && !b.trim().is_empty() && normalize(a) == normalize(b)
 }
 
-fn parse_body(resp: ureq::Response) -> Result<Value, HttpErr> {
-    resp.into_json::<Value>().map_err(|_| HttpErr::BadBody)
+fn parse_body(mut resp: ureq::http::Response<ureq::Body>) -> Result<Value, HttpErr> {
+    resp.body_mut()
+        .read_json::<Value>()
+        .map_err(|_| HttpErr::BadBody)
 }
 
 fn get_json(url: &str) -> Result<Value, HttpErr> {
-    let resp = ureq::get(url).timeout(TIMEOUT).call().map_err(http_err)?;
+    let resp = crate::http::agent()
+        .get(url)
+        .config()
+        .timeout_global(Some(TIMEOUT))
+        .build()
+        .call()
+        .map_err(http_err)?;
     parse_body(resp)
 }
 
 fn post_json(url: &str, bearer: Option<&str>, body: &Value) -> Result<Value, HttpErr> {
-    let mut req = ureq::post(url)
-        .set("Content-Type", "application/json")
-        .timeout(TIMEOUT);
+    let mut req = crate::http::agent()
+        .post(url)
+        .content_type("application/json")
+        .config()
+        .timeout_global(Some(TIMEOUT))
+        .build();
     // an empty token sends no header at all — a bare "Bearer"
     // confuses strict servers and lies about auth
     if let Some(token) = bearer.filter(|t| !t.is_empty()) {
-        req = req.set("Authorization", &format!("Bearer {token}"));
+        req = req.header("Authorization", format!("Bearer {token}"));
     }
-    let resp = req.send_string(&body.to_string()).map_err(http_err)?;
+    let resp = req.send(body.to_string()).map_err(http_err)?;
     parse_body(resp)
 }
 
 fn http_err(err: ureq::Error) -> HttpErr {
     match err {
-        ureq::Error::Status(code, _) => HttpErr::Status(code),
+        ureq::Error::StatusCode(code) => HttpErr::Status(code),
         _ => HttpErr::Down,
     }
 }
@@ -401,6 +413,105 @@ mod tests {
             join("wss://ma.local/ws", "auth/login"),
             "https://ma.local/auth/login"
         );
+    }
+
+    /// one canned HTTP reply on a loopback port; the thread hands
+    /// back the raw request it saw
+    fn serve_once(
+        status_line: &'static str,
+        body: &'static str,
+    ) -> (String, std::thread::JoinHandle<String>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let seen = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut raw = Vec::new();
+            let mut chunk = [0u8; 1024];
+            loop {
+                let n = stream.read(&mut chunk).unwrap();
+                raw.extend_from_slice(&chunk[..n]);
+                let text = String::from_utf8_lossy(&raw);
+                if let Some((head, rest)) = text.split_once("\r\n\r\n") {
+                    let length = head
+                        .lines()
+                        .find_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|v| v.trim().parse::<usize>().unwrap())
+                        })
+                        .unwrap_or(0);
+                    if rest.len() >= length {
+                        break;
+                    }
+                }
+            }
+            let reply = format!(
+                "HTTP/1.1 {status_line}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(reply.as_bytes()).unwrap();
+            String::from_utf8(raw).unwrap()
+        });
+        (url, seen)
+    }
+
+    #[test]
+    fn get_json_reads_the_reply() {
+        let (url, seen) = serve_once("200 OK", r#"{"schema_version": 28}"#);
+        let body = get_json(&format!("{url}/info")).unwrap();
+        assert_eq!(body, json!({"schema_version": 28}));
+        assert!(seen.join().unwrap().starts_with("GET /info HTTP/1.1"));
+    }
+
+    #[test]
+    fn post_json_sends_json_and_the_bearer_token() {
+        let (url, seen) = serve_once("200 OK", r#"{"result": []}"#);
+        let body = post_json(&format!("{url}/api"), Some("tok"), &json!({"a": 1})).unwrap();
+        assert_eq!(body, json!({"result": []}));
+        let raw = seen.join().unwrap().to_ascii_lowercase();
+        assert!(raw.starts_with("post /api http/1.1"));
+        assert!(raw.contains("content-type: application/json\r\n"));
+        assert!(raw.contains("authorization: bearer tok\r\n"));
+        assert!(raw.ends_with(r#"{"a":1}"#));
+    }
+
+    #[test]
+    fn post_json_without_a_token_sends_no_authorization_header() {
+        for token in [None, Some("")] {
+            let (url, seen) = serve_once("200 OK", "{}");
+            post_json(&format!("{url}/auth/login"), token, &json!({})).unwrap();
+            assert!(!seen
+                .join()
+                .unwrap()
+                .to_ascii_lowercase()
+                .contains("authorization"));
+        }
+    }
+
+    #[test]
+    fn http_error_statuses_keep_their_code() {
+        let (url, _seen) = serve_once("401 Unauthorized", r#"{"error": "no"}"#);
+        assert!(matches!(
+            post_json(&format!("{url}/api"), Some("t"), &json!({})),
+            Err(HttpErr::Status(401))
+        ));
+        let (url, _seen) = serve_once("404 Not Found", "{}");
+        assert!(matches!(
+            get_json(&format!("{url}/info")),
+            Err(HttpErr::Status(404))
+        ));
+    }
+
+    #[test]
+    fn a_non_json_reply_is_a_bad_body_and_a_dead_port_is_down() {
+        let (url, _seen) = serve_once("200 OK", "<html>");
+        assert!(matches!(get_json(&url), Err(HttpErr::BadBody)));
+        let dead = {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            format!("http://{}", l.local_addr().unwrap())
+        };
+        assert!(matches!(get_json(&dead), Err(HttpErr::Down)));
     }
 
     #[test]

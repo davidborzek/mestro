@@ -141,8 +141,8 @@ impl VisRing {
                 self.file = None;
                 return Poll::Retry;
             }
-            for b in chunk[..take].chunks_exact(2) {
-                samples[filled] = i16::from_le_bytes([b[0], b[1]]);
+            for b in chunk[..take].as_chunks::<2>().0 {
+                samples[filled] = i16::from_le_bytes(*b);
                 filled += 1;
             }
         }

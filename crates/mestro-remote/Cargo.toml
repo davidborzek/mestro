@@ -43,12 +43,12 @@ mestro-player = { path = "../mestro-player", version = "0.1.0" }
 mestro-update = { path = "../mestro-update", version = "0.1.0", default-features = false, optional = true }
 # the endpoint's own runtime: sockets, the push pipeline's
 # broadcast/watch channels, the OTA update's blocking task
-tokio = { version = "1", features = ["rt", "macros", "time", "sync", "net", "io-util"] }
+tokio = { version = "1.55.0", features = ["rt", "macros", "time", "sync", "net", "io-util"] }
 tokio-tungstenite = "0.30"
 futures-util = "0.3"
 serde.workspace = true
 serde_json = "1"
-toml = "1"
+toml = "1.2.3"
 # the JPEG/backdrop encodes of the push pipeline
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 # the push hub's shared-state lock (no poisoning)
@@ -57,9 +57,9 @@ parking_lot = { workspace = true }
 # the pairing PIN
 sha2.workspace = true
 # the diagnostics report's generation timestamp
-chrono = "0.4"
+chrono = "0.4.46"
 # the mDNS announcement of the endpoint
-mdns-sd = "0.22.0"
+mdns-sd = "0.22.1"
 # the backup passphrase's transport encoding: X-Password is
 # base64(UTF-8) — HTTP headers carry ASCII only. Already in the
 # lock via age; the no-alloc decode API is enough

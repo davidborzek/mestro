@@ -26,8 +26,8 @@ pub fn image(data: &str, size: u32) -> Image {
     let data = buf.make_mut_bytes();
     // white quiet zone is the zero state of an RGBA buffer? No —
     // rgba zeroes are transparent black, so fill white first
-    for chunk in data.chunks_exact_mut(4) {
-        chunk.copy_from_slice(&[0xff, 0xff, 0xff, 0xff]);
+    for pixel in data.as_chunks_mut::<4>().0 {
+        *pixel = [0xff; 4];
     }
     for my in 0..width {
         for mx in 0..width {

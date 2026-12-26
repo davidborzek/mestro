@@ -48,7 +48,7 @@ sha2 = { workspace = true }
 parking_lot = { workspace = true }
 # the wifi ops channel: bounded mpsc + oneshot replies, and the
 # manager thread's own (current-thread) runtime
-tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+tokio = { version = "1.55.0", features = ["rt", "sync", "time", "macros"] }
 tracing = { workspace = true }
 # the WPA-PSK hash (PBKDF2-HMAC-SHA1): the sha1 sibling of sha2
 # plus hmac — the tiny RustCrypto pair, pulled in only where the
@@ -62,21 +62,21 @@ age = { version = "0.13", default-features = false, optional = true }
 # the backup archive's container
 # (already in the lock via skia-bindings' build script — no new
 # crate enters the tree)
-tar = { version = "0.4", optional = true }
+tar = { version = "0.4.47", optional = true }
 # statvfs/statfs for the restore's free-space and mount checks
 # (already in the lock via mestro-update, same fs/std features —
 # no new crate)
-rustix = { version = "1", default-features = false, features = ["fs", "std"], optional = true }
+rustix = { version = "1.1.7", default-features = false, features = ["fs", "std"], optional = true }
 # the archived settings overlay's preflight parse (already in the
 # lock via the config crate — no new crate)
-toml = { version = "1", optional = true }
+toml = { version = "1.2.3", optional = true }
 
 [dev-dependencies]
 # temp-dir state in the atomic-file, identity, display, wifi,
 # audio, timezone and reset tests
 tempfile = "3"
 # the [wifi] section roundtrip test
-toml = "1"
+toml = "1.2.3"
 
 [lints.rust]
 # unsafe only at the two audited sites (the kill(2) wrapper and the

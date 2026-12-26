@@ -29,36 +29,37 @@ mestro-remote = { path = "../mestro-remote", version = "0.1.0" }
 mestro-update = { path = "../mestro-update", version = "0.1.0", default-features = false, optional = true }
 # exact pin: all slint crates move as one (renovate.json groups
 # them); a bump needs the snapshot tests re-run (docs/development/contributing.md)
-slint = { version = "=1.19.0", default-features = false, features = ["std", "compat-1-2", "accessibility", "renderer-femtovg", "renderer-software"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "renderer-femtovg", "renderer-software"] }
 # runtime-compiled VU skins (ComponentContainer embedding)
-slint-interpreter = { version = "=1.19.0", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg", "internal"] }
+slint-interpreter = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg", "internal"] }
 # only to name InternalToken + ComponentSelection for the
 # interpreter's component selection (embedded skins are
 # non-Window exports; see vu/manifest.rs) — internal crates, so
 # they must be pinned to the exact same version as slint
-i-slint-core = { version = "=1.19.0", default-features = false }
-i-slint-compiler = { version = "=1.19.0", default-features = false }
+i-slint-core = { version = "=1.19.1", default-features = false }
+i-slint-compiler = { version = "=1.19.1", default-features = false }
 spin_on = "0.1"
 # the shared-state locks (VU levels, pairing gate, MA config, cover caches)
 parking_lot = { workspace = true }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "process"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "time", "sync", "net", "process"] }
 tokio-tungstenite = "0.30"
 futures-util = "0.3"
 serde.workspace = true
 serde_json = "1"
-toml = "1"
-ureq = { version = "2", features = ["json"] }
-chrono = "0.4"
-clap = { version = "4", features = ["derive", "env"] }
+toml = "1.2.3"
+ureq = { version = "3.6.0", default-features = false, features = ["json", "gzip", "rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+chrono = "0.4.46"
+clap = { version = "4.6.10", features = ["derive", "env"] }
 tracing.workspace = true
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 rustfft = "6.4.1"
 qrcode = { version = "0.15", default-features = false }
 # the glow bake: skin art rasterized with resvg, the lamp painted with
 # tiny-skia — exactly the versions slint pulls in (one copy in the
 # lock). Features stay minimal: skin text never renders (docs/development/vu-skins.md)
-resvg = { version = "=0.49.0", default-features = false }
+resvg = { version = "=0.51.0", default-features = false }
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
 [features]
 # default = dev/desktop: the winit backend under a compositor.
@@ -109,7 +110,7 @@ name = "vu-feed"
 path = "tools/vu-feed.rs"
 
 [build-dependencies]
-slint-build = { version = "=1.19.0" }
+slint-build = { version = "=1.19.1" }
 
 [dev-dependencies]
 # temp-dir state for the conf-writer and factory-reset tests

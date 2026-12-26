@@ -14,7 +14,7 @@ serde_json = "1"
 # settings values cross the wire as toml::Value (typed once at the
 # text protocol, kept as sent by the web protocol) — the type only,
 # no TOML parsing or printing
-toml = { version = "1", default-features = false, features = ["std", "serde"] }
+toml = { version = "1.2.3", default-features = false, features = ["std", "serde"] }
 
 [lints.clippy]
 undocumented_unsafe_blocks = "deny"

@@ -131,7 +131,8 @@ fn image_of(pixmap: &Pixmap) -> slint::Image {
 /// the art at the raster resolution; the size comes from the SVG
 /// itself (viewBox or width/height, whichever usvg resolves)
 fn rasterize(svg: &[u8], rotation: Option<Rotation>) -> Option<Pixmap> {
-    let tree = usvg::Tree::from_data(svg, &usvg::Options::default()).ok()?;
+    let tree =
+        usvg::Tree::from_data(svg, &usvg::Options::default(), &usvg::Resolvers::default()).ok()?;
     let natural = tree.size().to_int_size();
     let (width, height) = [RASTER_SCALE, 1]
         .into_iter()
