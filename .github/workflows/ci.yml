@@ -225,7 +225,7 @@ jobs:
   machete:
     runs-on: ubuntu-26.04
     env:
-      CARGO_MACHETE_VERSION: "0.10.0"
+      CARGO_MACHETE_VERSION: "0.10.1"
       CARGO_MACHETE_SHA256: "a29820e830f3cbfadb176c5e5653803ca04a4afd6964fc7ebca2d08a485f10eb"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
