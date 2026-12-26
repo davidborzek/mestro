@@ -42,10 +42,8 @@ jobs:
       NIXFMT_SHA256: "aa029247ab89c897e2f3948463967553f902f86e86e3402fa28cb29c4a44f745"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # rustfmt comes from the pinned toolchain
-      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
-        with:
-          components: rustfmt
+      # channel and components from rust-toolchain.toml
+      - run: rustup toolchain install
       # slint-lsp (runtime) needs these shared libraries
       - run: >
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
@@ -94,9 +92,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
-        with:
-          components: clippy
+      # channel and components from rust-toolchain.toml
+      - run: rustup toolchain install
       - run: >
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
           pkg-config libfontconfig1-dev libudev-dev libseat-dev libxkbcommon-dev
@@ -114,9 +111,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
-        with:
-          components: clippy
+      # channel and components from rust-toolchain.toml
+      - run: rustup toolchain install
       - run: >
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
           pkg-config libfontconfig1-dev libudev-dev libseat-dev libxkbcommon-dev
@@ -146,7 +142,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
+      # channel and components from rust-toolchain.toml
+      - run: rustup toolchain install
       - run: >
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
           pkg-config libfontconfig1-dev libudev-dev libseat-dev libxkbcommon-dev
@@ -165,7 +162,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
+      # channel and components from rust-toolchain.toml
+      - run: rustup toolchain install
       - run: >
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
           pkg-config libfontconfig1-dev libudev-dev libseat-dev libxkbcommon-dev
@@ -208,7 +206,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # cargo-deny shells out to `cargo metadata`
-      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99.1
+      # channel and components from rust-toolchain.toml
+      - run: rustup toolchain install
       - name: Install the pinned cargo-deny
         run: |
           set -euo pipefail

@@ -1,13 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":semanticCommits"],
-  "dependencyDashboard": true,
-  "schedule": ["before 6am on monday"],
+  "dependencyDashboard": { "enabled": true },
+  "schedule": ["* * * * 0,6"],
   "timezone": "Europe/Berlin",
   "platformAutomerge": true,
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 6am on monday"]
+    "schedule": ["* * * * 0,6"]
   },
   "nix": {
     "enabled": true
@@ -16,7 +16,7 @@
     {
       "description": "CI pins the dev-shell tool versions as env vars in ci.yml; keep flake.nix in sync and update the matching SHA256 pin in the same PR",
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/ci\\.yml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": [
         "TREEFMT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
@@ -26,7 +26,7 @@
     {
       "description": "slint-lsp in CI formats the .slint tree; grouped with the slint crates so the formatter moves with the compiler",
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/ci\\.yml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": [
         "SLINT_LSP_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
@@ -35,7 +35,7 @@
     },
     {
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/ci\\.yml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": [
         "SHFMT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
@@ -44,7 +44,7 @@
     },
     {
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/ci\\.yml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": [
         "NIXFMT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
@@ -53,7 +53,7 @@
     },
     {
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/ci\\.yml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": [
         "CARGO_DENY_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
@@ -62,7 +62,7 @@
     },
     {
       "customType": "regex",
-      "fileMatch": ["^\\.github/workflows/ci\\.yml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": [
         "CARGO_MACHETE_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
@@ -79,7 +79,7 @@
     },
     {
       "description": "one PR for all web app minor/patch updates",
-      "matchManagers": ["npm"],
+      "matchManagers": ["bun"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "npm minor/patch"
     },
@@ -101,7 +101,7 @@
     },
     {
       "description": "CI tool version bumps need their SHA256 pin updated — never automerge",
-      "matchManagers": ["regex"],
+      "matchManagers": ["custom.regex"],
       "automerge": false
     },
     {
