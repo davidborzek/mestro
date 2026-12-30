@@ -1,6 +1,6 @@
 [package]
 name = "mestro-os"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # never published to crates.io
@@ -32,7 +32,7 @@ backup = ["dep:age", "dep:tar", "dep:rustix", "dep:toml"]
 
 [dependencies]
 # the wifi ops vocabulary (WifiOp) is part of the wire protocol
-mestro-ipc = { path = "../mestro-ipc", version = "0.1.0" }
+mestro-ipc = { path = "../mestro-ipc", version = "0.1.0-alpha.1" }
 # the EINVAL/ENOTSUP checks of the atomic write, the signal
 # wrapper's kill(2), the wifi lane's foreign-kill constants
 libc = { workspace = true }

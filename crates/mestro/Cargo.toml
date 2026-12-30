@@ -1,6 +1,6 @@
 [package]
 name = "mestro"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # never published to crates.io
@@ -12,21 +12,21 @@ publish = false
 # squeezelite's audio lane, the timezone picker and the
 # factory reset — the workspace's two audited unsafe sites
 # live here
-mestro-os = { path = "../mestro-os", version = "0.1.0" }
+mestro-os = { path = "../mestro-os", version = "0.1.0-alpha.1" }
 # the wire protocol: the control vocabulary, the web endpoint's JSON
 # requests/responses and the ctl socket's line framing
-mestro-ipc = { path = "../mestro-ipc", version = "0.1.0" }
+mestro-ipc = { path = "../mestro-ipc", version = "0.1.0-alpha.1" }
 # the player domain: source contract, state machine, shell, cover
 # seam, artwork palette (RGB)
-mestro-player = { path = "../mestro-player", version = "0.1.0" }
+mestro-player = { path = "../mestro-player", version = "0.1.0-alpha.1" }
 # the remote-control surface: the web endpoint (server, auth,
 # pairing, captive portal, OTA, push pipeline) and the ctl
 # socket — behind the ports this binary implements (the slint UI
 # port, the MA auth client)
-mestro-remote = { path = "../mestro-remote", version = "0.1.0" }
+mestro-remote = { path = "../mestro-remote", version = "0.1.0-alpha.1" }
 # the A/B update's boot backend: only the `rpi` feature reaches it from
 # here (the OTA endpoint brings the library, backend-less)
-mestro-update = { path = "../mestro-update", version = "0.1.0", default-features = false, optional = true }
+mestro-update = { path = "../mestro-update", version = "0.1.0-alpha.1", default-features = false, optional = true }
 # exact pin: all slint crates move as one (renovate.json groups
 # them); a bump needs the snapshot tests re-run (docs/development/contributing.md)
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "renderer-femtovg", "renderer-software"] }
