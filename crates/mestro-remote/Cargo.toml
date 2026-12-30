@@ -1,6 +1,6 @@
 [package]
 name = "mestro-remote"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # never published to crates.io
@@ -31,16 +31,16 @@ backup = ["mestro-os/backup", "dep:base64ct"]
 [dependencies]
 # the wire protocol: the web endpoint's JSON requests, responses
 # and ops (Envelope, Request, SettingsOp, WifiOp, …)
-mestro-ipc = { path = "../mestro-ipc", version = "0.1.0" }
+mestro-ipc = { path = "../mestro-ipc", version = "0.1.0-alpha.1" }
 # the wifi ops channel, the mDNS pause gate, the timezone and
 # audio lanes the ops call into, the atomic writes, identity
-mestro-os = { path = "../mestro-os", version = "0.1.0" }
+mestro-os = { path = "../mestro-os", version = "0.1.0-alpha.1" }
 # the player domain: the state frame's source contract, the player
 # op's shell and command channel, the cover seam, the palette
-mestro-player = { path = "../mestro-player", version = "0.1.0" }
+mestro-player = { path = "../mestro-player", version = "0.1.0-alpha.1" }
 # the A/B system update the OTA endpoint streams an upload into —
 # the library only (no clap, no binary, no boot backend)
-mestro-update = { path = "../mestro-update", version = "0.1.0", default-features = false, optional = true }
+mestro-update = { path = "../mestro-update", version = "0.1.0-alpha.1", default-features = false, optional = true }
 # the endpoint's own runtime: sockets, the push pipeline's
 # broadcast/watch channels, the OTA update's blocking task
 tokio = { version = "1.55.0", features = ["rt", "macros", "time", "sync", "net", "io-util"] }
