@@ -112,12 +112,14 @@ web app is built first — mestro-remote's `build.rs` embeds `web/dist`), web
 check/test/build, `cargo deny check` and `cargo machete`. CI runs
 on plain GitHub-hosted toolchains, every tool pinned to the exact
 dev-shell version (`rust-toolchain.toml` and the `*-VERSION`/
-`*-SHA256` env pins in the workflow; Renovate bumps them — see
-`renovate.json`). When a tool version changes, update the dev shell
-(flake.nix) and CI in the same change so the pre-commit hook and
-CI keep formatting identically; a Renovate CI-tool PR also needs
-its SHA256 pin updated. Dependency updates arrive as Renovate PRs
-(`renovate.json`); the slint crates move as one grouped PR.
+`*-SHA256` env pins in the workflow, plus the bun version in
+`setup-bun`). Those tools come from nixpkgs in the dev shell, so
+they move only with a nixpkgs or `flake.lock` update: update the
+CI pins (version and SHA256) by hand in that same PR so the
+pre-commit hook and CI keep formatting identically. Renovate leaves
+the CI tool pins alone and never automerges nix updates. Crate, web
+and action updates arrive as Renovate PRs (`renovate.json`); the
+slint crates move as one grouped PR with the matching slint-lsp.
 
 Lint policy:
 

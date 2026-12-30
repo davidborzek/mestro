@@ -7,7 +7,8 @@
   "platformAutomerge": true,
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["* * * * 0,6"]
+    "schedule": ["* * * * 0,6"],
+    "automerge": false
   },
   "nix": {
     "enabled": true
@@ -81,7 +82,7 @@
       "description": "one PR for all web app minor/patch updates",
       "matchManagers": ["bun"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "npm minor/patch"
+      "groupName": "web minor/patch"
     },
     {
       "description": "minor/patch automerge once CI passes",
@@ -100,9 +101,10 @@
       "groupName": "github actions"
     },
     {
-      "description": "CI tool version bumps need their SHA256 pin updated — never automerge",
+      "description": "the CI tool pins mirror tools the dev shell gets from nixpkgs: they move only with a nixpkgs/flake.lock update, by hand in that PR (versions + SHA256), never on their own",
       "matchManagers": ["custom.regex"],
-      "automerge": false
+      "matchPackageNames": ["!slint-ui/slint"],
+      "enabled": false
     },
     {
       "description": "all slint crates are pinned to the same exact version and move as one PR with the matching slint-lsp — rendering risk, never automerge; re-run the snapshot tests on bump",
@@ -115,6 +117,17 @@
         "slint-ui/slint"
       ],
       "groupName": "slint",
+      "automerge": false
+    },
+    {
+      "description": "bun in setup-bun mirrors the dev shell bun from nixpkgs: moves with nixpkgs, not on its own",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["bun"],
+      "enabled": false
+    },
+    {
+      "description": "nixpkgs and flake.lock move the dev-shell tools; the CI pins follow by hand in the same PR, so never automerge",
+      "matchManagers": ["nix"],
       "automerge": false
     }
   ]
