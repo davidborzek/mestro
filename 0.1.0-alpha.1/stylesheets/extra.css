@@ -133,3 +133,23 @@
 .md-header__title .md-header__topic:first-child {
   display: none;
 }
+
+/* the home page's screenshot row: three across on a wide screen */
+.md-typeset .grid.screens {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.md-typeset .grid.screens figure {
+  margin: 0;
+}
+.md-typeset .grid.screens img {
+  width: 100%;
+  border-radius: 0.4rem;
+}
+/* narrow screens: one per row */
+@media (max-width: 44.9375em) {
+  .md-typeset .grid.screens {
+    grid-template-columns: 1fr;
+  }
+}
