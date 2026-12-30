@@ -2585,8 +2585,7 @@ their tick exactly belong on the tick's angle, centered.</p>
 <li><strong><code>&lt;text&gt;</code> never renders.</strong> slint parses SVGs with an empty
   fontdb, so any text element silently disappears. Convert
   type to outlines: render high-res (e.g. 220pt), trace with
-  potrace, embed the paths, position with a <code>translate() +
-  scale()</code> group. The built-in scales are generated this way.</li>
+  potrace, embed the paths, position with a <code>translate() + scale()</code> group. The built-in scales are generated this way.</li>
 <li><strong>Rasterization is at physical device resolution</strong> — that is
   the whole point. Ticks and traced numbers stay crisp at any
   window size or DPI; rotated geometry you would otherwise draw

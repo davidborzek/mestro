@@ -2912,8 +2912,7 @@ after the restart (or the command fails), the previous setting value
 error names the device that failed —
 a bad pick never leaves the player silent. The reply arrives after
 that watch (about 3.5 s). One switch runs at a time: a second
-<code>set</code> while one is in flight fails at once with <code>another switch is
-in progress</code> and touches nothing.</p>
+<code>set</code> while one is in flight fails at once with <code>another switch is in progress</code> and touches nothing.</p>
 <h3 id="timezone-feature-timezone">Timezone (feature <code>timezone</code>)<a class="headerlink" href="#timezone-feature-timezone" title="Permanent link">&para;</a></h3>
 <p>The picker behind Settings → System → Time zone. Paired only (the
 pairing check comes first, on the hotspot too). <code>hello</code> reports
@@ -2934,8 +2933,7 @@ is written.</p>
 </span></code></pre></div>
 <ul>
 <li><code>set</code> is the user's choice and is always taken. <code>adopt</code> is the
-  web app's browser zone (<code>Intl.DateTimeFormat().resolvedOptions()
-  .timeZone</code>), sent once per page load after a paired handshake: it
+  web app's browser zone (<code>Intl.DateTimeFormat().resolvedOptions() .timeZone</code>), sent once per page load after a paired handshake: it
   is taken <strong>only while <code>system.timezone</code> is empty</strong>. Once a zone
   is set — by the user or by the first adoption — a phone in another
   timezone (travel) changes nothing (<code>taken: false</code>, nothing
@@ -2957,8 +2955,7 @@ is written.</p>
 <h3 id="backup-and-restore-feature-backup">Backup and restore (feature <code>backup</code>)<a class="headerlink" href="#backup-and-restore-feature-backup" title="Permanent link">&para;</a></h3>
 <p>One file holds everything a player needs to come back — a new
 card, a re-flash, a damaged data partition. All three endpoints
-are paired-only; an unpaired hotspot client gets <code>pairing
-required</code> like for every device op, and <code>hello</code> reports
+are paired-only; an unpaired hotspot client gets <code>pairing required</code> like for every device op, and <code>hello</code> reports
 <code>capabilities.backup</code>.</p>
 <p><code>GET /backup</code> answers with the archive: a tar of the
 allow-listed files below, age-encrypted with a passphrase when
@@ -3254,8 +3251,7 @@ Assistant's own <code>can_play_pause</code>, <code>can_seek</code>, <code>can_ne
 absent or <code>source</code> empty = all true). An AirPlay receiver reports all
 of them <code>false</code>: a client greys those controls out. A <code>ctl</code>
 <code>play-pause</code>, <code>next-track</code> or <code>prev-track</code> the source does not take
-is answered with the error <code>&lt;cmd&gt; is not available while &lt;source&gt;
-plays</code>. What the source does take reaches Music Assistant as player
+is answered with the error <code>&lt;cmd&gt; is not available while &lt;source&gt; plays</code>. What the source does take reaches Music Assistant as player
 commands (<code>players/cmd/…</code>), never as queue commands.</p>
 <p><code>ma_url</code> derives from the configured <code>music-assistant.url</code>'s
 ws endpoint: <code>ws</code>→<code>http</code>, <code>wss</code>→<code>https</code>, the trailing <code>/ws</code>

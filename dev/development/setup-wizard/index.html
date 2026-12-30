@@ -2354,8 +2354,7 @@ and keeps retrying the saved network every two minutes.</p>
 <p>The hotspot in detail: <a href="../image/wifi-setup/">WiFi setup (hotspot)</a>.</p>
 <h2 id="the-setup-wizard_1">The setup wizard<a class="headerlink" href="#the-setup-wizard_1" title="Permanent link">&para;</a></h2>
 <p>The wizard's steps, as the web app runs them:</p>
-<p><code>intro → url (probe) → login (skipped for schema &lt; 28) → player →
-done</code>. Login persists <code>music-assistant.url</code> + <code>token</code>; the player
+<p><code>intro → url (probe) → login (skipped for schema &lt; 28) → player → done</code>. Login persists <code>music-assistant.url</code> + <code>token</code>; the player
 step persists <code>url</code> + <code>player</code>. Connection changes <strong>rewire the
 live provider session</strong> (<code>SourceCommand::Reconnect</code>) — no app
 restart is needed; the done screen polls until the provider

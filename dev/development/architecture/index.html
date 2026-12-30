@@ -2510,13 +2510,11 @@ binary, and the capability features <code>wifi-setup</code>,
 <code>mestro-remote</code> (the endpoint's own gates: the ota upload, the
 audio picker, the timezone picker, the capability hello
 reports) — the binary
-forwards each (<code>wifi-setup = ["mestro-os/wifi-setup",
-"mestro-remote/wifi-setup"]</code>, …) and
+forwards each (<code>wifi-setup = ["mestro-os/wifi-setup", "mestro-remote/wifi-setup"]</code>, …) and
 its own features carry the same names. Without them mestro-os
 compiles the base, the display backends, the wifi contract and
 the visexport ring — exactly what the desktop build needs; the
-OS crate's own test/clippy runs are <code>-p mestro-os --features
-wifi-setup,audio-output,timezone</code>, the web crate's are
+OS crate's own test/clippy runs are <code>-p mestro-os --features wifi-setup,audio-output,timezone</code>, the web crate's are
 <code>-p mestro-remote --features ota,wifi-setup,audio-output,timezone</code>.
 <code>mestro-update</code> adds two of its own: <code>cli</code> (default — the
 <code>mestro-update</code> binary; mestro-remote opts out and uses the
@@ -2554,8 +2552,7 @@ shippable:</p>
   <code>server/ota.rs</code>,
   the image-side scripts) once the upload path is a stable seam.</li>
 <li><strong>xtask</strong>: the image/tooling helpers (snapshot exports, the
-  golden-schema check, the aarch64 staging script) behind <code>cargo
-  xtask</code>, replacing ad-hoc shell invocations.</li>
+  golden-schema check, the aarch64 staging script) behind <code>cargo xtask</code>, replacing ad-hoc shell invocations.</li>
 <li><strong>plugins</strong>: runtime VU skins already load from TOML manifests;
   a plugin trait for playback sources would land on the
   <code>PlaybackSource</code> contract in mestro-player.</li>

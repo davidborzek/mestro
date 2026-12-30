@@ -2557,8 +2557,7 @@ ratio.</p>
 <h2 id="building-for-another-image">Building for another image<a class="headerlink" href="#building-for-another-image" title="Permanent link">&para;</a></h2>
 <p>The player image's paths and commands are not user settings: they
 are fixed at build time. Set the variable in the environment of
-<code>cargo build</code> (e.g. <code>MESTRO_SQUEEZELITE_ENV=/mnt/squeezelite.env
-cargo build</code>); unset, the Buildroot image's value applies. Each
+<code>cargo build</code> (e.g. <code>MESTRO_SQUEEZELITE_ENV=/mnt/squeezelite.env cargo build</code>); unset, the Buildroot image's value applies. Each
 crate reads exactly its own variables with <code>option_env!</code> and its
 <code>build.rs</code> reruns when one changes, so a cached build never keeps an
 old value; the helper (<code>mestro_os::paths::setting</code>) is shared,
@@ -2660,12 +2659,14 @@ web app is built first — mestro-remote's <code>build.rs</code> embeds <code>we
 check/test/build, <code>cargo deny check</code> and <code>cargo machete</code>. CI runs
 on plain GitHub-hosted toolchains, every tool pinned to the exact
 dev-shell version (<code>rust-toolchain.toml</code> and the <code>*-VERSION</code>/
-<code>*-SHA256</code> env pins in the workflow; Renovate bumps them — see
-<code>renovate.json</code>). When a tool version changes, update the dev shell
-(flake.nix) and CI in the same change so the pre-commit hook and
-CI keep formatting identically; a Renovate CI-tool PR also needs
-its SHA256 pin updated. Dependency updates arrive as Renovate PRs
-(<code>renovate.json</code>); the slint crates move as one grouped PR.</p>
+<code>*-SHA256</code> env pins in the workflow, plus the bun version in
+<code>setup-bun</code>). Those tools come from nixpkgs in the dev shell, so
+they move only with a nixpkgs or <code>flake.lock</code> update: update the
+CI pins (version and SHA256) by hand in that same PR so the
+pre-commit hook and CI keep formatting identically. Renovate leaves
+the CI tool pins alone and never automerges nix updates. Crate, web
+and action updates arrive as Renovate PRs (<code>renovate.json</code>); the
+slint crates move as one grouped PR with the matching slint-lsp.</p>
 <p>Lint policy:</p>
 <ul>
 <li>no <code>unwrap</code>/<code>expect</code> outside tests — errors propagate to a caller
@@ -2698,8 +2699,7 @@ the previous renders.</p>
   renderer, a window under a compositor, for development.
   <code>cargo build -p mestro</code> / <code>cargo run -p mestro</code> (the workspace has
   a second binary, <code>mestro-update</code>).</li>
-<li><strong>player</strong> (the Pi image): <code>--no-default-features --features
-  linuxkms,ota,rpi,wifi-setup,audio-output,timezone</code>, straight on
+<li><strong>player</strong> (the Pi image): <code>--no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone</code>, straight on
   DRM with femtovg.</li>
 </ul>
 <table>
