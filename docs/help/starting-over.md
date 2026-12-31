@@ -2,7 +2,7 @@
 
 ## Factory reset from the phone
 
-*Settings → System → Danger zone → Factory reset*. It asks you to
+*Settings → Device → System → Factory reset*. It asks you to
 type RESET to confirm. What goes away:
 
 - all settings — back to the defaults;

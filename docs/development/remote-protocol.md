@@ -705,6 +705,13 @@ view).
 versioned URL makes it effectively immutable). `404` while no
 cover exists.
 
+## Help lines
+
+A field may carry `help` (one English line under its label), and
+an option may too (the `theme.variant` values). The web app shows
+them as they come or replaces them per key from its own strings
+(`settings.<key>.help`, `settings.<key>.<value>.help`).
+
 ## Preview thumbnails
 
 The schema's `vu.cycle` and `clock.style` options carry a

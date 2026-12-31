@@ -1,26 +1,18 @@
 <script lang="ts">
-  import { connection, device } from "../../lib/connection.svelte";
+  import { connection } from "../../lib/connection.svelte";
   import { diagnostics } from "../../lib/diagnostics.svelte";
   import { downloadDiagnostics } from "../../lib/diagnosticsDownload";
-  import { remoteState } from "../../lib/remoteState.svelte";
-  import { getLocale, setLocale, t, type Locale } from "../../lib/i18n.svelte";
-  import Update from "../update/Update.svelte";
+  import { t } from "../../lib/i18n.svelte";
   import Icon from "../../components/Icon.svelte";
-  import Segmented from "../../components/Segmented.svelte";
 
-  // the hand-built Info section (the schema serves no device
-  // facts): version, player, update, the app's language and the
-  // diagnostics. Where the player lives (wifi, timezone) and the
-  // restart/reset are in the System section.
-
-  const playerName = $derived(remoteState.player.name || device.configPlayer);
+  // the Advanced page: the raw connection facts and the
+  // bug-report file. Numbers stay untranslated — a device-side
+  // latency reading is the same in every language.
 
   let diagOpen = $state(false);
   let downloading = $state(false);
   let downloadError = $state("");
 
-  // the Diagnose row: raw numbers, no i18n — a device-side
-  // latency reading is the same in every language
   const keepalive = $derived(
     diagnostics.keepaliveMs === null ? "—" : `${diagnostics.keepaliveMs} ms`,
   );
@@ -50,39 +42,6 @@
     }
   }
 </script>
-
-<section class="card">
-  <h2>{t("info.section")}</h2>
-  <dl>
-    <div class="line">
-      <dt>{t("info.version")}</dt>
-      <dd>{device.version}</dd>
-    </div>
-    {#if playerName}
-      <div class="line">
-        <dt>{t("info.player")}</dt>
-        <dd>{playerName}</dd>
-      </div>
-    {/if}
-  </dl>
-</section>
-
-{#if device.ota}
-  <Update />
-{/if}
-
-<section class="card">
-  <h2>{t("info.app")}</h2>
-  <Segmented
-    label={t("info.language")}
-    active={[getLocale()]}
-    onselect={(locale: Locale) => setLocale(locale)}
-    items={[
-      { value: "de", label: "Deutsch" },
-      { value: "en", label: "English" },
-    ]}
-  />
-</section>
 
 <section class="card">
   <button class="diag" aria-expanded={diagOpen} onclick={() => (diagOpen = !diagOpen)}>
@@ -142,7 +101,6 @@
   dd {
     font-size: 15px;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
     text-align: right;
     overflow-wrap: anywhere;
   }

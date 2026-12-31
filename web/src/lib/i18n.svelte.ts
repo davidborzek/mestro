@@ -108,14 +108,12 @@ const strings = {
     "remote.settings": "Einstellungen",
     "remote.nowPlayingAnnouncement": "Jetzt läuft: {title} von {artist}",
 
-    "info.section": "Info",
+    "info.section": "Über",
     "info.version": "Version",
     "info.player": "Player",
-    "info.app": "App",
-    "info.language": "Sprache",
-    "system.section": "System",
-    "system.network": "Netzwerk & Zeit",
     "system.restart": "Player neu starten",
+    "system.restartTitle": "Neustart",
+    "system.restartHint": "Startet die Player-Software neu, Einstellungen bleiben erhalten.",
     "system.restartConfirm": "Der Player startet neu und ist kurz nicht erreichbar.",
     "system.restarting": "Player startet neu …",
     "info.diag": "Diagnose",
@@ -129,13 +127,21 @@ const strings = {
       "Für Fehlermeldungen: Version, Einstellungen, WLAN-Status und die letzten Logzeilen. Zugangsdaten, Token und PIN sind entfernt.",
     "info.diagDownloadFailed": "Bericht fehlgeschlagen: {reason}",
 
-    "audio.section": "Audio",
+    "audio.section": "Ausgang",
     "audio.outputTitle": "Audioausgang",
     "audio.output": "Ausgang",
     "audio.loading": "Ausgänge werden gesucht …",
     "audio.empty": "Keine Audioausgänge gefunden.",
     "audio.unknown": "Nicht in der Liste",
     "audio.switching": "Wird umgeschaltet …",
+    "settings.weight.300": "Leicht",
+    "settings.weight.400": "Normal",
+    "settings.weight.500": "Mittel",
+    "settings.weight.600": "Halbfett",
+    "settings.weight.700": "Fett",
+    "audio.engineTitle": "Squeezelite",
+    "audio.engineLead":
+      "Squeezelite ist der Audio-Player im Gerät, an den Music Assistant streamt. Leere Felder füllt mestro selbst aus.",
     "audio.hint":
       "Der Player startet die Wiedergabe neu. Lässt sich der Ausgang nicht öffnen, bleibt der bisherige aktiv.",
 
@@ -187,7 +193,11 @@ const strings = {
       "Player nicht erreichbar — verbinde dein Handy mit dem WLAN-Hotspot des Players und öffne die Seite erneut.",
 
     "reset.zone": "Gefahrenzone",
+    "reset.zoneHint":
+      "Löscht Einstellungen, Music-Assistant-Verbindung und Kopplung. Nicht umkehrbar.",
+    "ma.zoneHint": "Der Player vergisst den Server und startet die Einrichtung neu.",
     "reset.title": "Auf Werkseinstellungen zurücksetzen",
+    "reset.button": "Zurücksetzen",
     "reset.lost.settings": "Alle Einstellungen",
     "reset.lost.ma": "Music-Assistant-Verbindung samt Token",
     "reset.lost.pairing": "Die Kopplung — alle Handys müssen sich neu koppeln",
@@ -198,7 +208,6 @@ const strings = {
     "reset.running": "Player wird zurückgesetzt …",
 
     "backup.section": "Backup",
-    "backup.downloadTitle": "Backup herunterladen",
     "backup.password": "Passwort",
     "backup.passwordHint": "Bewahre es auf — ohne das Passwort lässt sich das Backup nicht öffnen.",
     "backup.show": "Anzeigen",
@@ -215,6 +224,8 @@ const strings = {
     "backup.tooLargeHint":
       "Zu groß mit den Erweiterungen? Nimm den Haken bei „Erweiterungen einschließen“ raus.",
     "backup.restoreTitle": "Backup wiederherstellen",
+    "backup.restoreHint":
+      "Holt Einstellungen, Music-Assistant-Verbindung, WLAN und SSH-Keys aus einer Backup-Datei zurück. Du siehst erst, was drin ist; danach startet der Player neu.",
     "backup.pickFile": "Backup-Datei wählen…",
     "backup.inspecting": "Backup wird geprüft …",
     "backup.summaryDate": "Erstellt",
@@ -247,8 +258,8 @@ const strings = {
     "ma.pick": "Player wählen",
     "ma.auto": "Automatisch",
     "ma.login": "Anmeldung",
-    "ma.signedIn": "Token gespeichert",
-    "ma.noToken": "Kein Token",
+    "ma.signedIn": "Angemeldet",
+    "ma.noToken": "Nicht angemeldet",
     "ma.relogin": "Neu anmelden",
     "ma.tokenInstead": "Stattdessen Token eingeben",
     "ma.providerUnreachable": "Music Assistant nicht erreichbar: ",
@@ -262,6 +273,18 @@ const strings = {
       "Der Player vergisst Server, Anmeldung und Player und startet die Ersteinrichtung neu.",
 
     "settings.title": "Einstellungen",
+    "settings.group.sound": "Klang",
+    "settings.group.screen": "Bildschirm",
+    "settings.group.connection": "Verbindung",
+    "settings.group.device": "Gerät",
+    "settings.group.app": "App",
+    "settings.language": "Sprache",
+    "settings.page.update": "Update",
+    "settings.page.system": "System",
+    "settings.systemSummary": "Update, Backup, Zeit, Neustart",
+    "settings.page.restart": "Neustart & Reset",
+    "settings.page.advanced": "Erweitert",
+    "settings.timeSection": "Zeit",
     "settings.reset": "Zurücksetzen",
     "settings.inherit": "Übernehmen",
     "settings.on": "Ein",
@@ -274,10 +297,13 @@ const strings = {
     "settings.dragReorder": "Ziehen zum Sortieren",
     "settings.reorderPosition": "Position {position} von {count}",
     "settings.remove": "Entfernen",
-    "settings.add": "Hinzufügen",
     "settings.available": "Verfügbar",
     "settings.groupNowPlaying": "Auf „Jetzt läuft“",
     "settings.groupVu": "Auf dem VU",
+    "settings.fontPart.title": "Titel",
+    "settings.fontPart.artist": "Interpret",
+    "settings.fontPart.album": "Album",
+    "settings.fontPart.quality": "Qualität",
     "settings.groupFollows": "Übernehmen folgt den Schaltern oben",
     "settings.configPinned": "In der Konfigurationsdatei festgelegt",
   },
@@ -386,11 +412,9 @@ const strings = {
     "info.section": "About",
     "info.version": "Version",
     "info.player": "Player",
-    "info.app": "App",
-    "info.language": "Language",
-    "system.section": "System",
-    "system.network": "Network & time",
     "system.restart": "Restart player",
+    "system.restartTitle": "Restart",
+    "system.restartHint": "Restarts the player software; settings stay as they are.",
     "system.restartConfirm": "The player restarts and is briefly unreachable.",
     "system.restarting": "Player is restarting …",
     "info.diag": "Diagnostics",
@@ -404,13 +428,21 @@ const strings = {
       "For bug reports: version, settings, wifi status and the latest log lines. Credentials, tokens and the PIN are removed.",
     "info.diagDownloadFailed": "Report failed: {reason}",
 
-    "audio.section": "Audio",
+    "audio.section": "Output",
     "audio.outputTitle": "Audio output",
     "audio.output": "Output",
     "audio.loading": "Looking for outputs …",
     "audio.empty": "No audio outputs found.",
     "audio.unknown": "Not in the list",
     "audio.switching": "Switching …",
+    "settings.weight.300": "Light",
+    "settings.weight.400": "Regular",
+    "settings.weight.500": "Medium",
+    "settings.weight.600": "Semibold",
+    "settings.weight.700": "Bold",
+    "audio.engineTitle": "Squeezelite",
+    "audio.engineLead":
+      "Squeezelite is the audio player on the device that Music Assistant streams to. mestro fills in empty fields itself.",
     "audio.hint":
       "The player restarts its audio. If the output cannot be opened, the previous one stays active.",
 
@@ -461,7 +493,11 @@ const strings = {
       "Player unreachable — join the player's Wi-Fi hotspot and open this page again.",
 
     "reset.zone": "Danger zone",
+    "reset.zoneHint":
+      "Clears settings, the Music Assistant connection and pairing. Can't be undone.",
+    "ma.zoneHint": "The player forgets the server and starts the setup again.",
     "reset.title": "Factory reset",
+    "reset.button": "Factory reset",
     "reset.lost.settings": "All settings",
     "reset.lost.ma": "The Music Assistant connection including its token",
     "reset.lost.pairing": "Pairing — every phone must pair again",
@@ -472,7 +508,6 @@ const strings = {
     "reset.running": "Player is resetting …",
 
     "backup.section": "Backup",
-    "backup.downloadTitle": "Download backup",
     "backup.password": "Password",
     "backup.passwordHint": "Keep it — without the password the backup cannot be opened.",
     "backup.show": "Show",
@@ -488,6 +523,8 @@ const strings = {
     "backup.downloadFailed": "Backup failed: {reason}",
     "backup.tooLargeHint": "Too big with the extensions? Uncheck “Include extensions”.",
     "backup.restoreTitle": "Restore backup",
+    "backup.restoreHint":
+      "Brings back settings, the Music Assistant connection, Wi-Fi and SSH keys from a backup file. You see what it holds first; then the player restarts.",
     "backup.pickFile": "Choose backup file…",
     "backup.inspecting": "The backup is being checked …",
     "backup.summaryDate": "Created",
@@ -520,8 +557,8 @@ const strings = {
     "ma.pick": "Choose player",
     "ma.auto": "Automatic",
     "ma.login": "Sign-in",
-    "ma.signedIn": "Token stored",
-    "ma.noToken": "No token",
+    "ma.signedIn": "Signed in",
+    "ma.noToken": "Not signed in",
     "ma.relogin": "Sign in again",
     "ma.tokenInstead": "Enter a token instead",
     "ma.providerUnreachable": "Music Assistant unreachable: ",
@@ -535,6 +572,18 @@ const strings = {
       "The player forgets server, sign-in and player and returns to the first-run setup.",
 
     "settings.title": "Settings",
+    "settings.group.sound": "Sound",
+    "settings.group.screen": "Screen",
+    "settings.group.connection": "Connection",
+    "settings.group.device": "Device",
+    "settings.group.app": "App",
+    "settings.language": "Language",
+    "settings.page.update": "Update",
+    "settings.page.system": "System",
+    "settings.systemSummary": "Update, backup, time, restart",
+    "settings.page.restart": "Restart & reset",
+    "settings.page.advanced": "Advanced",
+    "settings.timeSection": "Time",
     "settings.reset": "Reset",
     "settings.inherit": "Inherit",
     "settings.on": "On",
@@ -547,10 +596,13 @@ const strings = {
     "settings.dragReorder": "Drag to reorder",
     "settings.reorderPosition": "Position {position} of {count}",
     "settings.remove": "Remove",
-    "settings.add": "Add",
     "settings.available": "Available",
     "settings.groupNowPlaying": "On Now Playing",
     "settings.groupVu": "On the VU",
+    "settings.fontPart.title": "Title",
+    "settings.fontPart.artist": "Artist",
+    "settings.fontPart.album": "Album",
+    "settings.fontPart.quality": "Quality",
     "settings.groupFollows": "Inherit follows the toggles above",
     "settings.configPinned": "Set in the config file",
   },
@@ -558,7 +610,12 @@ const strings = {
 
 export type Key = keyof (typeof strings)["de"];
 
+// the user's pick wins over the browser language and survives a reload
+const LOCALE_KEY = "mestro.locale";
+
 function detectLocale(): Locale {
+  const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(LOCALE_KEY);
+  if (saved === "de" || saved === "en") return saved;
   return navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
 }
 
@@ -571,12 +628,16 @@ export function getLocale(): Locale {
   return state.locale;
 }
 
-export function setLocale(next: Locale) {
+// `remember`: the user's own pick is kept for the next visit; a
+// forced locale (the mock's ?lang= for screenshots) is not
+export function setLocale(next: Locale, remember = true) {
   state.locale = next;
-}
-
-export function toggleLocale() {
-  state.locale = state.locale === "de" ? "en" : "de";
+  if (!remember) return;
+  try {
+    localStorage.setItem(LOCALE_KEY, next);
+  } catch {
+    // private mode: the pick lasts for this visit only
+  }
 }
 
 export function t(key: Key, vars?: Record<string, string>): string {
@@ -594,31 +655,31 @@ export function t(key: Key, vars?: Record<string, string>): string {
 const schemaStrings: Record<Locale, Record<string, string>> = {
   de: {
     "settings.section.now-playing": "Jetzt läuft",
-    "settings.section.theme": "Design & UI",
+    "settings.section.theme": "Farbe & Stil",
     "settings.section.standby": "Standby",
-    "settings.section.display": "Display",
+    "settings.section.display": "Helligkeit",
     "settings.section.home": "Startseite",
-    "settings.section.notifications": "Hinweise",
+    "settings.section.notifications": "Einblendungen",
     "settings.section.vu": "VU-Meter",
     "settings.section.audio": "Audio",
 
     "settings.now-playing.layout": "Layout",
     "settings.now-playing.inline-vu": "Inline-VU",
-    "settings.now-playing.font.title-size": "Titel: Schriftgröße",
-    "settings.now-playing.font.artist-size": "Interpret: Schriftgröße",
-    "settings.now-playing.font.album-size": "Album: Schriftgröße",
-    "settings.now-playing.font.quality-size": "Qualität: Schriftgröße",
-    "settings.now-playing.font.title-weight": "Titel: Schriftstärke",
-    "settings.now-playing.font.artist-weight": "Interpret: Schriftstärke",
-    "settings.now-playing.font.album-weight": "Album: Schriftstärke",
-    "settings.now-playing.font.quality-weight": "Qualität: Schriftstärke",
+    "settings.now-playing.font.title-size": "Größe",
+    "settings.now-playing.font.artist-size": "Größe",
+    "settings.now-playing.font.album-size": "Größe",
+    "settings.now-playing.font.quality-size": "Größe",
+    "settings.now-playing.font.title-weight": "Stärke",
+    "settings.now-playing.font.artist-weight": "Stärke",
+    "settings.now-playing.font.album-weight": "Stärke",
+    "settings.now-playing.font.quality-weight": "Stärke",
     "settings.now-playing.controls": "Steuerknöpfe",
     "settings.now-playing.quality": "Qualitätszeile",
 
     "settings.theme.palette": "Farbpalette",
     "settings.theme.variant": "Farbvariante",
     "settings.ui.rail": "Navigationsleiste",
-    "settings.ui.auto_open_now_playing": "Now Playing automatisch öffnen",
+    "settings.ui.auto_open_now_playing": "„Jetzt läuft“ automatisch öffnen",
     "settings.ui.osk_layout": "Tastaturlayout",
     "settings.background.blurred_cover": "Verwischtes Cover im Hintergrund",
 
@@ -631,9 +692,64 @@ const schemaStrings: Record<Locale, Record<string, string>> = {
     "settings.audio.output": "Ausgang",
     "settings.audio.name": "Name",
     "settings.audio.server": "Server",
+    "settings.audio.output.help": "Leer = ein USB-DAC, sonst ein I2S-HAT.",
+    "settings.audio.name.help":
+      "Unter diesem Namen erscheint der Player in Music Assistant. Leer = mestro-XXXX.",
+    "settings.audio.server.help":
+      "Der Music-Assistant-Server, mit dem sich Squeezelite verbindet. Leer = der Host der Music-Assistant-URL.",
+    "settings.now-playing.layout.help":
+      "„Nebeneinander“ stellt das Cover neben den Text, „Vollflächig“ füllt den Bildschirm damit und legt den Text darüber.",
+    "settings.now-playing.inline-vu.help":
+      "Eine kleine Pegelanzeige unter den Titelinfos. Matrix zeichnet das Spektrum dezent hinter den ganzen Bildschirm.",
+    "settings.now-playing.controls.help":
+      "Welche Tasten unter dem Titel stehen, in dieser Reihenfolge.",
+    "settings.now-playing.quality.help":
+      "Welche Stream-Angaben erscheinen: der Codec als Plakette, der Rest als Zeile daneben.",
+    "settings.theme.palette.help":
+      "Amber behält die feste Akzentfarbe, „Aus Cover“ nimmt sie aus dem Albumcover des laufenden Titels.",
+    "settings.theme.variant.help": "Wie die Farbe aus dem Cover gewonnen wird.",
+    "settings.ui.rail.help":
+      "Die Leiste am rechten Rand: dunkel oder als Glas, durch das der Hintergrund scheint.",
+    "settings.ui.auto_open_now_playing.help":
+      "Wechselt von selbst zu „Jetzt läuft“, sobald Musik startet.",
+    "settings.ui.osk_layout.help":
+      "Die Bildschirmtastatur für die Suche: de ist QWERTZ, en ist QWERTY.",
+    "settings.background.blurred_cover.help": "Das unscharfe Albumcover hinter „Jetzt läuft“.",
+    "settings.clock.background.source.help":
+      "Was hinter der Uhr liegt: Schwarz, das aktuelle Cover oder Bilder aus einem Ordner auf dem Player.",
+    "settings.clock.background.dim.help": "Dunkelt das Bild ab, damit die Uhr lesbar bleibt.",
+    "settings.clock.background.interval.help":
+      "Wie oft das nächste Bild aus dem Ordner erscheint. 0 behält eines.",
+    "settings.hub.layout.help": "Die Startseite als große Karten oder als schlichte Liste.",
+    "settings.hub.order.help": "Die Reihenfolge der Einträge auf der Startseite.",
+    "settings.osd.style.help": "Hinweise auf einer durchscheinenden oder einer deckenden Kachel.",
+    "settings.osd.position.help": "Wo Hinweise zu Wiedergabe und Warteschlange erscheinen.",
+    "settings.osd.volume-position.help": "Wo die Lautstärke erscheint, wenn sie sich ändert.",
+    "settings.osd.transport.help": "Ein Hinweis bei Wiedergabe und Pause.",
+    "settings.osd.track.help": "Titel und Interpret, wenn der Titel wechselt.",
+    "settings.osd.queue.help": "Ein Hinweis, wenn etwas zur Warteschlange hinzukommt.",
+    "settings.osd.volume.help": "Zeigt die Lautstärke, wenn sie sich ändert.",
+    "settings.vu.cycle.help": "Durch welche Anzeigen du wischst, in dieser Reihenfolge.",
+    "settings.vu.rail-autohide.help":
+      "Blendet die Leiste am rechten Rand bei den Anzeigen nach so vielen Sekunden aus; ein Tippen holt sie zurück. 0 lässt sie stehen.",
+    "settings.theme.variant.tonal-spot.help":
+      "Ruhige, leicht gedämpfte Farben aus dem Cover. Standard.",
+    "settings.theme.variant.content.help": "Bleibt nah an der eigenen Farbe des Covers.",
+    "settings.theme.variant.expressive.help": "Verspielt: Der Farbton entfernt sich vom Cover.",
+    "settings.theme.variant.fidelity.help":
+      "Trifft die Farbe des Covers so genau wie möglich, auch kräftige.",
+    "settings.theme.variant.fruit-salad.help":
+      "Bunt und kräftig, mit deutlich verschobenen Farbtönen.",
+    "settings.theme.variant.monochrome.help": "Nur Grautöne, das Cover gibt keine Farbe vor.",
+    "settings.theme.variant.neutral.help": "Sehr gedämpft, fast grau mit einem Hauch Cover.",
+    "settings.theme.variant.rainbow.help":
+      "Farbenfroh, der Farbton darf weit vom Cover wegwandern.",
+    "settings.theme.variant.vibrant.help": "Satte, kräftige Farben aus dem Cover.",
 
     "settings.display.brightness": "Helligkeit",
     "settings.display.standby-brightness": "Helligkeit im Standby",
+    "settings.display.standby-brightness.help":
+      "Gilt, während die Standby-Uhr läuft. 0 lässt das Display ganz dunkel, 100 hält die volle Helligkeit.",
 
     "settings.hub.layout": "Layout",
     "settings.hub.order": "Reihenfolge",
@@ -657,6 +773,7 @@ const schemaStrings: Record<Locale, Record<string, string>> = {
     "settings.osd.vu.volume": "Lautstärke",
 
     "settings.vu.cycle": "Skins und Reihenfolge",
+    "settings.vu.rail-autohide": "Leiste ausblenden",
     // the per-skin fields are dynamic (the cycle picks the skins)
     // so they share these four labels
     "settings.vu.info": "Info-Zeilen",
@@ -708,6 +825,7 @@ const schemaStrings: Record<Locale, Record<string, string>> = {
     "settings.option.next": "Weiter",
     "settings.option.repeat": "Wiederholen",
     "settings.option.rate": "Abtastrate",
+    "settings.option.codec": "Codec",
     "settings.option.depth": "Bittiefe",
     "settings.option.bitrate": "Bitrate",
     "settings.option.channels": "Kanäle",
@@ -716,7 +834,23 @@ const schemaStrings: Record<Locale, Record<string, string>> = {
     "settings.option.quality": "Qualität",
     "settings.option.time": "Zeit",
   },
-  en: {},
+  en: {
+    // the schema serves English labels; entries here rename a
+    // page or a section heading away from the schema's wording
+    "settings.section.now-playing": "Now playing",
+    "settings.now-playing.font.title-size": "Size",
+    "settings.now-playing.font.title-weight": "Weight",
+    "settings.now-playing.font.artist-size": "Size",
+    "settings.now-playing.font.artist-weight": "Weight",
+    "settings.now-playing.font.album-size": "Size",
+    "settings.now-playing.font.album-weight": "Weight",
+    "settings.now-playing.font.quality-size": "Size",
+    "settings.now-playing.font.quality-weight": "Weight",
+    "settings.section.theme": "Colour & style",
+    "settings.section.display": "Brightness",
+    "settings.section.notifications": "On-screen notices",
+    "settings.section.vu": "VU meter",
+  },
 };
 
 export function tf(key: string, fallback: string): string {

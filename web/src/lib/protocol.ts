@@ -186,6 +186,8 @@ export type Option = {
   // thumbnail URL (the device's /vu-preview or /clock-preview
   // endpoints) — absent when the option has no preview
   preview?: string;
+  // one line on what the option does (the colour variants)
+  help?: string;
 };
 export type VisibleIf =
   { key: string; not_in?: string[]; in?: string[] } | { capability: "display" };

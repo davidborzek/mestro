@@ -8,6 +8,7 @@
         {
           "key": "now-playing.layout",
           "label": "Layout",
+          "help": "Side puts the cover next to the text; Fullbleed fills the screen with it, the text on top.",
           "kind": {
             "type": "choice",
             "options": [
@@ -25,6 +26,7 @@
         {
           "key": "now-playing.inline-vu",
           "label": "Meter",
+          "help": "A small level meter under the track details. Matrix draws the spectrum faintly behind the whole screen.",
           "kind": {
             "type": "choice",
             "options": [
@@ -134,6 +136,7 @@
         {
           "key": "now-playing.controls",
           "label": "Controls",
+          "help": "Which buttons show under the track, in this order.",
           "kind": {
             "type": "ordered-subset",
             "options": [
@@ -163,6 +166,7 @@
         {
           "key": "now-playing.quality",
           "label": "Quality parts",
+          "help": "Which stream details show: the codec as a badge, the rest as a line next to it.",
           "kind": {
             "type": "ordered-subset",
             "options": [
@@ -199,6 +203,7 @@
         {
           "key": "theme.palette",
           "label": "Palette",
+          "help": "Amber keeps the fixed accent colour; Cover takes it from the album art of the current track.",
           "kind": {
             "type": "choice",
             "options": [
@@ -216,51 +221,68 @@
         {
           "key": "theme.variant",
           "label": "Variant",
+          "help": "How the colour is drawn from the cover.",
           "kind": {
             "type": "choice",
             "options": [
               {
                 "value": "tonal-spot",
-                "label": "tonal-spot"
+                "label": "tonal-spot",
+                "help": "Calm, slightly muted colours from the cover. The default."
               },
               {
                 "value": "content",
-                "label": "content"
+                "label": "content",
+                "help": "Stays close to the cover's own colour."
               },
               {
                 "value": "expressive",
-                "label": "expressive"
+                "label": "expressive",
+                "help": "Playful: the hue moves away from the cover."
               },
               {
                 "value": "fidelity",
-                "label": "fidelity"
+                "label": "fidelity",
+                "help": "Matches the cover's colour as closely as it can, strong ones too."
               },
               {
                 "value": "fruit-salad",
-                "label": "fruit-salad"
+                "label": "fruit-salad",
+                "help": "Bold and colourful, with clearly shifted hues."
               },
               {
                 "value": "monochrome",
-                "label": "monochrome"
+                "label": "monochrome",
+                "help": "Grey tones only; the cover sets no colour."
               },
               {
                 "value": "neutral",
-                "label": "neutral"
+                "label": "neutral",
+                "help": "Very muted, almost grey with a hint of the cover."
               },
               {
                 "value": "rainbow",
-                "label": "rainbow"
+                "label": "rainbow",
+                "help": "Colourful; the hue can wander far from the cover."
               },
               {
                 "value": "vibrant",
-                "label": "vibrant"
+                "label": "vibrant",
+                "help": "Saturated, punchy colours from the cover."
               }
+            ]
+          },
+          "visible_if": {
+            "key": "theme.palette",
+            "in": [
+              "cover"
             ]
           }
         },
         {
           "key": "ui.rail",
           "label": "Rail",
+          "help": "The bar at the right edge: dark, or glass the background shows through.",
           "kind": {
             "type": "choice",
             "options": [
@@ -278,6 +300,7 @@
         {
           "key": "ui.auto_open_now_playing",
           "label": "Auto-open Now Playing",
+          "help": "Switches to Now Playing by itself as soon as music starts.",
           "kind": {
             "type": "bool"
           }
@@ -285,6 +308,7 @@
         {
           "key": "ui.osk_layout",
           "label": "Keyboard layout",
+          "help": "The on-screen keyboard for search: de is QWERTZ, en is QWERTY.",
           "kind": {
             "type": "choice",
             "options": [
@@ -302,6 +326,7 @@
         {
           "key": "background.blurred_cover",
           "label": "Blurred cover backdrop",
+          "help": "The blurred album art behind Now Playing.",
           "kind": {
             "type": "bool"
           }
@@ -335,6 +360,7 @@
         {
           "key": "clock.background.source",
           "label": "Background source",
+          "help": "What sits behind the clock: black, the current cover, or pictures from a folder on the player.",
           "kind": {
             "type": "choice",
             "options": [
@@ -356,6 +382,7 @@
         {
           "key": "clock.background.dim",
           "label": "Darken",
+          "help": "Darkens the picture so the clock stays readable.",
           "kind": {
             "type": "percent"
           },
@@ -382,6 +409,7 @@
         {
           "key": "clock.background.interval",
           "label": "Minutes per image",
+          "help": "How often the next picture from the folder shows. 0 keeps one.",
           "kind": {
             "type": "number",
             "min": 0.0,
@@ -442,6 +470,7 @@
         {
           "key": "hub.layout",
           "label": "Layout",
+          "help": "The home screen as big cards or as a plain list.",
           "kind": {
             "type": "choice",
             "options": [
@@ -459,6 +488,7 @@
         {
           "key": "hub.order",
           "label": "Entry order",
+          "help": "The order of the entries on the home screen.",
           "kind": {
             "type": "permutation",
             "options": [
@@ -491,6 +521,7 @@
         {
           "key": "osd.style",
           "label": "Style",
+          "help": "Notices on a translucent or a solid tile.",
           "kind": {
             "type": "choice",
             "options": [
@@ -508,6 +539,7 @@
         {
           "key": "osd.position",
           "label": "Toast position",
+          "help": "Where notices about playback and the queue appear.",
           "kind": {
             "type": "choice",
             "options": [
@@ -537,6 +569,7 @@
         {
           "key": "osd.volume-position",
           "label": "Volume position",
+          "help": "Where the volume shows when it changes.",
           "kind": {
             "type": "choice",
             "options": [
@@ -588,6 +621,7 @@
         {
           "key": "osd.transport",
           "label": "Transport toasts",
+          "help": "A notice on play and pause.",
           "kind": {
             "type": "bool"
           }
@@ -595,6 +629,7 @@
         {
           "key": "osd.track",
           "label": "Track toasts",
+          "help": "Title and artist when the track changes.",
           "kind": {
             "type": "bool"
           }
@@ -602,6 +637,7 @@
         {
           "key": "osd.queue",
           "label": "Queue toasts",
+          "help": "A notice when something is added to the queue.",
           "kind": {
             "type": "bool"
           }
@@ -609,6 +645,7 @@
         {
           "key": "osd.volume",
           "label": "Volume OSD",
+          "help": "Shows the volume when it changes.",
           "kind": {
             "type": "bool"
           }
@@ -679,6 +716,7 @@
         {
           "key": "vu.cycle",
           "label": "Cycle",
+          "help": "Which meters you swipe through, in this order.",
           "kind": {
             "type": "ordered-subset",
             "options": [
@@ -738,6 +776,7 @@
         {
           "key": "vu.rail-autohide",
           "label": "Rail auto-hide",
+          "help": "Hides the bar at the right edge on the meters after this many seconds; a tap brings it back. 0 keeps it.",
           "kind": {
             "type": "number",
             "min": 0.0,
@@ -961,7 +1000,7 @@
         {
           "key": "audio.name",
           "label": "Name",
-          "help": "Empty = mestro-XXXX.",
+          "help": "The name the player shows under in Music Assistant. Empty = mestro-XXXX.",
           "kind": {
             "type": "text"
           }
@@ -969,7 +1008,7 @@
         {
           "key": "audio.server",
           "label": "Server",
-          "help": "Empty = the host of the Music Assistant URL.",
+          "help": "The Music Assistant server squeezelite connects to. Empty = the host of the Music Assistant URL.",
           "kind": {
             "type": "text"
           }

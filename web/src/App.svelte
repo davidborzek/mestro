@@ -5,8 +5,9 @@
   import { getLocale, t } from "./lib/i18n.svelte";
   import { remoteState, remoteStateFeed } from "./lib/remoteState.svelte";
   import { layout, watchLayout } from "./lib/layout.svelte";
-  import { sectionTitleOf, selectedSectionTitle } from "./lib/settings.svelte";
+  import { sectionIconOf, sectionTitleOf, selectedSectionTitle } from "./lib/settings.svelte";
   import { goBack, navigate, route } from "./lib/router.svelte";
+  import { WIFI_SETTINGS_PATH } from "./lib/router";
   import { ctl } from "./lib/commands";
   import { optimistic } from "./lib/optimistic.svelte";
   import Pair from "./pages/Pair.svelte";
@@ -18,7 +19,6 @@
   import PlayerTitle from "./components/PlayerTitle.svelte";
   import IconButton from "./components/IconButton.svelte";
   import Icon from "./components/Icon.svelte";
-  import Backdrop from "./components/Backdrop.svelte";
   import ReconnectBanner from "./components/ReconnectBanner.svelte";
 
   // boot order: hash PIN → cookie check → socket. Unpaired shows
@@ -39,6 +39,11 @@
   // detail (two-pane layouts always show both)
   const settingsDetail = $derived(inSettings && layout.shape !== "D" && route.section !== null);
   const settingsHeading = $derived(settingsDetail ? selectedSectionTitle() : t("settings.title"));
+  // a picked page shows its list icon next to its title (a skin's
+  // options keep the plain name)
+  const settingsIcon = $derived(
+    settingsDetail && !route.skin ? sectionIconOf(route.section) : null,
+  );
 
   // the settings back button: the skin's section, the section
   // list on the phone, else the remote — history.back() when
@@ -58,7 +63,7 @@
     layout.shape === "A"
       ? t("common.back")
       : inWifiSetup
-        ? t("system.section")
+        ? sectionTitleOf("wifi")
         : settingsBack.label,
   );
 
@@ -74,14 +79,6 @@
     !online || !remoteStateFeed.hasSnapshot ? "wait" : remoteState.connected ? "ok" : "error",
   );
 
-  // the cover palette drives the live accent; "" keeps amber
-  $effect(() => {
-    document.documentElement.style.setProperty(
-      "--accent-live",
-      configured ? remoteState.player.accent || "" : "",
-    );
-  });
-
   $effect(() => {
     document.documentElement.lang = getLocale();
   });
@@ -91,8 +88,6 @@
     return watchLayout();
   });
 </script>
-
-<Backdrop src={configured ? remoteState.player.cover : ""} />
 
 {#if configured}
   <ReconnectBanner />
@@ -106,7 +101,7 @@
   <TopBar>
     {#snippet left()}
       {#if paired}
-        <button class="back" onclick={() => goBack("/settings/system")}>
+        <button class="back" onclick={() => goBack(WIFI_SETTINGS_PATH)}>
           <Icon name="chevronLeft" />
           <span class="back-label">{backLabel}</span>
         </button>
@@ -135,7 +130,14 @@
         <span class="back-label">{backLabel}</span>
       </button>
     {/snippet}
-    {#snippet center()}{settingsHeading}{/snippet}
+    {#snippet center()}
+      <span class="titled">
+        {#if settingsIcon}<span class="titled-icon">
+            <Icon name={settingsIcon} size={18} />
+          </span>{/if}
+        <span class="titled-text">{settingsHeading}</span>
+      </span>
+    {/snippet}
   </TopBar>
   <Settings />
 {:else}
@@ -163,6 +165,24 @@
 {/if}
 
 <style>
+  /* the settings page title with its list icon; the text ellipsizes,
+     the icon never shrinks */
+  .titled {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    max-width: 100%;
+  }
+  .titled-icon {
+    flex: none;
+    display: flex;
+  }
+  .titled-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .back {
     display: flex;
     align-items: center;

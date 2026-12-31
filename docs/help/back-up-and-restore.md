@@ -7,7 +7,7 @@ card starts from zero, and the backup puts it all back.
 
 ## Download a backup
 
-*Settings → System → Backup* on the phone app. The player suggests
+*Settings → Device → System* on the phone app. The player suggests
 a password — keep it somewhere safe, the backup cannot be opened
 without it. You can type your own; the suggestion (four short
 groups of letters and digits, like `K7QM2-…`) is simply a strong
@@ -20,10 +20,10 @@ Two things to decide:
   readable by anyone who gets the file — and pairing is not
   included without a password. The app shows the same warning
   before it lets you.
-- **Include extensions**: the checkbox starts checked, so
+- **Include extensions**: the switch starts on, so
   extras you installed yourself come along. They can be large —
   if the player refuses because the file would be too big,
-  uncheck it and re-install them the same way you did before.
+  switch it off and re-install them the same way you did before.
 
 With a password the file can be opened on any computer with the
 `age` tool — mestro does not lock you in.

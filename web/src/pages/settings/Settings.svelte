@@ -4,11 +4,11 @@
   import {
     caps,
     fieldValue,
-    deviceSectionFacts,
     loadSettings,
+    pageFacts,
     providerStatusText,
-    sectionTitleOf,
     sectionTitle,
+    sectionTitleOf,
     settingsStore,
     skinLabel,
     skinOf,
@@ -20,74 +20,67 @@
   import { currentOutput } from "../../lib/audio";
   import { audioOutputs, refreshAudioOutputs } from "../../lib/audioOutputs.svelte";
   import {
-    AUDIO_SECTION_ID,
-    availableDeviceSections,
-    INFO_SECTION_ID,
-    MA_SECTION_ID,
-    openDeviceSection,
-    SYSTEM_SECTION_ID,
-    type DeviceSectionId,
-  } from "../../lib/settingsSections";
-  import { startSystemFacts, systemSummary } from "../../lib/systemFacts.svelte";
-  import { readPath, sectionSummary, sectionVisible } from "../../lib/settingsSchema";
+    openPage,
+    pageFixedBlocks,
+    pageSchemaSections,
+    settingsGroups,
+    type FixedBlock,
+    type SettingsGroup,
+    type SettingsPage,
+  } from "../../lib/settingsPages";
+  import { startSystemFacts, wifiFacts } from "../../lib/systemFacts.svelte";
+  import {
+    readPath,
+    sectionSummary,
+    sectionVisible,
+    standbySummary,
+    subsetSummary,
+  } from "../../lib/settingsSchema";
   import { remoteState } from "../../lib/remoteState.svelte";
   import { device } from "../../lib/connection.svelte";
   import { navigate, route, scrollable } from "../../lib/router.svelte";
-  import { t } from "../../lib/i18n.svelte";
-  import type { Field } from "../../lib/protocol";
-  import Icon, { type IconName } from "../../components/Icon.svelte";
+  import { getLocale, setLocale, t, type Locale } from "../../lib/i18n.svelte";
+  import type { Field, Section } from "../../lib/protocol";
+  import Icon from "../../components/Icon.svelte";
   import Link from "../../components/Link.svelte";
   import FieldRow from "./controls/FieldRow.svelte";
+  import About from "./About.svelte";
+  import Advanced from "./Advanced.svelte";
   import Audio from "./Audio.svelte";
+  import Backup from "./Backup.svelte";
   import Connection from "./Connection.svelte";
-  import Info from "./Info.svelte";
-  import System from "./System.svelte";
+  import Restart from "./Restart.svelte";
+  import TimezonePicker from "./TimezonePicker.svelte";
+  import Update from "../update/Update.svelte";
+  import Wifi from "./Wifi.svelte";
 
-  // the device settings, rendered from its schema: a section
-  // list (icon + current-value summary) and the field controls.
-  // Phones push the detail, wide landscape keeps two panes. The
-  // open section (and a VU skin's options) live in the URL.
+  // the device settings: groups of pages (icon + current-value
+  // summary) and each page's fields or fixed component. Phones
+  // push the detail, wide landscape keeps two panes. The open
+  // page (and a VU skin's options) live in the URL.
 
   const twoPane = $derived(layout.shape === "D");
-  const sections = $derived(
-    // the Audio section is the hand-built device page's (it reads its
-    // fields from the schema itself)
-    (settingsStore.schema?.sections ?? []).filter(
-      (section) => section.id !== AUDIO_SECTION_ID && sectionVisible(section, fieldValue, caps()),
-    ),
+
+  const schemaSection = (id: string): Section | null =>
+    settingsStore.schema?.sections.find((candidate) => candidate.id === id) ?? null;
+  const sectionVisibleById = (id: string): boolean => {
+    const section = schemaSection(id);
+    return section !== null && sectionVisible(section, fieldValue, caps());
+  };
+
+  const groups = $derived(settingsGroups(pageFacts(), sectionVisibleById));
+
+  const selectedPage = $derived(openPage(route.section, pageFacts(), sectionVisibleById));
+  // wide landscape: no (or an unknown) section opens the first page
+  const shownPage = $derived(
+    twoPane ? (selectedPage ?? groups[0]?.pages[0] ?? null) : selectedPage,
   );
-  const selectedId = $derived(twoPane ? (route.section ?? sections[0]?.id ?? null) : route.section);
-  const selected = $derived(sections.find((section) => section.id === selectedId) ?? null);
+
   const texts = $derived(valueTexts());
 
-  // the fixed device sections after the schema's, in list order;
-  // a route to one this build lacks is an unknown section
-  const deviceSection = $derived(openDeviceSection(route.section, deviceSectionFacts()));
-  const deviceRows = $derived(
-    availableDeviceSections(deviceSectionFacts()).map((id) => ({
-      id,
-      icon: DEVICE_SECTION_ICONS[id],
-      title: sectionTitleOf(id),
-      summary: deviceSummary(id),
-    })),
-  );
-
-  function deviceSummary(id: DeviceSectionId): string {
-    if (id === AUDIO_SECTION_ID) return currentOutput(audioOutputs.outputs)?.name ?? "";
-    if (id === SYSTEM_SECTION_ID) return systemSummary();
-    return device.version;
-  }
-
-  // the Audio row's summary needs the output list before its page opens
-  $effect(() => {
-    if (device.audioOutput) refreshAudioOutputs().catch(() => {});
-  });
-
-  const summary = (section: (typeof sections)[number]) =>
-    sectionSummary(section, fieldValue, caps(), texts);
-
-  // the Music Assistant row's dim summary: connected · player,
-  // else the (localized) provider error
+  // a page's plain summary: the row's right-hand value. The
+  // schema pages summarize their first section; a few pages say
+  // something more useful.
   const connectionSummary = $derived.by(() => {
     if (!settingsStore.state) return "";
     return maSummary(
@@ -100,10 +93,46 @@
     );
   });
 
+  function pageSummary(page: SettingsPage): string {
+    switch (page.id) {
+      case "audio":
+        return currentOutput(audioOutputs.outputs)?.name ?? "";
+      case "connection":
+        return connectionSummary;
+      case "wifi":
+        return wifiFacts.ssid;
+      // the version once, on About; System says what it holds
+      case "about":
+        return device.version.split(" ")[0];
+      case "system":
+        return t("settings.systemSummary");
+      case "vu": {
+        const section = schemaSection("vu");
+        const cycle = section?.fields.find((field) => field.key === "vu.cycle");
+        return cycle ? subsetSummary(cycle, fieldValue(cycle.key), texts) : "";
+      }
+      case "standby": {
+        const section = schemaSection("standby");
+        return section ? standbySummary(section, fieldValue, caps(), texts) : "";
+      }
+      default: {
+        const section = schemaSection(pageSchemaSections(page)[0] ?? "");
+        return section ? sectionSummary(section, fieldValue, caps(), texts) : "";
+      }
+    }
+  }
+
+  // the Audio row's summary needs the output list before its page opens
+  $effect(() => {
+    if (device.audioOutput) refreshAudioOutputs().catch(() => {});
+  });
+
   // the OSD context tri-states repeat the base switches: a
   // heading per context says what they follow. Purely
   // presentational — the schema stays flat.
   function groupOf(field: Field): { name: string; follow: boolean } | null {
+    const font = FONT_FIELD.exec(field.key);
+    if (font) return { name: fontPartName(font[1]), follow: false };
     if (field.key.startsWith("osd.now-playing.")) {
       return { name: t("settings.groupNowPlaying"), follow: true };
     }
@@ -113,26 +142,98 @@
     return null;
   }
 
-  type Row = { group: { name: string; follow: boolean } | null; field: Field };
+  // a page's schema sections as loaded sections, in render order;
+  // the fields of all of them share one card, a later section
+  // opens under its own heading (Startseite's "Colour & style")
+  const schemaSections = $derived(
+    shownPage
+      ? pageSchemaSections(shownPage)
+          .map(schemaSection)
+          .filter((section): section is Section => section !== null)
+      : [],
+  );
 
-  // the per-skin VU options live one level deeper (opened from the
-  // skin's row in the cycle list); the section shows the rest
+  // the Now Playing font fields: the schema lists all sizes, then all
+  // weights; shown per text part (title: size, weight; artist: …)
+  const FONT_FIELD = /^now-playing\.font\.([a-z]+)-(size|weight)$/;
+  const FONT_PARTS = ["title", "artist", "album", "quality"];
+  function fontPartName(part: string): string {
+    switch (part) {
+      case "title":
+        return t("settings.fontPart.title");
+      case "artist":
+        return t("settings.fontPart.artist");
+      case "album":
+        return t("settings.fontPart.album");
+      default:
+        return t("settings.fontPart.quality");
+    }
+  }
+  function byFontPart(fields: Field[]): Field[] {
+    const rank = (field: Field) => {
+      const match = FONT_FIELD.exec(field.key);
+      return match ? FONT_PARTS.indexOf(match[1]) * 2 + (match[2] === "weight" ? 1 : 0) : -1;
+    };
+    const fonts = fields.filter((field) => rank(field) >= 0).sort((a, b) => rank(a) - rank(b));
+    let next = 0;
+    return fields.map((field) => (rank(field) >= 0 ? fonts[next++] : field));
+  }
+
+  type Row = { heading: { name: string; follow: boolean } | null; field: Field };
+
   const rows = $derived.by(() => {
     const out: Row[] = [];
-    let last: Row["group"] | undefined;
-    for (const field of selected?.fields ?? []) {
-      if (!visibleField(field)) continue;
-      const skin = skinOf(field.key);
-      if (route.skin ? skin !== route.skin : skin !== null) continue;
-      const group = groupOf(field);
-      out.push({ group: group !== null && group.name !== last?.name ? group : null, field });
-      last = group;
+    for (const [index, section] of schemaSections.entries()) {
+      // a page's second schema section opens under its heading
+      let boundary = index > 0;
+      let last: Row["heading"] | undefined;
+      for (const field of byFontPart(section.fields)) {
+        if (!visibleField(field)) continue;
+        const skin = skinOf(field.key);
+        if (route.skin ? skin !== route.skin : skin !== null) continue;
+        let heading = groupOf(field);
+        if (boundary) {
+          heading = { name: sectionTitle(section.title, section.id), follow: false };
+          boundary = false;
+        }
+        out.push({
+          heading: heading !== null && heading.name !== last?.name ? heading : null,
+          field,
+        });
+        last = heading;
+      }
     }
     return out;
   });
 
+  // the rows cut into boxes at each heading
+  // a field without a group after a grouped run opens a box of its
+  // own again (the controls after the font groups), headless
+  type Box = { heading: Row["heading"]; fields: Field[] };
+  const boxes = $derived.by(() => {
+    const out: Box[] = [];
+    let grouped = false;
+    let alone = false;
+    for (const row of rows) {
+      const current = out[out.length - 1];
+      const own = groupOf(row.field) !== null;
+      // a list control (buttons, quality parts, skins) is big enough
+      // to stand in a box of its own, and so is what follows it
+      const list =
+        row.field.kind.type === "ordered-subset" || row.field.kind.type === "permutation";
+      if (row.heading || !current || list || alone || (grouped && !own)) {
+        out.push({ heading: row.heading, fields: [row.field] });
+      } else current.fields.push(row.field);
+      grouped = own || (row.heading !== null && grouped);
+      alone = list;
+    }
+    return out;
+  });
+
+  const fixedBlocks = $derived(shownPage ? pageFixedBlocks(shownPage, pageFacts()) : []);
+
   function openSkin(skin: string): void {
-    if (selectedId) navigate(`/settings/${selectedId}/${skin}`);
+    if (shownPage) navigate(`/settings/${shownPage.id}/${skin}`);
   }
 
   // a skin left the cycle while its options were open
@@ -152,32 +253,101 @@
     };
   });
 
-  // schema icon names (Material Symbols) → this app's icon set
-  const ICONS: Record<string, IconName> = {
-    music_note: "music",
-    palette: "palette",
-    bedtime: "moon",
-    brightness_medium: "sun",
-    dashboard: "home",
-    notifications: "bell",
-    graphic_eq: "vu",
-  };
-  const sectionIcon = (icon: string): IconName => ICONS[icon] ?? "settings";
-  const DEVICE_SECTION_ICONS: Record<DeviceSectionId, IconName> = {
-    audio: "speaker",
-    system: "settings",
-    info: "remote",
-  };
+  // two-pane: the selected row stays in view inside the list's own
+  // scroll, e.g. after a deep link to a page further down
+  let listEl = $state<HTMLElement | null>(null);
+  $effect(() => {
+    const id = shownPage?.id;
+    if (!twoPane || !listEl || !id) return;
+    const row = listEl.querySelector<HTMLElement>(".row.active");
+    row?.scrollIntoView({ block: "nearest" });
+  });
+
+  function groupHeading(id: SettingsGroup["id"]): string {
+    return t(`settings.group.${id}`);
+  }
 </script>
 
-{#snippet deviceBody(id: DeviceSectionId)}
-  {#if id === AUDIO_SECTION_ID}
+{#snippet pageRow(page: SettingsPage)}
+  <Link class="row{page.id === shownPage?.id ? ' active' : ''}" href={`/settings/${page.id}`}>
+    <span class="icon"><Icon name={page.icon} size={22} /></span>
+    <span class="meta">
+      <span class="name">{sectionTitleOf(page.id)}</span>
+      {#if pageSummary(page)}
+        <span class="summary">{pageSummary(page)}</span>
+      {/if}
+    </span>
+    <span class="chev"><Icon name="chevronRight" size={18} /></span>
+  </Link>
+{/snippet}
+
+{#snippet fixedBody(kind: FixedBlock)}
+  {#if kind === "audio"}
     <Audio />
-  {:else if id === SYSTEM_SECTION_ID}
-    <System />
-  {:else if id === INFO_SECTION_ID}
-    <Info />
+  {:else if kind === "connection"}
+    <Connection />
+  {:else if kind === "wifi"}
+    <Wifi />
+  {:else if kind === "update"}
+    <Update />
+  {:else if kind === "backup"}
+    <Backup />
+  {:else if kind === "restart"}
+    <Restart />
+  {:else if kind === "about"}
+    <About />
+  {:else if kind === "advanced"}
+    <Advanced />
+  {:else if kind === "timezone"}
+    {#if device.timezone}
+      <section class="card time">
+        <h2 class="titled"><Icon name="globe" size={18} /> {t("settings.timeSection")}</h2>
+        <TimezonePicker />
+      </section>
+    {/if}
   {/if}
+{/snippet}
+
+{#snippet pageBody(withTitle: boolean)}
+  {#if withTitle}
+    {#if route.skin}
+      <button
+        class="pane-back"
+        onclick={() => navigate(route.section ? `/settings/${route.section}` : "/settings")}
+      >
+        <Icon name="chevronLeft" size={18} />
+        {sectionTitleOf(shownPage?.id ?? null)}
+      </button>
+      <h2 class="pane-title">{skinLabel(route.skin)}</h2>
+    {:else}
+      <h2 class="pane-title">
+        {#if shownPage}<Icon name={shownPage.icon} size={22} />{/if}
+        {sectionTitleOf(shownPage?.id ?? null)}
+      </h2>
+    {/if}
+  {/if}
+  <!-- every heading opens its own box: the fields before the first
+       heading share one, each group (Titel, Interpret, …) gets one -->
+  {#each boxes as box, index (index)}
+    <div class="box">
+      {#if box.heading}
+        <div class="group">
+          <span class="group-name">{box.heading.name}</span>
+          {#if box.heading.follow}
+            <span class="group-help">{t("settings.groupFollows")}</span>
+          {/if}
+        </div>
+      {/if}
+      <div class="fields">
+        {#each box.fields as field (field.key)}
+          <FieldRow {field} onopenskin={openSkin} />
+        {/each}
+      </div>
+    </div>
+  {/each}
+  {#each fixedBlocks as kind (kind)}
+    {@render fixedBody(kind)}
+  {/each}
 {/snippet}
 
 <main class="settings" class:twopane={twoPane}>
@@ -190,109 +360,47 @@
     {:else}
       <p class="state">{t("app.loading")}</p>
     {/if}
-  {:else if !twoPane && route.section === MA_SECTION_ID}
-    <!-- phone: the fixed connection section, the top bar holds its title -->
-    <section class="fixed" use:scrollable={"settings-fields"}>
-      <Connection />
-    </section>
-  {:else if !twoPane && deviceSection}
-    <section class="fixed" use:scrollable={"settings-fields"}>
-      {@render deviceBody(deviceSection)}
-    </section>
-  {:else if !twoPane && selected}
-    <!-- phone: the section detail, the top bar holds its title -->
-    <section class="fields" use:scrollable={"settings-fields"}>
-      {#each rows as row (row.field.key)}
-        {#if row.group}
-          <div class="group">
-            <span class="group-name">{row.group.name}</span>
-            {#if row.group.follow}
-              <span class="group-help">{t("settings.groupFollows")}</span>
-            {/if}
-          </div>
-        {/if}
-        <FieldRow field={row.field} onopenskin={openSkin} />
-      {/each}
+  {:else if !twoPane && shownPage}
+    <!-- phone: the page detail, the top bar holds its title -->
+    <section class="detail" use:scrollable={"settings-fields"}>
+      {@render pageBody(false)}
     </section>
   {:else}
-    <nav class="list" aria-label={t("settings.title")} use:scrollable={"settings-list"}>
-      <Link
-        class="row{MA_SECTION_ID === selectedId ? ' active' : ''}"
-        href={`/settings/${MA_SECTION_ID}`}
-      >
-        <span class="icon"><Icon name="ma" size={22} /></span>
-        <span class="meta">
-          <span class="name">{t("ma.section")}</span>
-          {#if connectionSummary}
-            <span class="summary">{connectionSummary}</span>
-          {/if}
-        </span>
-        <span class="chev"><Icon name="chevronRight" size={18} /></span>
-      </Link>
-      {#each sections as section (section.id)}
-        <Link
-          class="row{section.id === selectedId ? ' active' : ''}"
-          href={`/settings/${section.id}`}
-        >
-          <span class="icon"><Icon name={sectionIcon(section.icon)} size={22} /></span>
-          <span class="meta">
-            <span class="name">{sectionTitle(section.title, section.id)}</span>
-            {#if summary(section)}
-              <span class="summary">{summary(section)}</span>
-            {/if}
-          </span>
-          <span class="chev"><Icon name="chevronRight" size={18} /></span>
-        </Link>
+    <nav
+      class="list"
+      aria-label={t("settings.title")}
+      use:scrollable={"settings-list"}
+      bind:this={listEl}
+    >
+      {#each groups as group (group.id)}
+        <div class="group-block">
+          <h2 class="group-heading">{groupHeading(group.id)}</h2>
+          {#each group.pages as page (page.id)}
+            {@render pageRow(page)}
+          {/each}
+        </div>
       {/each}
-      {#each deviceRows as row (row.id)}
-        <Link class="row{row.id === selectedId ? ' active' : ''}" href={`/settings/${row.id}`}>
-          <span class="icon"><Icon name={row.icon} size={22} /></span>
-          <span class="meta">
-            <span class="name">{row.title}</span>
-            {#if row.summary}
-              <span class="summary">{row.summary}</span>
-            {/if}
-          </span>
-          <span class="chev"><Icon name="chevronRight" size={18} /></span>
-        </Link>
-      {/each}
+      <!-- the app's own language: set right here, no page behind it -->
+      <div class="group-block">
+        <h2 class="group-heading">{t("settings.group.app")}</h2>
+        <label class="row lang">
+          <span class="icon"><Icon name="globe" size={22} /></span>
+          <span class="meta"><span class="name">{t("settings.language")}</span></span>
+          <select
+            value={getLocale()}
+            onchange={(event) =>
+              setLocale((event.currentTarget as HTMLSelectElement).value as Locale)}
+          >
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
     </nav>
     {#if twoPane}
-      {#if route.section === MA_SECTION_ID}
-        <section class="fixed" use:scrollable={"settings-fields"}>
-          <h2 class="pane-title">{sectionTitleOf(MA_SECTION_ID)}</h2>
-          <Connection />
-        </section>
-      {:else if deviceSection}
-        <section class="fixed" use:scrollable={"settings-fields"}>
-          <h2 class="pane-title">{sectionTitleOf(deviceSection)}</h2>
-          {@render deviceBody(deviceSection)}
-        </section>
-      {:else if selected}
-        <section class="fields" use:scrollable={"settings-fields"}>
-          {#if route.skin}
-            <button
-              class="pane-back"
-              onclick={() => navigate(route.section ? `/settings/${route.section}` : "/settings")}
-            >
-              <Icon name="chevronLeft" size={18} />
-              {sectionTitle(selected.title, selected.id)}
-            </button>
-            <h2 class="pane-title">{skinLabel(route.skin)}</h2>
-          {:else}
-            <h2 class="pane-title">{sectionTitle(selected.title, selected.id)}</h2>
-          {/if}
-          {#each rows as row (row.field.key)}
-            {#if row.group}
-              <div class="group">
-                <span class="group-name">{row.group.name}</span>
-                {#if row.group.follow}
-                  <span class="group-help">{t("settings.groupFollows")}</span>
-                {/if}
-              </div>
-            {/if}
-            <FieldRow field={row.field} onopenskin={openSkin} />
-          {/each}
+      {#if shownPage}
+        <section class="detail" use:scrollable={"settings-fields"}>
+          {@render pageBody(true)}
         </section>
       {:else}
         <p class="state">{t("settings.chooseSection")}</p>
@@ -322,11 +430,24 @@
     text-align: center;
   }
 
-  /* ── section list ── */
+  /* ── the grouped page list ── */
   .list {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    gap: var(--sp-4);
+  }
+  .group-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .group-heading {
+    padding: 0 var(--sp-4);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--mute);
   }
   /* the row markup lives in the Link component, so its styles
      reach through the component boundary */
@@ -343,6 +464,29 @@
     transition:
       transform var(--t-press) var(--ease),
       background var(--t-press) var(--ease);
+  }
+  .row.lang {
+    cursor: default;
+  }
+  .row.lang select {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 var(--sp-6) 0 var(--sp-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-8);
+    background: var(--pill)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a6a6a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+      no-repeat right 10px center;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    appearance: none;
+    cursor: pointer;
+  }
+  .row.lang select:focus-visible {
+    outline: 2px solid var(--accent-live);
+    outline-offset: 2px;
   }
   .list :global(.row:active) {
     transform: scale(0.98);
@@ -382,14 +526,12 @@
     border-color: color-mix(in srgb, var(--accent-live) 40%, transparent);
   }
 
-  /* ── the fixed sections (connection, device): stacked cards ── */
-  .fixed {
+  /* ── a page detail: the fields card over the fixed cards ── */
+  .detail {
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
   }
-
-  /* ── field list ── */
   .fields {
     background: var(--glass);
     border: 1px solid var(--hairline);
@@ -397,9 +539,15 @@
     padding: var(--sp-2) var(--sp-4);
   }
   .pane-title {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
     font-size: 16px;
     font-weight: 650;
     padding: var(--sp-2) 0 var(--sp-3);
+  }
+  .pane-title :global(svg) {
+    flex: none;
   }
   .fields > :global(.field + .field) {
     border-top: 1px solid var(--hairline);
@@ -415,13 +563,17 @@
     font-weight: 600;
     color: var(--accent-live);
   }
+  .box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  /* a box's heading sits above it, like the list's group headings */
   .group {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding-top: var(--sp-3);
-    margin-top: var(--sp-2);
-    border-top: 1px solid var(--hairline);
+    padding: var(--sp-2) var(--sp-4) 0;
   }
   .group-name {
     font-size: 11px;
@@ -434,8 +586,15 @@
     font-size: 12px;
     color: var(--mute);
   }
+  /* the timezone card: the picker's row opens straight under the
+     card's heading, no rule above it */
+  .time :global(.changerow) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 
-  /* ── wide landscape: sections left, fields right ── */
+  /* ── wide landscape: the grouped list left, the page right ── */
   .twopane {
     max-width: 960px;
     display: grid;
@@ -443,6 +602,20 @@
     gap: var(--sp-5);
     align-items: start;
     justify-content: center;
+  }
+  /* the page list scrolls on its own, pinned under the top bar,
+     so the detail can be long without dragging the list away */
+  .twopane .list {
+    position: sticky;
+    top: calc(var(--bar-total) + var(--sp-2));
+    max-height: calc(100dvh - var(--bar-total) - var(--sp-2) - var(--sp-7));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: var(--sp-4);
+    /* room between the rows and the list's own scrollbar */
+    padding-right: var(--sp-3);
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
   }
 
   .toast {

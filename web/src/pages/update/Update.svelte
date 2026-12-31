@@ -90,7 +90,7 @@
 </script>
 
 <section class="card update">
-  <h2>{t("update.title")}</h2>
+  <h2 class="titled"><Icon name="download" size={18} /> {t("update.title")}</h2>
   <p>{t("update.current", { version: device.version })}</p>
 
   {#if phase === "idle" || phase === "error"}

@@ -3,7 +3,8 @@
 // Writes go through the settings set/reset ops; a settings push
 // (any client's write, including this one) triggers a refetch.
 
-import type { Field, Schema, StateData } from "./protocol";
+import type { IconName } from "../components/Icon.svelte";
+import type { Field, Option, Schema, StateData } from "./protocol";
 import { device, socket } from "./connection.svelte";
 import {
   createFieldWriter,
@@ -13,17 +14,16 @@ import {
   type Capabilities,
   type ValueTexts,
 } from "./settingsSchema";
-import { t, tf } from "./i18n.svelte";
+import { t, tf, type Key } from "./i18n.svelte";
 import { localizeProviderStatus, PROVIDER_DETAILS } from "./maConnection";
 import { route } from "./router.svelte";
 import {
-  AUDIO_SECTION_ID,
-  INFO_SECTION_ID,
-  MA_SECTION_ID,
-  openDeviceSection,
-  SYSTEM_SECTION_ID,
-  type DeviceSectionFacts,
-} from "./settingsSections";
+  SETTINGS_PAGES,
+  pageFixedBlocks,
+  pageSchemaSections,
+  type FixedBlock,
+  type PageFacts,
+} from "./settingsPages";
 
 export const settingsStore = $state({
   schema: null as Schema | null,
@@ -73,8 +73,21 @@ export function valueTexts(): ValueTexts {
     on: t("settings.on"),
     off: t("settings.off"),
     inherit: t("settings.inherit"),
-    optionLabel: (option) => tf(`settings.option.${option.value}`, option.label),
+    optionLabel: (option) =>
+      tf(`settings.option.${option.value}`, option.preview ? skinName(option.label) : option.label),
   };
+}
+
+// options with a preview are VU skins and clock faces; the schema
+// serves their ids in lower case (`night`, `wall-light`). They are
+// names: shown capitalised, never translated
+function skinName(label: string): string {
+  return /^[a-z][a-z0-9-]*$/.test(label)
+    ? label.replace(
+        /(^|-)([a-z])/g,
+        (_, dash: string, c: string) => (dash ? " " : "") + c.toUpperCase(),
+      )
+    : label;
 }
 
 // the per-skin VU fields are dynamic (the cycle picks the skins),
@@ -84,6 +97,18 @@ const VU_FIELD = /^vu\.[a-z0-9-]+\.(info|glow|meters|gradient)$/;
 export function fieldLabel(field: Field): string {
   const match = VU_FIELD.exec(field.key);
   return tf(match ? `settings.vu.${match[1]}` : `settings.${field.key}`, field.label);
+}
+
+// a field's help text: the device serves English; de replaces
+// it per key, en keeps the schema's own wording
+export function fieldHelp(field: Field): string {
+  return tf(`settings.${field.key}.help`, field.help ?? "");
+}
+
+// an option's help line, translated per field and value like
+// the field help
+export function optionHelp(field: Field, option: Option): string {
+  return tf(`settings.${field.key}.${option.value}.help`, option.help ?? "");
 }
 
 export function sectionTitle(title: string, id: string): string {
@@ -108,24 +133,54 @@ export function skinLabel(skin: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export function deviceSectionFacts(): DeviceSectionFacts {
-  return { audioOutput: device.audioOutput };
+// the hello capabilities that decide which settings pages exist
+export function pageFacts(): PageFacts {
+  return {
+    audioOutput: device.audioOutput,
+    wifi: device.wifi,
+    ota: device.ota,
+    backup: device.backup,
+  };
 }
 
-// a section's localized title, falling back to the page title
-// (also for a device section this build does not have)
+// the fixed pages' own title keys
+const FIXED_PAGE_TITLES: Record<Exclude<FixedBlock, "timezone">, Key> = {
+  audio: "audio.section",
+  connection: "ma.section",
+  wifi: "wifi.title",
+  update: "settings.page.update",
+  backup: "backup.section",
+  restart: "settings.page.restart",
+  about: "info.section",
+  advanced: "settings.page.advanced",
+};
+
+// a settings page's localized title: its first schema section's,
+// or the fixed page's own key (also for a page this build does
+// not have — the route falls back like an unknown section)
 export function sectionTitleOf(id: string | null): string {
-  if (id === MA_SECTION_ID) return t("ma.section");
-  const deviceSection = openDeviceSection(id, deviceSectionFacts());
-  if (deviceSection === AUDIO_SECTION_ID) return t("audio.section");
-  if (deviceSection === SYSTEM_SECTION_ID) return t("system.section");
-  if (deviceSection === INFO_SECTION_ID) return t("info.section");
+  const page = id === null ? null : SETTINGS_PAGES.find((candidate) => candidate.id === id);
+  if (page) {
+    const schemaId = pageSchemaSections(page)[0];
+    if (schemaId) {
+      const section = settingsStore.schema?.sections.find((candidate) => candidate.id === schemaId);
+      return section ? sectionTitle(section.title, section.id) : t("settings.title");
+    }
+    if (page.id === "system") return t("settings.page.system");
+    const kind = pageFixedBlocks(page)[0];
+    return kind && kind !== "timezone" ? t(FIXED_PAGE_TITLES[kind]) : t("settings.title");
+  }
   const section = settingsStore.schema?.sections.find((candidate) => candidate.id === id);
   return section ? sectionTitle(section.title, section.id) : t("settings.title");
 }
 
 // the top bar's settings heading: the open skin's or section's
 // name, the page title otherwise
+// the icon of a settings page (the list row's), or null
+export function sectionIconOf(id: string | null): IconName | null {
+  return SETTINGS_PAGES.find((candidate) => candidate.id === id)?.icon ?? null;
+}
+
 export function selectedSectionTitle(): string {
   if (route.skin) return skinLabel(route.skin);
   return sectionTitleOf(route.section);

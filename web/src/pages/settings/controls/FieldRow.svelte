@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Field } from "../../../lib/protocol";
   import {
+    fieldHelp,
     fieldLabel,
     fieldValue,
     isOverridden,
@@ -14,6 +15,7 @@
   import ChipListControl from "./ChipListControl.svelte";
   import TriStateControl from "./TriStateControl.svelte";
   import TextControl from "./TextControl.svelte";
+  import WeightControl, { isWeightField } from "./WeightControl.svelte";
   import { hasPreviews } from "../../../lib/settingsSchema";
 
   // one settings entry: label + help on the left, the control on
@@ -23,6 +25,7 @@
   let { field, onopenskin }: { field: Field; onopenskin?: (skin: string) => void } = $props();
 
   const overridden = $derived(isOverridden(field.key));
+  const help = $derived(fieldHelp(field));
   // wide controls (sliders, chip lists, segmented) wrap below the
   // label — a segmented row never squeezes the label on a phone;
   // thumbnail choices wrap too (they render as image tiles)
@@ -45,13 +48,20 @@
 </script>
 
 <div class="field" class:wide>
+  <!-- the label (with its help) and a small reset link under it;
+       a wide control goes below, an inline one sits to the right -->
   <div class="texts">
-    <span class="label">{fieldLabel(field)}</span>
-    {#if field.help}<span class="help">{field.help}</span>{/if}
+    <div class="head">
+      <span class="label">{fieldLabel(field)}</span>
+      {#if overridden && wide}
+        <button class="reset" onclick={reset}>{t("settings.reset")}</button>
+      {/if}
+    </div>
+    {#if help}<span class="help">{help}</span>{/if}
+    {#if overridden && !wide}
+      <button class="reset" onclick={reset}>{t("settings.reset")}</button>
+    {/if}
   </div>
-  {#if overridden}
-    <button class="reset" onclick={reset}>{t("settings.reset")}</button>
-  {/if}
   <div class="control">
     {#if field.kind.type === "bool"}
       <SwitchControl
@@ -61,6 +71,8 @@
       />
     {:else if field.kind.type === "choice"}
       <ChoiceControl {field} />
+    {:else if field.kind.type === "number" && isWeightField(field.key)}
+      <WeightControl {field} />
     {:else if field.kind.type === "number" || field.kind.type === "percent"}
       <SliderControl {field} />
     {:else if field.kind.type === "ordered-subset" || field.kind.type === "permutation"}
@@ -87,27 +99,39 @@
     flex-direction: column;
     gap: 2px;
   }
+  /* a wide row keeps its reset on the label's line, so the label
+     sits right over its control */
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+  }
+  .field.wide .reset {
+    margin: -6px -6px -6px 0;
+  }
   .label {
     font-size: 15px;
     color: var(--text);
   }
-  /* inline rows keep one line: the label gives way instead of
-     running under the control */
+  /* inline rows: a long label wraps beside the control instead of
+     being cut off */
   .field:not(.wide) .label {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .help {
     font-size: 12px;
     color: var(--mute);
   }
+  /* a quiet text link under the label: it never takes width from
+     the label or the control, so every row lines up the same */
   .reset {
-    flex: 0 0 auto;
-    min-height: 32px;
-    padding: 0 var(--sp-2);
+    align-self: flex-start;
+    min-height: 28px;
+    margin-left: -6px;
+    padding: 0 6px;
     border-radius: var(--r-8);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--accent-live);
   }
@@ -118,17 +142,12 @@
     justify-content: flex-end;
     text-align: right;
   }
-  /* inline: the control hugs the row's right edge, the reset
-     follows it */
-  .field:not(.wide) .control {
-    order: 2;
-  }
-  .field:not(.wide) .reset {
-    order: 3;
-  }
-  /* wide controls wrap below the label row */
+  /* wide controls wrap below the label */
   .field.wide {
     flex-wrap: wrap;
+  }
+  .field.wide .texts {
+    flex-basis: 100%;
   }
   .field.wide .control {
     flex: 1 1 100%;

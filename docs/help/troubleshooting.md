@@ -15,7 +15,7 @@
 
 ## No sound
 
-- On your phone, check *Settings → Audio → Audio output*: which
+- On your phone, check *Settings → Sound → Output*: which
   output is active?
 - A **DAC plugged in while the player was running** is not
   picked up by itself — choose it under *Settings → Audio*, or

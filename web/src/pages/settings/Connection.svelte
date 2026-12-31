@@ -5,7 +5,6 @@
   import { refreshDevice, socket } from "../../lib/connection.svelte";
   import { t } from "../../lib/i18n.svelte";
   import Icon from "../../components/Icon.svelte";
-  import StatusDot from "../../components/StatusDot.svelte";
   import Sheet from "../../components/Sheet.svelte";
   import ConfirmSheet from "../../components/ConfirmSheet.svelte";
   import MaUrlField from "../../components/ma/MaUrlField.svelte";
@@ -210,14 +209,14 @@
       onsavetoken={() => void saveManualToken()}
     />
     <div class="block-actions">
+      <button class="action" onclick={closeForms}>{t("common.cancel")}</button>
       <button
-        class="primary"
+        class="action strong"
         disabled={busy || !username || !password}
         onclick={() => void doLogin()}
       >
         {t("login.submit")}
       </button>
-      <button class="ghost" onclick={closeForms}>{t("common.cancel")}</button>
     </div>
     <button class="textlink" onclick={() => (manualMode = !manualMode)}>
       {manualMode ? t("login.manualHide") : t("ma.tokenInstead")}
@@ -225,70 +224,66 @@
   </div>
 {/snippet}
 
+<!-- one row grammar: label over value on the left, one action at
+     the right edge (a bordered pill), the state as text with a dot -->
 <section class="card">
   <div class="row">
-    <div class="texts">
+    <div class="stack">
       <span class="label">{t("ma.status")}</span>
-      <span class="value" class:ok={connected} class:bad={!connected}>
+      <span class="state" class:ok={connected} class:bad={!connected}>
+        <span class="dot" aria-hidden="true"></span>
         {connected ? t("ma.connected") : t("ma.disconnected")}
       </span>
     </div>
-    <StatusDot tone={connected ? "ok" : "error"} />
   </div>
   {#if providerDetail && !connected}
     <p class="detail">{providerDetail}</p>
   {/if}
 
-  <div class="row">
-    <div class="stack">
-      <span class="label">{t("ma.server")}</span>
-      <span class="value nowrap">{url || "—"}</span>
-    </div>
-    {#if !editing}
-      <button class="link" onclick={startEdit}>
-        <span class="link-text">{t("ma.change")}</span>
-      </button>
-    {/if}
-  </div>
   {#if editing}
+    <!-- editing replaces the row in place: the field holds the value -->
     <div class="block">
       <MaUrlField bind:url={editUrl} bind:probe {probing} oncheck={() => void check()} />
       <div class="block-actions">
-        <button class="primary" disabled={!editUrl.trim() || probing} onclick={() => void check()}>
+        <button class="action" onclick={closeForms}>{t("common.cancel")}</button>
+        <button
+          class="action strong"
+          disabled={!editUrl.trim() || probing}
+          onclick={() => void check()}
+        >
           {probing ? t("url.checking") : t("ma.check")}
         </button>
-        <button class="ghost" onclick={closeForms}>{t("common.cancel")}</button>
       </div>
       {#if loginOpen}
         {@render loginBlock()}
       {/if}
+    </div>
+  {:else}
+    <div class="row">
+      <div class="stack">
+        <span class="label">{t("ma.server")}</span>
+        <span class="value">{url || "—"}</span>
+      </div>
+      <button class="action" onclick={startEdit}>{t("ma.change")}</button>
     </div>
   {/if}
 
   <div class="row">
     <div class="stack">
       <span class="label">{t("ma.player")}</span>
-      <span class="value nowrap">{player || t("ma.auto")}</span>
+      <span class="value">{player || t("ma.auto")}</span>
     </div>
-    <button
-      class="link"
-      disabled={!url}
-      aria-label={t("ma.pick")}
-      onclick={() => void openPicker()}
-    >
-      <Icon name="chevronDown" size={18} />
+    <button class="action" disabled={!url} onclick={() => void openPicker()}>
+      {t("ma.change")}
     </button>
   </div>
 
   <div class="row">
     <div class="stack">
       <span class="label">{t("ma.login")}</span>
-      <span class="value nowrap">{tokenSet ? t("ma.signedIn") : t("ma.noToken")}</span>
+      <span class="value">{tokenSet ? t("ma.signedIn") : t("ma.noToken")}</span>
     </div>
-    <button class="link collapses" aria-label={t("ma.relogin")} onclick={startLogin}>
-      <span class="link-text">{t("ma.relogin")}</span>
-      <span class="link-icon"><Icon name="restart" size={18} /></span>
-    </button>
+    <button class="action" onclick={startLogin}>{t("ma.relogin")}</button>
   </div>
   {#if loginOpen && !editing}
     {@render loginBlock()}
@@ -299,7 +294,10 @@
   <div class="err" role="alert"><Icon name="alert" size={16} /> {error}</div>
 {/if}
 
-<section class="card">
+<!-- the same danger zone as on the restart page -->
+<section class="card dangerzone">
+  <h2 class="zone">{t("reset.zone")}</h2>
+  <p class="zone-hint">{t("ma.zoneHint")}</p>
   <button class="danger" onclick={() => (confirming = true)}>
     <Icon name="close" size={20} />
     {t("ma.disconnect")}
@@ -330,13 +328,14 @@
     display: flex;
     align-items: center;
     gap: var(--sp-3);
+    min-height: 56px;
     padding: var(--sp-2) 0;
-  }
-  .row {
     border-top: 1px solid var(--hairline);
   }
   .row:first-child {
     border-top: 0;
+    padding-top: 0;
+    min-height: 0;
   }
   .stack {
     flex: 1 1 auto;
@@ -345,35 +344,34 @@
     flex-direction: column;
     gap: 2px;
   }
-  .texts {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--sp-3);
-  }
   .label {
-    font-size: 15px;
-    color: var(--text);
-    white-space: nowrap;
+    font-size: 13px;
+    color: var(--mute);
   }
   .value {
     font-size: 15px;
     font-weight: 600;
-    color: var(--dim);
-    text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: var(--text);
+    overflow-wrap: anywhere;
   }
-  .value.nowrap {
-    text-align: left;
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: 15px;
+    font-weight: 600;
   }
-  .value.ok {
+  .state .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+  }
+  .state.ok {
     color: var(--ok);
   }
-  .value.bad {
+  .state.bad {
     color: var(--danger);
   }
   .detail {
@@ -382,45 +380,56 @@
     color: var(--danger);
     overflow-wrap: anywhere;
   }
-  .link {
+  /* the row action: one shape for every row */
+  .action {
     flex: 0 0 auto;
-    min-height: 32px;
-    padding: 0 var(--sp-2);
-    /* the padding is hit area, not layout: the glyphs end on the
-       same right edge as the status dot */
-    margin-right: calc(-1 * var(--sp-2));
-    border-radius: var(--r-8);
-    font-size: 13px;
+    min-height: 36px;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    font-size: 14px;
     font-weight: 600;
-    color: var(--accent-live);
+    color: var(--text);
+    white-space: nowrap;
   }
-  .link:disabled {
+  @media (hover: hover) {
+    .action:hover:not(:disabled) {
+      background: var(--pill);
+    }
+  }
+  .action:disabled {
     opacity: 0.45;
-  }
-  .link-icon {
-    display: none;
-  }
-  /* the narrowest phones: the action shrinks to its icon so the
-     value beside it stays whole */
-  @media (max-width: 340px) {
-    .link.collapses .link-text {
-      display: none;
-    }
-    .link.collapses .link-icon {
-      display: flex;
-    }
   }
   .block {
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
-    padding: var(--sp-2) 0;
+    padding: var(--sp-3) 0;
     border-top: 1px solid var(--hairline);
+  }
+  /* the field's own caption in the row label's style */
+  .block :global(label.f) {
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .block-actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--sp-2);
+  }
+  /* the confirming action of a form: the row pill, filled */
+  .action.strong {
+    background: var(--accent-live);
+    border-color: var(--accent-live);
+    color: var(--accent-ink);
+  }
+  .action.strong:disabled {
+    background: var(--pill);
+    border-color: var(--hairline);
+    color: var(--mute);
+    opacity: 1;
   }
   .textlink {
     min-height: 44px;
@@ -429,13 +438,27 @@
     color: var(--accent-live);
     text-align: center;
   }
+  .zone {
+    color: var(--danger);
+  }
+  .zone-hint {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--dim);
+  }
+  .dangerzone {
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  }
+  /* the danger action: the row pill's shape, in red */
   .danger {
-    width: 100%;
-    min-height: 48px;
-    display: flex;
+    align-self: flex-start;
+    min-height: 40px;
+    display: inline-flex;
     align-items: center;
-    justify-content: flex-start;
     gap: var(--sp-2);
+    padding: 0 var(--sp-4);
+    border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+    border-radius: 20px;
     font-size: 15px;
     font-weight: 600;
     color: var(--danger);
