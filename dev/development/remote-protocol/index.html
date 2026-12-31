@@ -1828,6 +1828,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#help-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Help lines
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preview-thumbnails" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2436,6 +2447,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#help-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Help lines
+      </span>
+    </span>
+  </a>
   
 </li>
       
@@ -3265,6 +3287,11 @@ view).</p>
 85, encoded once per artwork version, <code>private</code> cache — the
 versioned URL makes it effectively immutable). <code>404</code> while no
 cover exists.</p>
+<h2 id="help-lines">Help lines<a class="headerlink" href="#help-lines" title="Permanent link">&para;</a></h2>
+<p>A field may carry <code>help</code> (one English line under its label), and
+an option may too (the <code>theme.variant</code> values). The web app shows
+them as they come or replaces them per key from its own strings
+(<code>settings.&lt;key&gt;.help</code>, <code>settings.&lt;key&gt;.&lt;value&gt;.help</code>).</p>
 <h2 id="preview-thumbnails">Preview thumbnails<a class="headerlink" href="#preview-thumbnails" title="Permanent link">&para;</a></h2>
 <p>The schema's <code>vu.cycle</code> and <code>clock.style</code> options carry a
 <code>preview</code> URL — <code>/vu-preview?skin=&lt;name&gt;&amp;v=&lt;hash&gt;</code> and
