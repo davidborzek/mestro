@@ -9,6 +9,8 @@ import {
   percentToShown,
   readPath,
   sectionSummary,
+  standbySummary,
+  subsetSummary,
   sectionVisible,
   shownToPercent,
   triStateValue,
@@ -233,6 +235,81 @@ test("sectionSummary skips hidden and list fields", () => {
       texts,
     ),
   ).toBe("0 %");
+});
+
+test("subsetSummary names the chosen options in their order", () => {
+  const cycle: Field = {
+    key: "vu.cycle",
+    label: "Cycle",
+    kind: {
+      type: "ordered-subset",
+      options: [
+        { value: "night", label: "Night" },
+        { value: "cream", label: "Cream" },
+        { value: "arc", label: "Arc" },
+      ],
+    },
+  };
+  expect(subsetSummary(cycle, ["arc", "night"], texts)).toBe("Arc · Night");
+  // unknown entries and an absent value summarize to nothing
+  expect(subsetSummary(cycle, ["nope"], texts)).toBe("");
+  expect(subsetSummary(cycle, undefined, texts)).toBe("");
+  const choice: Field = {
+    key: "clock.style",
+    label: "Style",
+    kind: { type: "choice", options: [{ value: "digital", label: "Digital" }] },
+  };
+  expect(subsetSummary(choice, "digital", texts)).toBe("");
+});
+
+test("standbySummary shows the clock style and the picture interval", () => {
+  const section: Section = {
+    id: "standby",
+    title: "Standby",
+    icon: "bedtime",
+    fields: [
+      {
+        key: "clock.style",
+        label: "Clock style",
+        kind: {
+          type: "choice",
+          options: [
+            { value: "digital", label: "Digital" },
+            { value: "analog", label: "Analog" },
+          ],
+        },
+      },
+      {
+        key: "clock.background.source",
+        label: "Background",
+        kind: {
+          type: "choice",
+          options: [
+            { value: "black", label: "Black" },
+            { value: "folder", label: "Picture folder" },
+          ],
+        },
+      },
+      {
+        key: "clock.background.interval",
+        label: "Minutes per picture",
+        kind: { type: "number", min: 0, max: 120, step: 5, unit: "min" },
+        visible_if: { key: "clock.background.source", in: ["folder"] },
+      },
+    ],
+  };
+  const values: Record<string, unknown> = {
+    "clock.style": "digital",
+    "clock.background.source": "folder",
+    "clock.background.interval": 10,
+  };
+  expect(standbySummary(section, (key) => values[key], caps, texts)).toBe("Digital · 10 min");
+  // a plain background keeps the style alone
+  const dark: Record<string, unknown> = {
+    ...values,
+    "clock.background.source": "black",
+  };
+  expect(standbySummary(section, (key) => dark[key], caps, texts)).toBe("Digital");
 });
 
 // ── tri-state honesty: the base config may pin an inherit-bool ──

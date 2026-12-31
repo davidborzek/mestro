@@ -48,6 +48,9 @@ pub struct Choice {
     /// endpoints) — absent when no preview exists
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preview: Option<String>,
+    /// one line on what the option does (the colour variants)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub help: Option<&'static str>,
 }
 
 #[derive(Debug, Serialize)]
@@ -119,8 +122,73 @@ const METADATA_FIELDS: &[(&str, &str)] = &[
     ("time", "Time"),
 ];
 
+/// the help line under a field's label, by key (English; the web
+/// app translates per key)
+const FIELD_HELP: &[(&str, &str)] = &[
+    ("now-playing.layout", "Side puts the cover next to the text; Fullbleed fills the screen with it, the text on top."),
+    ("now-playing.inline-vu", "A small level meter under the track details. Matrix draws the spectrum faintly behind the whole screen."),
+    ("now-playing.controls", "Which buttons show under the track, in this order."),
+    ("now-playing.quality", "Which stream details show: the codec as a badge, the rest as a line next to it."),
+    ("theme.palette", "Amber keeps the fixed accent colour; Cover takes it from the album art of the current track."),
+    ("theme.variant", "How the colour is drawn from the cover."),
+    ("ui.rail", "The bar at the right edge: dark, or glass the background shows through."),
+    ("ui.auto_open_now_playing", "Switches to Now Playing by itself as soon as music starts."),
+    ("ui.osk_layout", "The on-screen keyboard for search: de is QWERTZ, en is QWERTY."),
+    ("background.blurred_cover", "The blurred album art behind Now Playing."),
+    ("clock.background.source", "What sits behind the clock: black, the current cover, or pictures from a folder on the player."),
+    ("clock.background.dim", "Darkens the picture so the clock stays readable."),
+    ("clock.background.interval", "How often the next picture from the folder shows. 0 keeps one."),
+    ("display.standby-brightness", "While the standby clock shows. 0 turns the panel dark, 100 keeps it at full brightness."),
+    ("hub.layout", "The home screen as big cards or as a plain list."),
+    ("hub.order", "The order of the entries on the home screen."),
+    ("osd.style", "Notices on a translucent or a solid tile."),
+    ("osd.position", "Where notices about playback and the queue appear."),
+    ("osd.volume-position", "Where the volume shows when it changes."),
+    ("osd.transport", "A notice on play and pause."),
+    ("osd.track", "Title and artist when the track changes."),
+    ("osd.queue", "A notice when something is added to the queue."),
+    ("osd.volume", "Shows the volume when it changes."),
+    ("vu.cycle", "Which meters you swipe through, in this order."),
+    ("vu.rail-autohide", "Hides the bar at the right edge on the meters after this many seconds; a tap brings it back. 0 keeps it."),
+    ("audio.output", "Empty = a USB DAC, else an I2S HAT."),
+    ("audio.name", "The name the player shows under in Music Assistant. Empty = mestro-XXXX."),
+    ("audio.server", "The Music Assistant server squeezelite connects to. Empty = the host of the Music Assistant URL."),
+];
+
+/// the colour variants: what each does to the cover's colour
+const VARIANT_HELP: &[(&str, &str)] = &[
+    (
+        "tonal-spot",
+        "Calm, slightly muted colours from the cover. The default.",
+    ),
+    ("content", "Stays close to the cover's own colour."),
+    ("expressive", "Playful: the hue moves away from the cover."),
+    (
+        "fidelity",
+        "Matches the cover's colour as closely as it can, strong ones too.",
+    ),
+    (
+        "fruit-salad",
+        "Bold and colourful, with clearly shifted hues.",
+    ),
+    ("monochrome", "Grey tones only; the cover sets no colour."),
+    (
+        "neutral",
+        "Very muted, almost grey with a hint of the cover.",
+    ),
+    (
+        "rainbow",
+        "Colourful; the hue can wander far from the cover.",
+    ),
+    ("vibrant", "Saturated, punchy colours from the cover."),
+];
+
+fn help_of(table: &[(&str, &'static str)], key: &str) -> Option<&'static str> {
+    table.iter().find(|(k, _)| *k == key).map(|(_, help)| *help)
+}
+
 pub fn schema(config: &Config) -> Schema {
-    Schema {
+    let mut schema = Schema {
         sections: vec![
             now_playing(),
             theme_ui(),
@@ -131,7 +199,11 @@ pub fn schema(config: &Config) -> Schema {
             vu_meters(config),
             audio(),
         ],
+    };
+    for field in schema.sections.iter_mut().flat_map(|s| s.fields.iter_mut()) {
+        field.help = field.help.or(help_of(FIELD_HELP, &field.key));
     }
+    schema
 }
 
 fn field(key: impl Into<String>, label: impl Into<String>, kind: Kind) -> Field {
@@ -157,6 +229,7 @@ fn choices(entries: &[(&str, &str)]) -> Vec<Choice> {
             value: (*value).into(),
             label: (*label).into(),
             preview: None,
+            help: None,
         })
         .collect()
 }
@@ -169,6 +242,7 @@ fn named(values: &[&str]) -> Vec<Choice> {
             value: (*value).into(),
             label: (*value).into(),
             preview: None,
+            help: None,
         })
         .collect()
 }
@@ -186,6 +260,7 @@ fn clock_style_options(config: &Config) -> Vec<Choice> {
                 value: value.clone(),
                 label: value,
                 preview,
+                help: None,
             }
         })
         .collect()
@@ -390,6 +465,7 @@ fn now_playing() -> Section {
                     value: c.wire_name().into(),
                     label: control_label(c).into(),
                     preview: None,
+                    help: None,
                 })
                 .collect(),
         },
@@ -404,6 +480,7 @@ fn now_playing() -> Section {
                     value: q.wire_name().into(),
                     label: quality_label(q).into(),
                     preview: None,
+                    help: None,
                 })
                 .collect(),
         },
@@ -449,13 +526,27 @@ fn theme_ui() -> Section {
                 "Palette",
                 choice(&[("amber", "Amber"), ("cover", "Cover")]),
             ),
-            field(
-                "theme.variant",
-                "Variant",
-                Kind::Choice {
-                    options: named(crate::ui::palette::VARIANTS.as_slice()),
-                },
-            ),
+            // the variant only shapes a colour taken from the cover
+            Field {
+                visible_if: Some(VisibleIf::Key {
+                    key: "theme.palette",
+                    not_in: None,
+                    r#in: Some(&["cover"]),
+                }),
+                ..field(
+                    "theme.variant",
+                    "Variant",
+                    Kind::Choice {
+                        options: named(crate::ui::palette::VARIANTS.as_slice())
+                            .into_iter()
+                            .map(|option| Choice {
+                                help: help_of(VARIANT_HELP, &option.value),
+                                ..option
+                            })
+                            .collect(),
+                    },
+                )
+            },
             field(
                 "ui.rail",
                 "Rail",
@@ -538,14 +629,25 @@ fn display() -> Section {
         fields: vec![
             Field {
                 visible_if: display_capable(),
-                ..number("display.brightness", "Brightness", 1.0, 100.0, 1.0, Some("%"))
+                ..number(
+                    "display.brightness",
+                    "Brightness",
+                    1.0,
+                    100.0,
+                    1.0,
+                    Some("%"),
+                )
             },
             Field {
-                help: Some(
-                    "While the standby clock shows. 0 turns the panel dark, 100 keeps it at full brightness.",
-                ),
                 visible_if: display_capable(),
-                ..number("display.standby-brightness", "Dim to", 0.0, 100.0, 1.0, Some("%"))
+                ..number(
+                    "display.standby-brightness",
+                    "Dim to",
+                    0.0,
+                    100.0,
+                    1.0,
+                    Some("%"),
+                )
             },
         ],
     }
@@ -562,18 +664,9 @@ fn audio() -> Section {
         title: "Audio",
         icon: "speaker",
         fields: vec![
-            Field {
-                help: Some("Empty = a USB DAC, else an I2S HAT."),
-                ..field("audio.output", "Output", Kind::Text)
-            },
-            Field {
-                help: Some("Empty = mestro-XXXX."),
-                ..field("audio.name", "Name", Kind::Text)
-            },
-            Field {
-                help: Some("Empty = the host of the Music Assistant URL."),
-                ..field("audio.server", "Server", Kind::Text)
-            },
+            field("audio.output", "Output", Kind::Text),
+            field("audio.name", "Name", Kind::Text),
+            field("audio.server", "Server", Kind::Text),
         ],
     }
 }
@@ -599,6 +692,7 @@ fn home() -> Section {
                             value: e.wire_name().into(),
                             label: capitalize(e.wire_name()),
                             preview: None,
+                            help: None,
                         })
                         .collect(),
                 },
@@ -688,6 +782,7 @@ fn vu_meters(config: &Config) -> Section {
                 value: name.clone(),
                 label: name.clone(),
                 preview: None,
+                help: None,
             });
         }
     }
@@ -992,6 +1087,24 @@ mod tests {
     }
 
     const GOLDEN: &str = include_str!("schema-golden.json");
+
+    #[test]
+    fn every_help_line_names_a_real_field_or_variant() {
+        let keys = schema_keys(&schema(&Config::default()));
+        for (key, _) in FIELD_HELP {
+            assert!(
+                keys.iter().any(|k| k == key),
+                "help for unknown field {key}"
+            );
+        }
+        for (value, _) in VARIANT_HELP {
+            assert!(
+                crate::ui::palette::VARIANTS.contains(value),
+                "help for unknown variant {value}"
+            );
+        }
+        assert_eq!(VARIANT_HELP.len(), crate::ui::palette::VARIANTS.len());
+    }
 
     #[test]
     fn default_schema_matches_the_golden_json() {

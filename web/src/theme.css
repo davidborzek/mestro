@@ -1,7 +1,6 @@
-/* the kiosk theme. Tokens mirror ui/theme.slint so the app feels
-   like the device it controls. --accent-live is overwritten per
-   track from the cover palette (App sets it on :root); everything
-   accent-colored follows it. Spacing is a 4-based scale, radii are
+/* the app theme. Tokens mirror ui/theme.slint so the app feels
+   like the device it controls. The accent is the brand amber,
+   fixed: it does not follow the cover. Spacing is a 4-based scale, radii are
    8 / 14 / 18 / 20. */
 :root {
   /* palette */
@@ -215,6 +214,12 @@ a {
 .card h2 {
   font-size: 16px;
   font-weight: 650;
+}
+/* a card heading led by its icon, in the heading's colour */
+.card h2.titled {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
 .card p {
   font-size: 13px;

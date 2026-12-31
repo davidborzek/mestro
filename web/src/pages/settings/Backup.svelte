@@ -12,8 +12,10 @@
     type BackupSummary,
   } from "../../lib/backup";
   import Icon from "../../components/Icon.svelte";
+  import IconButton from "../../components/IconButton.svelte";
+  import SwitchControl from "./controls/SwitchControl.svelte";
 
-  // the System section's Backup card: one file holds everything a
+  // the Backup page: one file holds everything a
   // player needs to come back. Download with a password (the
   // pairing rides along only then), restore after the player has
   // validated the whole archive. The logic lives in lib/backup.ts.
@@ -189,7 +191,7 @@
 
 {#if device.backup}
   <section class="card">
-    <h2>{t("backup.downloadTitle")}</h2>
+    <h2 class="titled"><Icon name="archive" size={18} /> {t("backup.section")}</h2>
     <p>{t("backup.passwordHint")}</p>
     <div class="password">
       <input
@@ -199,31 +201,51 @@
         aria-label={t("backup.password")}
         autocomplete="off"
       />
-      <button class="ghost" onclick={() => (showPassword = !showPassword)}>
-        {showPassword ? t("backup.hide") : t("backup.show")}
-      </button>
-      <button class="ghost" onclick={copyPassword}>
-        {copied ? t("backup.copied") : t("backup.copy")}
-      </button>
+      <!-- icon buttons inside the field's right edge -->
+      <div class="field-actions">
+        <IconButton
+          icon={showPassword ? "eyeOff" : "eye"}
+          label={showPassword ? t("backup.hide") : t("backup.show")}
+          size={20}
+          tone="mute"
+          onclick={() => (showPassword = !showPassword)}
+        />
+        <IconButton
+          icon={copied ? "check" : "copy"}
+          label={copied ? t("backup.copied") : t("backup.copy")}
+          size={20}
+          tone={copied ? "accent" : "mute"}
+          onclick={copyPassword}
+        />
+      </div>
     </div>
     {#if copyFailed}
       <div class="err"><Icon name="alert" size={16} /> {t("backup.copyFallback")}</div>
     {/if}
-    <label class="check">
-      <input type="checkbox" bind:checked={withoutPassword} />
-      {t("backup.withoutPassword")}
-    </label>
+    <div class="toggle">
+      <span>{t("backup.withoutPassword")}</span>
+      <SwitchControl
+        label={t("backup.withoutPassword")}
+        value={withoutPassword}
+        onchange={(on) => (withoutPassword = on)}
+      />
+    </div>
     {#if plainWarning}
       <div class="warn"><Icon name="alert" size={16} /> {t("backup.plainWarning")}</div>
     {/if}
-    <label class="check">
-      <input type="checkbox" bind:checked={extensions} />
-      {t("backup.extensions")}
-    </label>
+    <div class="toggle">
+      <span>{t("backup.extensions")}</span>
+      <SwitchControl
+        label={t("backup.extensions")}
+        value={extensions}
+        onchange={(on) => (extensions = on)}
+      />
+    </div>
     {#if downloading}
       <span class="pill"><span class="dot pulse"></span> {t("backup.downloading")}</span>
     {:else}
       <button class="primary" disabled={!canDownload} onclick={download}>
+        <Icon name="download" size={20} />
         {t("backup.download")}
       </button>
     {/if}
@@ -242,7 +264,8 @@
   </section>
 
   <section class="card">
-    <h2>{t("backup.restoreTitle")}</h2>
+    <h2 class="titled"><Icon name="upload" size={18} /> {t("backup.restoreTitle")}</h2>
+    <p>{t("backup.restoreHint")}</p>
     {#if phase === "idle" || phase === "error"}
       <label class="picker">
         <input class="file" type="file" onchange={pick} aria-label={t("backup.pickFile")} />
@@ -328,34 +351,31 @@
   /* on a narrow phone the buttons drop below the field instead of
      squeezing it to nothing */
   .password {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
+    position: relative;
   }
   .password input {
-    flex: 1 1 180px;
-    min-width: 0;
+    width: 100%;
+    padding-right: 96px;
+    font-variant-numeric: tabular-nums;
   }
-  .password button {
-    flex: 0 0 auto;
-    padding: 0 var(--sp-4);
+  .field-actions {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    transform: translateY(-50%);
+    display: flex;
   }
   /* same as the reset sheet's: the global input rule (full width,
      48px) must not stretch a checkbox */
-  .check {
+  /* label left, switch right: the settings rows' grammar */
+  .toggle {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--sp-3);
-    min-height: 44px;
+    min-height: 48px;
     font-size: 15px;
     color: var(--text);
-    cursor: pointer;
-  }
-  .check input {
-    width: 20px;
-    height: 20px;
-    flex: 0 0 auto;
-    accent-color: var(--accent-live);
   }
   .warn,
   .err {

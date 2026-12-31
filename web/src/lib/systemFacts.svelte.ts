@@ -1,10 +1,9 @@
-// the System section's live facts, shared by the settings list (its
-// summary) and the System page: the timezone picker's state and the
-// wifi network the player is on
+// the settings' live device facts: the timezone picker's state
+// (the Standby page) and the wifi network the player is on (the
+// Wi-Fi page and its row summary)
 
 import { device, socket } from "./connection.svelte";
-import { createPickerActions, zoneLabel, type PickerState, type TimezoneSend } from "./timezone";
-import { systemSummaryText } from "./settingsSections";
+import { createPickerActions, type PickerState, type TimezoneSend } from "./timezone";
 import type { WifiStatusData } from "./protocol";
 
 const send: TimezoneSend = (request) => socket.send(request);
@@ -36,12 +35,6 @@ async function refreshWifi(): Promise<void> {
 // player runs in
 export function shownZone(): string | null {
   return timezonePicker.chosen || timezonePicker.current;
-}
-
-// the list row's summary: the wifi network, else the timezone
-export function systemSummary(): string {
-  const zone = shownZone();
-  return systemSummaryText(device, wifiFacts.ssid, zone ? zoneLabel(zone) : null);
 }
 
 // reads the facts and keeps them fresh: a restart (timezone apply)

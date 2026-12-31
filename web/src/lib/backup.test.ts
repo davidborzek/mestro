@@ -12,7 +12,7 @@ import {
 } from "./backup";
 
 describe("DEFAULT_EXTENSIONS", () => {
-  test("the checkbox starts checked: extensions ride along", () => {
+  test("the switch starts on: extensions ride along", () => {
     expect(DEFAULT_EXTENSIONS).toBe(true);
   });
 });

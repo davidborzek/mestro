@@ -33,7 +33,7 @@ const COVER =
 //   &pin              fill the pair input so the primary button
 //                     shows its enabled state
 // pages are opened by their path: /settings/connection,
-// /settings/info, /settings/vu/night, …
+// /settings/about, /settings/vu/night, …
 const params = new URLSearchParams(location.search);
 const LONG_TITLE = "Everything In Its Right Place (Live From The Basement, Extended Version)";
 const LONG_ARTIST = "Tom Yorke, Jonny Greenwood and the London Contemporary Orchestra";
@@ -493,7 +493,7 @@ export function installMock(): void {
   // screenshot runs pick the locale explicitly — the headless
   // browser always speaks English
   const lang = params.get("lang");
-  if (lang === "de" || lang === "en") setLocale(lang);
+  if (lang === "de" || lang === "en") setLocale(lang, false);
 }
 
 // dev-only screen-state helper: `?pin` fills the pair input so

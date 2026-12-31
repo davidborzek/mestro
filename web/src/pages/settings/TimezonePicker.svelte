@@ -8,11 +8,11 @@
   import Icon from "../../components/Icon.svelte";
   import Sheet from "../../components/Sheet.svelte";
 
-  // the timezone row of the System section: the zone the player runs
+  // the timezone row of the Standby page: the zone the player runs
   // in, a searchable list of the device's zoneinfo. Choosing one
   // writes it on the device, which restarts the player to apply it
   // (no unsafe tzset) — the reconnect banner covers the gap. The
-  // picker state is shared (lib/systemFacts) with the list summary.
+  // picker state lives in lib/systemFacts.
 
   let open = $state(false);
   let query = $state("");

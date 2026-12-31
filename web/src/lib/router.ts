@@ -28,9 +28,19 @@ export const RESERVED_PATHS = [
   "/diagnostics",
 ];
 
-// legacy paths fold onto their new home (the System hub became
-// the settings Info section) so old links keep working
-const REDIRECTS: Record<string, string> = { "/system": "/settings/info" };
+// the WLAN settings page: the wifi setup returns here, from its
+// top-bar back button and from "Fertig" after a paired change
+export const WIFI_SETTINGS_PATH = "/settings/wifi";
+
+// legacy paths fold onto their new home (the old /system hub, the
+// pre-restructure settings pages) so old links keep working
+const REDIRECTS: Record<string, string> = {
+  "/system": "/settings/about",
+  "/settings/restart": "/settings/system",
+  "/settings/update": "/settings/system",
+  "/settings/backup": "/settings/system",
+  "/settings/info": "/settings/about",
+};
 
 function normalize(pathname: string): string {
   return pathname.replace(/\/+$/, "") || "/";

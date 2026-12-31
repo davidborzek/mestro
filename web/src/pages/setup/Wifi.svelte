@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { connection, socket } from "../../lib/connection.svelte";
   import { goBack } from "../../lib/router.svelte";
+  import { WIFI_SETTINGS_PATH } from "../../lib/router";
   import {
     classifyJoinError,
     createJoinFlow,
@@ -19,7 +20,7 @@
   // /setup/wifi serves two contexts: the first-boot captive portal
   // (unpaired, the player is its own hotspot — the backend grants
   // unpaired sockets wifi ops there) and the paired "change
-  // network" trip from the settings Info page. Both run the same
+  // network" trip from the settings Wi-Fi page. Both run the same
   // list + join flow; the difference is the lead and the success
   // wording. The page is stateless on purpose — captive mini
   // browsers have no localStorage and die on a network change.
@@ -96,9 +97,9 @@
 
   // the portal's mini browser dies with the hotspot — a close
   // attempt is all there is to "Fertig"; the paired change returns
-  // to the Info page it came from
+  // to the WLAN page it came from
   function finish(): void {
-    if (connection.paired === true) goBack("/settings/system");
+    if (connection.paired === true) goBack(WIFI_SETTINGS_PATH);
     else window.close();
   }
 

@@ -125,7 +125,8 @@ export const MOCK_DEFAULTS: Record<string, unknown> = {
 
 // a few realistic overrides so the Reset buttons show up
 export const MOCK_OVERRIDES: Record<string, unknown> = {
-  "now-playing": { layout: "fullbleed" },
-  osd: { style: "solid" },
+  "now-playing": { layout: "fullbleed", controls: ["shuffle", "repeat"] },
+  osd: { style: "solid", transport: false },
+  display: { "standby-brightness": 20 },
   vu: { cycle: ["arc", "cream", "night", "spectrum", "wall"] },
 };

@@ -1,10 +1,20 @@
 <script lang="ts">
   import type { Field, Option } from "../../../lib/protocol";
-  import { fieldLabel, fieldValue, setField, valueTexts } from "../../../lib/settings.svelte";
+  import {
+    fieldLabel,
+    fieldValue,
+    optionHelp,
+    setField,
+    valueTexts,
+  } from "../../../lib/settings.svelte";
   import { formatValue, hasPreviews } from "../../../lib/settingsSchema";
   import Segmented from "../../../components/Segmented.svelte";
   import Sheet from "../../../components/Sheet.svelte";
   import Icon from "../../../components/Icon.svelte";
+  import LayoutSketch, {
+    SKETCHES,
+    type SketchLayout,
+  } from "../../../components/LayoutSketch.svelte";
 
   // choice: up to three options fit the segmented control, the
   // rest open a bottom sheet with the option list. Options with
@@ -22,7 +32,12 @@
   const options = $derived(kind.options);
   const current = $derived(fieldValue(field.key));
   const text = $derived(formatValue(field, current, valueTexts()));
-  const tiles = $derived(hasPreviews(field));
+  // the layout pickers have no server preview: a drawn sketch
+  const sketches = $derived(SKETCHES[field.key] ?? []);
+  const sketched = $derived(sketches.length > 0);
+  const sketchOf = (value: string): SketchLayout | undefined =>
+    sketches.find((layout) => layout === value);
+  const tiles = $derived(sketched || hasPreviews(field));
   const segmented = $derived(!tiles && options.length <= 3);
 
   let open = $state(false);
@@ -49,14 +64,20 @@
         onclick={() => pick(option.value)}
       >
         <span class="thumb">
-          {#if option.preview}
+          {#if sketchOf(option.value)}
+            <LayoutSketch layout={sketchOf(option.value)!} />
+          {:else if option.preview}
             <img src={option.preview} alt={label(option)} loading="lazy" />
           {/if}
-          {#if option.value === current}
+          {#if option.value === current && !sketched}
             <span class="check"><Icon name="check" size={16} /></span>
           {/if}
         </span>
-        <span class="name">{label(option)}</span>
+        <!-- a sketch fills its tile: the check sits by the name -->
+        <span class="name">
+          {#if sketched && option.value === current}<Icon name="check" size={14} />{/if}
+          {label(option)}
+        </span>
       </button>
     {/each}
   </div>
@@ -84,7 +105,12 @@
           class:active={option.value === current}
           onclick={() => pick(option.value)}
         >
-          <span class="option-label">{valueTexts().optionLabel(option)}</span>
+          <span class="option-text">
+            <span class="option-label">{valueTexts().optionLabel(option)}</span>
+            {#if optionHelp(field, option)}
+              <span class="option-help">{optionHelp(field, option)}</span>
+            {/if}
+          </span>
           {#if option.value === current}
             <Icon name="check" size={20} />
           {/if}
@@ -129,6 +155,19 @@
     border-radius: var(--r-8);
     font-size: 15px;
     color: var(--text);
+  }
+  .option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--sp-2) 0;
+    text-align: left;
+  }
+  .option-help {
+    font-size: 13px;
+    line-height: 1.35;
+    font-weight: 400;
+    color: var(--mute);
   }
   .option.active {
     color: var(--accent-live);
@@ -189,6 +228,10 @@
     color: var(--panel);
   }
   .name {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     font-size: 13px;
     color: var(--dim);
     overflow: hidden;

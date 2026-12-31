@@ -107,6 +107,38 @@ export function sectionSummary(
   return parts.join(" · ");
 }
 
+// the chosen options of an ordered list, joined — the VU
+// row's summary names the active skins
+export function subsetSummary(field: Field, value: unknown, texts: ValueTexts): string {
+  const kind = field.kind;
+  if (kind.type !== "ordered-subset" && kind.type !== "permutation") return "";
+  const chosen = Array.isArray(value) ? value.map(String) : [];
+  const byValue = new Map(kind.options.map((option) => [option.value, option]));
+  return chosen
+    .map((entry) => byValue.get(entry))
+    .filter((option): option is Option => option !== undefined)
+    .map((option) => texts.optionLabel(option))
+    .join(" · ");
+}
+
+// the Standby row's summary: the clock style and, with a picture
+// background, how long each picture stays
+export function standbySummary(
+  section: Section,
+  valueOf: ValueOf,
+  caps: Capabilities,
+  texts: ValueTexts,
+): string {
+  const style = section.fields.find((field) => field.key === "clock.style");
+  if (!style) return "";
+  const interval = section.fields.find((field) => field.key === "clock.background.interval");
+  const intervalText =
+    interval && fieldVisible(interval, valueOf, caps)
+      ? formatValue(interval, valueOf(interval.key), texts)
+      : "";
+  return [formatValue(style, valueOf(style.key), texts), intervalText].filter(Boolean).join(" · ");
+}
+
 // the honest tri-state: the effective value decides, null (or
 // absent) means inherit. A key the base config file pins shows
 // as On/Off — never a pretend Inherit.
