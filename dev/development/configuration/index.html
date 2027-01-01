@@ -292,6 +292,8 @@
       
         
       
+        
+      
     
     
     
@@ -709,6 +711,8 @@
       
         
       
+        
+      
     
     
     
@@ -885,6 +889,33 @@
     
   
   Sound output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Language
 
     
   </span>
@@ -1408,6 +1439,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>[music-assistant]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[ui]</code>
       </span>
     </span>
   </a>
@@ -2421,6 +2463,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>[ui]</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#clock" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2689,7 +2742,7 @@ set the device up again on purpose.</p>
 </tr>
 <tr>
 <td><code>[ui]</code></td>
-<td>nav rail style, on-screen keyboard layout, auto-open now playing</td>
+<td>the language, nav rail style, on-screen keyboard layout, auto-open now playing</td>
 </tr>
 <tr>
 <td><code>[background]</code></td>
@@ -2764,25 +2817,34 @@ the page.</p>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Living Room"</span><span class="w">      </span><span class="c1"># empty = the device's own squeezelite, else the first playing/available player</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># token = "…"               # usually written by the web app</span>
 </span></code></pre></div>
+<h3 id="ui"><code>[ui]</code><a class="headerlink" href="#ui" title="Permanent link">&para;</a></h3>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[ui]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">language</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"en"</span><span class="w">         </span><span class="c1"># "en" | "de" — the panel and the web app follow it; the</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">                        </span><span class="c1"># setup wizard adopts the phone's language while it was never set</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">osk_layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"en"</span><span class="w">       </span><span class="c1"># the search keyboard: de = QWERTZ, en = QWERTY</span>
+</span></code></pre></div>
+<p>The remaining keys (<code>rail</code>, <code>auto_open_now_playing</code>) are plain
+toggles on the same settings pages — no nuances worth a line
+here.</p>
 <h3 id="clock"><code>[clock]</code><a class="headerlink" href="#clock" title="Permanent link">&para;</a></h3>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[clock]</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">style</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"digital"</span><span class="w">           </span><span class="c1"># digital | analog | a [clock.skins] name</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">[clock.background]</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"black"</span><span class="w">            </span><span class="c1"># black | cover | folder</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">dim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.6</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">blur</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">               </span><span class="c1"># blurred backdrop instead of sharp</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">folder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/data/backgrounds"</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">interval</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">               </span><span class="c1"># minutes per picture</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[clock]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">style</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"digital"</span><span class="w">           </span><span class="c1"># digital | analog | a [clock.skins] name</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">[clock.background]</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"black"</span><span class="w">            </span><span class="c1"># black | cover | folder</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">dim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.6</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">blur</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">               </span><span class="c1"># blurred backdrop instead of sharp</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">folder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/data/backgrounds"</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">interval</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w">               </span><span class="c1"># minutes per picture</span>
 </span></code></pre></div>
 <h3 id="keyboard"><code>[keyboard]</code><a class="headerlink" href="#keyboard" title="Permanent link">&para;</a></h3>
 <p>USB remotes and keyboards send keys; mestro maps them to
 commands. The defaults follow VLC/Kodi conventions (arrows,
 Enter, Escape, Home, &plusmn;). Override single keys:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[keyboard]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cycle-forward"</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">escape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"back"</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"home"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[keyboard]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cycle-forward"</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">escape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"back"</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"home"</span>
 </span></code></pre></div>
 <p>Commands: <code>cycle-forward</code> <code>cycle-back</code> <code>back</code> <code>home</code> <code>play-pause</code>
 <code>next-track</code> <code>prev-track</code> <code>volume-up</code> <code>volume-down</code>.</p>
@@ -2808,14 +2870,14 @@ credentials file are build settings of the image, not config
 (<a href="../contributing/#building-for-another-image">Building for another image</a>). A config that still
 carries <code>ctrl-dir</code> or <code>conf</code> loads: both keys are reported as
 unknown and ignored.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[wifi]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">interface</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="w">            </span><span class="c1"># auto | an interface name</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">ap-address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.42.0.1/24"</span><span class="w">    </span><span class="c1"># private a.b.c.d/16-29; DHCP pool = .10-.50</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">power-save</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">            </span><span class="c1"># off by default — the latency spikes</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># country = "DE"              # ISO 3166-1 alpha-2 regdom; empty = kernel default</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[wifi]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">interface</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="w">            </span><span class="c1"># auto | an interface name</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">ap-address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10.42.0.1/24"</span><span class="w">    </span><span class="c1"># private a.b.c.d/16-29; DHCP pool = .10-.50</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">power-save</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">            </span><span class="c1"># off by default — the latency spikes</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># country = "DE"              # ISO 3166-1 alpha-2 regdom; empty = kernel default</span>
 </span></code></pre></div>
 <h3 id="system"><code>[system]</code><a class="headerlink" href="#system" title="Permanent link">&para;</a></h3>
-<p>The timezone picker (web app → Settings → System; player images
+<p>The timezone picker (web app → Settings → General; player images
 built with the <code>timezone</code> feature). <code>timezone</code> is an IANA zone
 name and a normal device setting: <strong>empty means never chosen</strong> —
 the first paired browser may still set it (see
@@ -2835,8 +2897,8 @@ settings restart uses, with the new <code>TZ</code> in the new process's environ
 switch would need an <code>unsafe</code> <code>tzset</code>, and chrono caches the local
 offset, so a restart is the one reliable way. It takes a few
 seconds and the web app reconnects by itself.</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[system]</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># timezone = "Europe/Berlin"  # written by the web app; empty = never chosen</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[system]</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># timezone = "Europe/Berlin"  # written by the web app; empty = never chosen</span>
 </span></code></pre></div>
 <h3 id="audio"><code>[audio]</code><a class="headerlink" href="#audio" title="Permanent link">&para;</a></h3>
 <p>squeezelite's settings (the player image, built with the <code>audio-output</code>
@@ -2874,11 +2936,11 @@ device settings the web app writes; <code>extra</code> is config-file only.</p>
 </tr>
 </tbody>
 </table>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[audio]</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># output = "hw:CARD=S3"</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># name = "Loft"</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># server = "192.168.1.10"</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># extra = "-r -Z 100"</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[audio]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># output = "hw:CARD=S3"</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># name = "Loft"</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># server = "192.168.1.10"</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># extra = "-r -Z 100"</span>
 </span></code></pre></div>
 <h2 id="squeezelites-env-file-image-only">squeezelite's env file (image only)<a class="headerlink" href="#squeezelites-env-file-image-only" title="Permanent link">&para;</a></h2>
 <p>On the player image mestro owns squeezelite's config. It composes

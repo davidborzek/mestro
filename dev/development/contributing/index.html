@@ -292,6 +292,8 @@
       
         
       
+        
+      
     
     
     
@@ -709,6 +711,8 @@
       
         
       
+        
+      
     
     
     
@@ -885,6 +889,33 @@
     
   
   Sound output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Language
 
     
   </span>
@@ -2129,6 +2160,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#translations-i18n" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Translations (i18n)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#web-app-web" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2407,6 +2449,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Logging
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#translations-i18n" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Translations (i18n)
       </span>
     </span>
   </a>
@@ -2878,6 +2931,38 @@ WebSocket API elsewhere:</p>
 <code>RUST_LOG=mestro=debug</code>. Showing/track changes at info, cover fetches
 and position corrections at debug, config problems at warn/error.
 Keep stderr quiet in the normal path.</p>
+<h2 id="translations-i18n">Translations (i18n)<a class="headerlink" href="#translations-i18n" title="Permanent link">&para;</a></h2>
+<p>One catalogue for both surfaces: <code>i18n/de.po</code> (English is the
+source language, so there is no <code>en.po</code>). The panel's strings have
+<strong>no translation context</strong> — one entry per English string, shared
+by every <code>@tr("…")</code> that spells it; where one English word needs
+two different German texts, give that call site an explicit
+context with <code>@tr("ctx" =&gt; "…")</code>. The extractor (the dev shell
+pins the slint version) writes the strings to
+<code>i18n/mestro.pot</code>:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>nix<span class="w"> </span>develop<span class="w"> </span>-c<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'slint-tr-extractor --no-default-translation-context \</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="s1">  -d mestro -o i18n/mestro.pot \</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s1">  $(find crates/mestro/ui -name "*.slint" | sort)'</span>
+</span></code></pre></div>
+<p>The web app's strings live in the same file under the <code>web:&lt;key&gt;</code>
+context; <code>bun run gen:i18n</code> (in <code>web/</code>) regenerates
+<code>web/src/lib/strings.generated.ts</code> from them. Commit both the
+<code>.po</code> and the generated module — <code>bun test</code> pins their freshness
+(<code>web/src/lib/i18n.test.ts</code> checks the <code>.pot</code> against the <code>.slint</code>
+sources, the <code>.po</code> against the <code>.pot</code>, and the generated module
+against the <code>.po</code>), so CI needs no extractor. Rust-composed UI text
+(toasts, sheet actions, the provider banner) is passed to Slint as
+data and rendered with <code>@tr</code> there — never translated in Rust.
+Runtime-compiled skins and clock faces stay untranslated (user
+content).</p>
+<p>The panel bundles the catalogue at build time (<code>crates/mestro/build.rs</code>
+copies it into the gettext layout Slint expects) and follows the
+<code>ui.language</code> setting live via <code>slint::select_bundled_translation</code>.</p>
+<p>To add a language: translate the panel entries of a new
+<code>i18n/&lt;lang&gt;.po</code>, teach <code>crates/mestro/build.rs</code> to copy it into
+<code>translations/&lt;lang&gt;/LC_MESSAGES/</code>, teach <code>web/scripts/gen-i18n.ts</code>
+to read it, add it to the <code>ui.language</code> choices in the settings
+schema and extend <code>Locale</code> in <code>web/src/lib/i18n.svelte.ts</code>.</p>
 <h2 id="web-app-web">Web app (<code>web/</code>)<a class="headerlink" href="#web-app-web" title="Permanent link">&para;</a></h2>
 <p>Svelte 5 + Vite, a PWA the mestro-remote crate serves over the LAN
 and embeds at compile time.</p>

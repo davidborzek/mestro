@@ -292,6 +292,8 @@
       
         
       
+        
+      
     
     
     
@@ -709,6 +711,8 @@
       
         
       
+        
+      
     
     
     
@@ -885,6 +889,33 @@
     
   
   Sound output
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Language
 
     
   </span>
@@ -2893,6 +2924,7 @@ public protocol parser rejects.</p>
 </span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>{"id": 20, "op": "ssh", "action": "remove", "fingerprint": "SHA256:…"}
 </span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>{"id": 21, "op": "ssh", "action": "enable"}
 </span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>{"id": 22, "op": "ssh", "action": "disable"}
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>{"id": 23, "op": "settings", "action": "adopt", "key": "ui.language", "value": "de"}
 </span></code></pre></div>
 <p><code>settings</code> <code>state</code> reports the merged config (defaults not
 folded in) plus <code>effective</code> — the same config with the defaults
@@ -2902,6 +2934,15 @@ from the config file). <code>schema</code> serves the settings schema the
 web settings page renders from: sections mirror the device's
 settings pages, fields carry the dotted key, label, kind and
 range.</p>
+<p><code>adopt</code> offers a browser default: it writes only while the key was
+never set (neither in the config file nor by a settings write; a
+default alone is not a choice) — a choice made on the panel or
+in another browser is never overridden. Only <code>ui.language</code> may be
+adopted (any other key answers <code>adopt is only for ui.language</code>).
+The check and the write run in one turn on the player's UI thread,
+so no other settings write can land in between. The reply is the
+new settings state either way; the web app reads the language from
+it. Like every settings write, <code>adopt</code> is <strong>paired-only</strong>.</p>
 <p><code>hello</code> reports the app version, the pairing URL, the player
 identity and <code>capabilities</code> (the flat <code>ota</code> field stays for the
 old wizard bundle):</p>
@@ -2994,7 +3035,7 @@ a bad pick never leaves the player silent. The reply arrives after
 that watch (about 3.5 s). One switch runs at a time: a second
 <code>set</code> while one is in flight fails at once with <code>another switch is in progress</code> and touches nothing.</p>
 <h3 id="timezone-feature-timezone">Timezone (feature <code>timezone</code>)<a class="headerlink" href="#timezone-feature-timezone" title="Permanent link">&para;</a></h3>
-<p>The picker behind Settings → System → Time zone. Paired only (the
+<p>The picker behind Settings → General → Time zone. Paired only (the
 pairing check comes first, on the hotspot too). <code>hello</code> reports
 <code>capabilities.timezone</code>: true only when the build has the feature
 <strong>and</strong> the zoneinfo database exists (a build setting,
