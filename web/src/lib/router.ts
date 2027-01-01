@@ -40,6 +40,7 @@ const REDIRECTS: Record<string, string> = {
   "/settings/update": "/settings/system",
   "/settings/backup": "/settings/system",
   "/settings/info": "/settings/about",
+  "/settings/advanced": "/settings/about",
 };
 
 function normalize(pathname: string): string {

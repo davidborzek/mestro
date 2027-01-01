@@ -3,7 +3,7 @@
 Something misbehaves? Give the developers a file that tells them
 what happened:
 
-1. On your phone: *Settings → Device → Advanced → Download
+1. On your phone: *Settings → Device → About → Download
 diagnostics*. The
    player writes one small file and your phone saves it.
 2. Attach it to a GitHub issue:

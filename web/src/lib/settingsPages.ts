@@ -15,6 +15,7 @@ export interface PageFacts {
   wifi: boolean;
   ota: boolean;
   backup: boolean;
+  ssh: boolean;
 }
 
 // a fixed block's component kind
@@ -26,7 +27,8 @@ export type FixedBlock =
   | "backup"
   | "restart"
   | "about"
-  | "advanced"
+  | "diagnostics"
+  | "ssh"
   // the timezone card on the General page (capability-gated there)
   | "timezone"
   // the per-browser language override on the General page — a web
@@ -79,8 +81,8 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   page("wifi", "connection", "wifi", [fixed("wifi")], ["wifi"]),
   // Device: General first (language, keyboard and this browser's
   // own language, plus the player's time zone), System gathers the
-  // things you do to the player (update, backup, restart and reset),
-  // About what it is, Advanced the rest
+  // things you do to the player (update, backup, SSH, restart and
+  // reset), About what it is and its diagnostics
   page("general", "device", "globe", [
     schema("general"),
     fixed("browser-language"),
@@ -89,10 +91,10 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   page("system", "device", "restart", [
     fixed("update", "ota"),
     fixed("backup", "backup"),
+    fixed("ssh", "ssh"),
     fixed("restart"),
   ]),
-  page("about", "device", "info", [fixed("about")]),
-  page("advanced", "device", "sliders", [fixed("advanced")]),
+  page("about", "device", "info", [fixed("about"), fixed("diagnostics")]),
 ];
 
 export interface SettingsGroup {

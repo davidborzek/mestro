@@ -1433,6 +1433,11 @@ msgctxt "web:info.diagSocket"
 msgid "Socket"
 msgstr "Socket"
 
+#: web:info.build
+msgctxt "web:info.build"
+msgid "Build"
+msgstr "Build"
+
 #: web:info.player
 msgctxt "web:info.player"
 msgid "Player"
@@ -2599,10 +2604,6 @@ msgctxt "web:settings.osd.vu.volume"
 msgid "Volume"
 msgstr "Lautstärke"
 
-#: web:settings.page.advanced
-msgctxt "web:settings.page.advanced"
-msgid "Advanced"
-msgstr "Erweitert"
 
 #: web:settings.page.restart
 msgctxt "web:settings.page.restart"
@@ -2694,10 +2695,6 @@ msgctxt "web:settings.skinOptions"
 msgid "Options for {skin}"
 msgstr "Optionen für {skin}"
 
-#: web:settings.systemSummary
-msgctxt "web:settings.systemSummary"
-msgid "Update, backup, restart"
-msgstr "Update, Backup, Neustart"
 
 #: web:settings.theme.palette
 msgctxt "web:settings.theme.palette"

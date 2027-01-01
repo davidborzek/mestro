@@ -3,15 +3,15 @@
   import { remoteState } from "../../lib/remoteState.svelte";
   import { t } from "../../lib/i18n.svelte";
   import Icon from "../../components/Icon.svelte";
-  import { REPO_SLUG, REPO_URL, versionLink } from "../../lib/versionLink";
+  import { buildInfo, REPO_SLUG, REPO_URL } from "../../lib/versionLink";
 
   // the About page: the player's version and name. Updates live on
   // their own page, diagnostics on the Advanced one, the app's
   // language in the settings list itself.
 
   const playerName = $derived(remoteState.player.name || device.configPlayer);
-  // the exact build on GitHub, when the version names one
-  const buildHref = $derived(versionLink(device.version));
+  // the short version links its release, the build its commit
+  const info = $derived(buildInfo(device.version));
 </script>
 
 <section class="card">
@@ -20,16 +20,31 @@
     <div class="line">
       <dt>{t("info.version")}</dt>
       <dd>
-        {#if buildHref}
-          <a class="ext" href={buildHref} target="_blank" rel="noopener">
+        {#if info.releaseHref}
+          <a class="ext" href={info.releaseHref} target="_blank" rel="noopener">
             <Icon name="github" size={16} />
-            {device.version}
+            {info.version}
           </a>
         {:else}
-          {device.version}
+          {info.version}
         {/if}
       </dd>
     </div>
+    {#if info.build}
+      <div class="line">
+        <dt>{t("info.build")}</dt>
+        <dd>
+          {#if info.commitHref}
+            <a class="ext mono" href={info.commitHref} target="_blank" rel="noopener">
+              <Icon name="github" size={16} />
+              {info.build}
+            </a>
+          {:else}
+            <span class="mono">{info.build}</span>
+          {/if}
+        </dd>
+      </div>
+    {/if}
     {#if playerName}
       <div class="line">
         <dt>{t("info.player")}</dt>
@@ -76,6 +91,10 @@
     align-items: center;
     gap: 5px;
     color: var(--accent-live);
+  }
+  .mono {
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
   }
   .ext :global(svg) {
     flex: 0 0 auto;

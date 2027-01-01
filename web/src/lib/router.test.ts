@@ -111,7 +111,7 @@ describe("matchRoute", () => {
   });
 
   test("the fixed pages are plain settings sections", () => {
-    for (const section of ["audio", "connection", "wifi", "system", "about", "advanced"]) {
+    for (const section of ["audio", "connection", "wifi", "system", "about"]) {
       expect(matchRoute(`/settings/${section}`)).toEqual({
         page: "settings",
         path: `/settings/${section}`,
@@ -126,6 +126,7 @@ describe("matchRoute", () => {
     expect(matchRoute("/settings/update")).toEqual(matchRoute("/settings/system"));
     expect(matchRoute("/settings/backup")).toEqual(matchRoute("/settings/system"));
     expect(matchRoute("/settings/info")).toEqual(matchRoute("/settings/about"));
+    expect(matchRoute("/settings/advanced")).toEqual(matchRoute("/settings/about"));
     expect(matchRoute("/system")).toEqual(matchRoute("/settings/about"));
     expect(matchRoute("/settings/audio")).toEqual({
       page: "settings",

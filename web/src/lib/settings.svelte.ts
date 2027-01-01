@@ -141,6 +141,7 @@ export function pageFacts(): PageFacts {
     wifi: device.wifi,
     ota: device.ota,
     backup: device.backup,
+    ssh: device.ssh,
   };
 }
 
@@ -153,7 +154,8 @@ const FIXED_PAGE_TITLES: Record<Exclude<FixedBlock, "timezone" | "browser-langua
   backup: "backup.section",
   restart: "settings.page.restart",
   about: "info.section",
-  advanced: "settings.page.advanced",
+  diagnostics: "info.diag",
+  ssh: "ssh.section",
 };
 
 // a settings page's localized title: its first schema section's,

@@ -39,14 +39,15 @@
   import { remoteState } from "../../lib/remoteState.svelte";
   import { device } from "../../lib/connection.svelte";
   import { navigate, route, scrollable } from "../../lib/router.svelte";
-  import { browserOverride, setBrowserOverride, t } from "../../lib/i18n.svelte";
+  import { browserOverride, setBrowserOverride, t, type Key } from "../../lib/i18n.svelte";
   import type { Field, Section } from "../../lib/protocol";
   import Icon from "../../components/Icon.svelte";
   import Link from "../../components/Link.svelte";
   import Sheet from "../../components/Sheet.svelte";
   import FieldRow from "./controls/FieldRow.svelte";
   import About from "./About.svelte";
-  import Advanced from "./Advanced.svelte";
+  import Diagnostics from "./Diagnostics.svelte";
+  import Ssh from "./Ssh.svelte";
   import Audio from "./Audio.svelte";
   import Backup from "./Backup.svelte";
   import Connection from "./Connection.svelte";
@@ -94,6 +95,14 @@
     );
   });
 
+  // the System row's summary names its blocks
+  const SYSTEM_BLOCK_NAMES: Partial<Record<FixedBlock, Key>> = {
+    update: "settings.page.update",
+    backup: "backup.section",
+    ssh: "ssh.section",
+    restart: "system.restartTitle",
+  };
+
   function pageSummary(page: SettingsPage): string {
     switch (page.id) {
       case "audio":
@@ -105,8 +114,13 @@
       // the version once, on About; System says what it holds
       case "about":
         return device.version.split(" ")[0];
+      // what this build's System page holds, in its order
       case "system":
-        return t("settings.systemSummary");
+        return pageFixedBlocks(page, pageFacts())
+          .map((kind) => SYSTEM_BLOCK_NAMES[kind])
+          .filter((name): name is Key => name !== undefined)
+          .map((name) => t(name))
+          .join(", ");
       case "vu": {
         const section = schemaSection("vu");
         const cycle = section?.fields.find((field) => field.key === "vu.cycle");
@@ -316,8 +330,10 @@
     <Restart />
   {:else if kind === "about"}
     <About />
-  {:else if kind === "advanced"}
-    <Advanced />
+  {:else if kind === "diagnostics"}
+    <Diagnostics />
+  {:else if kind === "ssh"}
+    <Ssh />
   {:else if kind === "timezone"}
     {#if device.timezone}
       <section class="card time">

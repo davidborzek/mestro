@@ -412,7 +412,7 @@ is written.
 
 ### SSH (feature `ssh`)
 
-The card behind Settings → Device → Advanced → SSH. Paired only
+The card behind Settings → Device → System → SSH. Paired only
 (like every device op, on the hotspot too) — a paired phone is
 already effectively root. `hello` reports `capabilities.ssh`:
 true only when the build has the feature **and** the ctl command
