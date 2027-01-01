@@ -1433,6 +1433,11 @@ msgctxt "web:info.diagSocket"
 msgid "Socket"
 msgstr "Socket"
 
+#: web:info.build
+msgctxt "web:info.build"
+msgid "Build"
+msgstr "Build"
+
 #: web:info.player
 msgctxt "web:info.player"
 msgid "Player"
