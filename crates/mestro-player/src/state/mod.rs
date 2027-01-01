@@ -106,15 +106,21 @@ pub struct PlayerUpdate {
     pub osd_volume: Option<i32>,
 }
 
-/// one transient OSD notification
+/// one transient OSD notification — structured data; the UI
+/// layer renders it in its language (mestro composes the text)
 #[derive(Clone, Debug)]
 pub enum Toast {
-    /// play/pause transition — "Playing" / "Paused"
-    Transport(String),
-    /// track change — "Title — Artist"
-    Track(String),
-    /// queue addition — "Title — Artist (+n)"
-    Queue(String),
+    /// play/pause transition — true = playing
+    Transport(bool),
+    /// track change — the new track's title and artist
+    Track { title: String, artist: String },
+    /// queue addition — the first added item's title/artist and
+    /// how many more entries came with it
+    Queue {
+        title: String,
+        artist: String,
+        more: usize,
+    },
 }
 
 pub struct Live {
@@ -372,9 +378,7 @@ pub fn reduce(live: &mut Live, event: Event, now: Instant) -> Effects {
 fn transport(live: &mut Live, playing: bool, volume: i32, powered: bool, now: Instant) -> Effects {
     // play/pause transition toast — whoever pressed it
     let toast = if live.state.has_media && live.state.playing != playing {
-        Some(Toast::Transport(
-            if playing { "Playing" } else { "Paused" }.to_string(),
-        ))
+        Some(Toast::Transport(playing))
     } else {
         None
     };
@@ -461,11 +465,11 @@ fn queue_addition_toast(known: &[QueueItem], items: &[QueueItem]) -> Option<Toas
         .collect();
     tracing::debug!("queue snapshot: {} items, {} new", items.len(), added.len());
     let first = added.first()?;
-    Some(Toast::Queue(if added.len() == 1 {
-        format!("{} — {}", first.title, first.artist)
-    } else {
-        format!("{} — {} (+{})", first.title, first.artist, added.len() - 1)
-    }))
+    Some(Toast::Queue {
+        title: first.title.clone(),
+        artist: first.artist.clone(),
+        more: added.len() - 1,
+    })
 }
 
 /// the queue has nothing to show: no media, no cover on its way
@@ -570,7 +574,10 @@ fn queue_track(
     }
     // track-change toast: whoever skipped (mestro, remote, the
     // web UI, natural advance) — the display says what's on
-    let toast = changed.then(|| Toast::Track(format!("{} — {}", track.title, track.artist)));
+    let toast = changed.then(|| Toast::Track {
+        title: track.title.clone(),
+        artist: track.artist.clone(),
+    });
     Effects::snapshot(&live.state, toast).fetching(cover_request(live, &track.image_url, false))
 }
 
@@ -695,8 +702,10 @@ fn external(
     if changed {
         tracing::info!("track ({}) -> {:?}", source.name, live.state.title);
     }
-    let toast =
-        changed.then(|| Toast::Track(format!("{} — {}", live.state.title, live.state.artist)));
+    let toast = changed.then(|| Toast::Track {
+        title: live.state.title.clone(),
+        artist: live.state.artist.clone(),
+    });
     let request = track.and_then(|track| cover_request(live, &track.image_url, true));
     Effects::snapshot(&live.state, toast).fetching(request)
 }

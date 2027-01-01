@@ -89,6 +89,8 @@ impl PlaybackSource for MaProvider {
             tracing::error!("ma auth failed: {}", auth.0);
             return super::Retry {
                 message: format!("Music Assistant: {}", auth.0),
+                kind: "auth",
+                detail: auth.0.clone(),
                 backoff: Duration::from_secs(60),
                 heals_on_retry: false,
             };
@@ -96,6 +98,8 @@ impl PlaybackSource for MaProvider {
         tracing::warn!("ma: {error}");
         super::Retry {
             message: format!("Music Assistant unreachable: {error}"),
+            kind: "unreachable",
+            detail: error.to_string(),
             backoff: Duration::from_secs(5),
             heals_on_retry: true,
         }

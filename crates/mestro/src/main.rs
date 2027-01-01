@@ -476,7 +476,10 @@ fn wire_window(
             if let Err(error) = settings.flush() {
                 tracing::error!("restart: could not save settings: {error}");
                 if let Some(ui) = weak.upgrade() {
-                    ui.invoke_show_toast("Could not save settings".into());
+                    ui.invoke_show_toast(mestro::ToastData {
+                        kind: "save-failed".into(),
+                        ..Default::default()
+                    });
                 }
                 return;
             }
@@ -824,14 +827,11 @@ fn wire_input(ui: &Mestro, config: &mestro::config::Config, dispatch: &Rc<dyn Fn
 fn announce_config_problems(ui: &Mestro) {
     let count = mestro::config::problems().len();
     if count > 0 {
-        ui.invoke_show_toast(
-            if count == 1 {
-                "Config: 1 setting ignored — see Settings".to_string()
-            } else {
-                format!("Config: {count} settings ignored — see Settings")
-            }
-            .into(),
-        );
+        ui.invoke_show_toast(mestro::ToastData {
+            kind: "config-problems".into(),
+            count: count as i32,
+            ..Default::default()
+        });
     }
 }
 
@@ -839,24 +839,17 @@ fn announce_config_problems(ui: &Mestro) {
 /// and the loading dots. Mutation runs through the state machine,
 /// rendering happens here
 fn start_ticker(ui: &Mestro, shell: &Shell, player: &str, clock: &Rc<StandbyClock>) {
+    // the hub names the date from the clock numbers (mestro.slint);
+    // only the player name comes from here
+    ui.set_hub_player(player.into());
     let shell = shell.clone();
     let ui_weak = ui.as_weak();
-    let hub_player = player.to_string();
     let clock = clock.clone();
     let timer = Timer::default();
     let mut tick: u32 = 0;
     timer.start(TimerMode::Repeated, Duration::from_millis(500), move || {
         if let Some(ui) = ui_weak.upgrade() {
             clock.tick(&ui);
-            // hub greeting: time-of-day word + date · player — two
-            // strings, change-tracking keeps it cheap
-            let (greeting, sub) = mestro::standby::hub_lines(
-                chrono::Local::now().naive_local(),
-                mestro::standby::BUILD_YEAR,
-                &hub_player,
-            );
-            ui.set_hub_greeting(greeting.into());
-            ui.set_hub_sub(sub.into());
         }
         let Some((pos, dur, loading)) = shell.tick(std::time::Instant::now()) else {
             return;

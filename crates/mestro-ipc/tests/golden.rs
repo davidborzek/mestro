@@ -33,6 +33,12 @@ fn requests() -> Vec<Request> {
             },
         },
         Request::Settings {
+            action: SettingsOp::Adopt {
+                key: "ui.language".into(),
+                value: toml::Value::String("de".into()),
+            },
+        },
+        Request::Settings {
             action: SettingsOp::Reset {
                 key: "vu.skin".into(),
             },

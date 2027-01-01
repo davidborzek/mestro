@@ -16,7 +16,7 @@
   import TriStateControl from "./TriStateControl.svelte";
   import TextControl from "./TextControl.svelte";
   import WeightControl, { isWeightField } from "./WeightControl.svelte";
-  import { hasPreviews } from "../../../lib/settingsSchema";
+  import { hasPreviews, prefersDropdown } from "../../../lib/settingsSchema";
 
   // one settings entry: label + help on the left, the control on
   // the right; wide controls (sliders, chip lists) move below the
@@ -37,7 +37,11 @@
       field.kind.type === "inherit-bool" ||
       field.kind.type === "text" ||
       hasPreviews(field) ||
-      (field.kind.type === "choice" && field.kind.options.length <= 3),
+      // a segmented control wraps; a dropdown (language-like keys)
+      // stays beside its label like every other select
+      (field.kind.type === "choice" &&
+        field.kind.options.length <= 3 &&
+        !prefersDropdown(field.key)),
   );
 
   function reset() {

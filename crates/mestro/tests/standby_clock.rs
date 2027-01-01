@@ -43,7 +43,9 @@ fn setup() -> (Mestro, Rc<MinimalSoftwareWindow>) {
 
 fn show(ui: &Mestro, values: &ClockValues) {
     ui.set_clock_label(values.time_label.as_str().into());
-    ui.set_clock_date(values.date_label.as_str().into());
+    ui.set_clock_day(values.day);
+    ui.set_clock_weekday(values.weekday);
+    ui.set_clock_month(values.month);
     ui.set_clock_minute(values.minute);
     ui.set_clock_hour(values.hour);
     ui.set_clock_valid(values.valid);
@@ -115,6 +117,32 @@ fn the_window_carries_the_placeholder_label_for_the_topbar() {
     assert!(ui.get_clock_valid());
 }
 
+/// the date words come from the catalogue: the standby line and the
+/// hub follow the language the moment it switches
+#[test]
+fn the_date_words_follow_the_language() {
+    let (ui, _window) = setup();
+    ui.set_hub_player("Living Room".into());
+    // Friday, 2 January 2026, 15:20
+    let values = ClockValues::at_with(
+        chrono::NaiveDate::from_ymd_opt(2026, 1, 2)
+            .unwrap()
+            .and_hms_opt(15, 20, 0)
+            .unwrap(),
+        2026,
+    );
+    show(&ui, &values);
+    assert_eq!(ui.get_clock_date_line(), "FRI 02 JAN");
+    assert_eq!(ui.get_hub_greeting_line(), "Good afternoon");
+    assert_eq!(ui.get_hub_sub_line(), "FRIDAY, 2. JANUARY · Living Room");
+    slint::select_bundled_translation("de").unwrap();
+    assert_eq!(ui.get_clock_date_line(), "FR 02. JAN");
+    assert_eq!(ui.get_hub_greeting_line(), "Guten Tag");
+    assert_eq!(ui.get_hub_sub_line(), "FREITAG, 2. JANUAR · Living Room");
+    slint::select_bundled_translation("en").unwrap();
+    assert_eq!(ui.get_hub_greeting_line(), "Good afternoon");
+}
+
 /// the digital face and the topbar, both states, for visual review
 #[test]
 #[ignore = "visual review: MESTRO_SNAPSHOT_DIR=… cargo test --test standby_clock -- --ignored"]
@@ -123,6 +151,10 @@ fn clock_snapshots() {
     std::fs::create_dir_all(&dir).unwrap();
     let (ui, window) = setup();
     ui.show().unwrap();
+    // MESTRO_SNAPSHOT_LANG=de shoots the date words in German
+    if let Ok(lang) = std::env::var("MESTRO_SNAPSHOT_LANG") {
+        slint::select_bundled_translation(&lang).unwrap();
+    }
     for (name, values) in [
         ("standby-digital-trusted", at(2026, 21, 42)),
         ("standby-digital-placeholder", at(1970, 0, 0)),
@@ -143,6 +175,7 @@ fn clock_snapshots() {
             .unwrap();
     }
     ui.set_powered(true);
+    ui.set_hub_player("Living Room".into());
     for (name, values) in [
         ("topbar-trusted", at(2026, 21, 42)),
         ("topbar-placeholder", at(1970, 0, 0)),

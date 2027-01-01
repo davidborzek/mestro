@@ -74,6 +74,21 @@ impl Handle {
         Ok(())
     }
 
+    /// was this key set anywhere — the config file or a settings
+    /// write? A default alone is not a choice
+    pub fn is_chosen(&self, key: &str) -> bool {
+        let path: Vec<&str> = key.split('.').collect();
+        let mut node = &self.base_tree;
+        let in_base = path.iter().all(|part| match node.get(part) {
+            Some(next) => {
+                node = next;
+                true
+            }
+            None => false,
+        });
+        in_base || self.is_overridden(key)
+    }
+
     /// does this key deviate from the config (is in the overlay)?
     pub fn is_overridden(&self, key: &str) -> bool {
         let path: Vec<&str> = key.split('.').collect();

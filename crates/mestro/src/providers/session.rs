@@ -39,12 +39,19 @@ fn set_startup(ui_weak: &slint::Weak<Mestro>, phase: Startup) {
     });
 }
 
-fn set_status(ui_weak: &slint::Weak<Mestro>, text: &str) {
+/// the banner state as the panel renders it: the raw English
+/// text (the web relays and re-localizes it) plus the failure as
+/// data — the kind picks the sentence, the detail fills it
+fn set_status(ui_weak: &slint::Weak<Mestro>, text: &str, kind: &str, detail: &str) {
     let text = text.to_string();
+    let kind = kind.to_string();
+    let detail = detail.to_string();
     let weak = ui_weak.clone();
     let _ = slint::invoke_from_event_loop(move || {
         if let Some(ui) = weak.upgrade() {
             ui.set_provider_status(text.into());
+            ui.set_provider_failure_kind(kind.into());
+            ui.set_provider_failure_detail(detail.into());
         }
     });
 }
@@ -198,7 +205,7 @@ pub fn spawn<P, F>(
                         if !booting && gate.lock().on_failure(now, retry.heals_on_retry) {
                             let mut banner = banner_text.lock();
                             banner.set_failure(&retry.message);
-                            set_status(&ui_weak, &banner.text());
+                            set_status(&ui_weak, &banner.text(), retry.kind, &retry.detail);
                             banner_up.store(true, Ordering::Relaxed);
                         }
                         if connected_up.swap(false, Ordering::Relaxed) {
@@ -216,7 +223,7 @@ pub fn spawn<P, F>(
                     if banner_up.swap(false, Ordering::Relaxed) {
                         let mut banner = banner_text.lock();
                         banner.clear_failure();
-                        set_status(&ui_weak, &banner.text());
+                        set_status(&ui_weak, &banner.text(), "", "");
                     }
                     if !connected_up.swap(true, Ordering::Relaxed) {
                         set_connected(&ui_weak, true);
@@ -240,7 +247,7 @@ pub fn spawn<P, F>(
                             let mut banner = banner_text.lock();
                             banner.set_player_unavailable(player);
                             set_player_availability(&ui_weak, banner.unavailable_name());
-                            set_status(&ui_weak, &banner.text());
+                            set_status(&ui_weak, &banner.text(), "", "");
                         }
                         // `apply` hands back only the library, search and notice events
                         Some(_) => {}

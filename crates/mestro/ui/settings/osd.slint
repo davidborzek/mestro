@@ -50,7 +50,7 @@ export component OsdSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "osd.style",
-                title: "OSD style",
+                title: @tr("OSD style"),
                 options: ["translucent", "solid"],
                 selected: root.osd-style == "solid" ? 1 : 0,
                 is-bool: false
@@ -69,7 +69,7 @@ export component OsdSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "osd.position",
-                title: "Toast position",
+                title: @tr("Toast position"),
                 options: ["bottom", "top", "left", "right", "center"],
                 selected: root.anchor-idx(root.osd-position),
                 is-bool: false
@@ -88,7 +88,7 @@ export component OsdSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "osd.volume-position",
-                title: "Volume position",
+                title: @tr("Volume position"),
                 options: ["bottom", "top", "left", "right", "center"],
                 selected: root.anchor-idx(root.osd-volume-position),
                 is-bool: false

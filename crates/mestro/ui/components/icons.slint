@@ -60,6 +60,7 @@ export enum Icon {
     bedtime,
     brightness-medium,
     router,
+    language,
 }
 
 // codepoints verified against the Material Symbols font.
@@ -83,6 +84,9 @@ export global Icons {
         }
         if i == Icon.router {
             return "\u{e328}";
+        }
+        if i == Icon.language {
+            return "\u{e894}";
         }
         if i == Icon.add {
             return "\u{e145}";

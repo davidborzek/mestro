@@ -7,7 +7,7 @@
     setField,
     valueTexts,
   } from "../../../lib/settings.svelte";
-  import { formatValue, hasPreviews } from "../../../lib/settingsSchema";
+  import { formatValue, hasPreviews, prefersDropdown } from "../../../lib/settingsSchema";
   import Segmented from "../../../components/Segmented.svelte";
   import Sheet from "../../../components/Sheet.svelte";
   import Icon from "../../../components/Icon.svelte";
@@ -16,9 +16,10 @@
     type SketchLayout,
   } from "../../../components/LayoutSketch.svelte";
 
-  // choice: up to three options fit the segmented control, the
-  // rest open a bottom sheet with the option list. Options with
-  // thumbnails (clock styles) render as image tiles instead.
+  // choice: up to three options fit the segmented control — except
+  // language-like fields, which always open the dropdown because the
+  // list grows — the rest open a bottom sheet with the option list.
+  // Options with thumbnails (clock styles) render as image tiles instead.
 
   let {
     field,
@@ -38,7 +39,7 @@
   const sketchOf = (value: string): SketchLayout | undefined =>
     sketches.find((layout) => layout === value);
   const tiles = $derived(sketched || hasPreviews(field));
-  const segmented = $derived(!tiles && options.length <= 3);
+  const segmented = $derived(!tiles && options.length <= 3 && !prefersDropdown(field.key));
 
   let open = $state(false);
 

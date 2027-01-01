@@ -10,7 +10,7 @@
 
 mod time;
 mod wake;
-pub use time::{hub_lines, ClockValues, BUILD_YEAR, PLACEHOLDER as CLOCK_PLACEHOLDER};
+pub use time::{ClockValues, BUILD_YEAR, PLACEHOLDER as CLOCK_PLACEHOLDER};
 pub use wake::StandbyWake;
 
 use crate::Mestro;
@@ -294,6 +294,9 @@ fn gallery_pose() -> ClockValues {
         minute: 10,
         time_label: "10:10".into(),
         date_label: "MON 09 NOV".into(),
+        day: 9,
+        weekday: 0,
+        month: 11,
     }
 }
 

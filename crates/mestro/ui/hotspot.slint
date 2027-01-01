@@ -10,8 +10,8 @@ export enum HotspotReason { setup, fallback }
 // lost its network — the panel shows the WIFI QR to join it and
 // where the setup lives. The root mounts it while the hotspot is
 // up (the wifi manager's props), so it follows AP mode in and
-// out by itself. The texts are German by design (no @tr, like the
-// old first-run AP line: the hotspot name is dynamic)
+// out by itself. Like every panel text the lines run through
+// @tr; the hotspot name is dynamic
 export component HotspotOverlay inherits Rectangle {
     in property <HotspotReason> reason: HotspotReason.setup;
     in property <string> ssid: "";
@@ -74,7 +74,7 @@ export component HotspotOverlay inherits Rectangle {
             width: root.text-w;
 
             Text {
-                text: root.reason == HotspotReason.setup ? "WLAN einrichten" : "WLAN nicht erreichbar";
+                text: root.reason == HotspotReason.setup ? @tr("Set up Wi-Fi") : @tr("Wi-Fi unreachable");
                 font-size: 21px;
                 font-weight: 700;
                 color: Theme.text;
@@ -83,7 +83,7 @@ export component HotspotOverlay inherits Rectangle {
             Text {
                 // the hotspot's wildcard DNS makes the name
                 // resolve, the portal opens by itself
-                text: "Verbinde dein Handy mit dem WLAN \"" + root.ssid + "\" — die Einrichtung öffnet sich automatisch. Sonst im Browser:";
+                text: @tr("Connect your phone to the Wi-Fi \"{}\" — the setup opens by itself. Otherwise in the browser:", root.ssid);
                 width: parent.width;
                 wrap: word-wrap;
                 font-size: 14px;
@@ -99,7 +99,7 @@ export component HotspotOverlay inherits Rectangle {
 
             Text {
                 visible: root.reason == HotspotReason.fallback;
-                text: "Versucht alle 2 Minuten erneut, \"" + root.saved-ssid + "\" zu erreichen.";
+                text: @tr("Retries \"{}\" every 2 minutes.", root.saved-ssid);
                 width: parent.width;
                 wrap: word-wrap;
                 font-size: 13px;

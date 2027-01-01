@@ -31,7 +31,7 @@ pub fn wire(ui: &Mestro, cmd_tx: &CmdTx, nav: &Navigation, library: &Library) {
         if !entry.current {
             actions.push(SheetAction {
                 id: MenuAction::Remove,
-                label: "Remove from queue".into(),
+                detail: String::new().into(),
                 icon: crate::Icon::Delete, // trash can
             });
         }
@@ -108,26 +108,16 @@ pub fn wire(ui: &Mestro, cmd_tx: &CmdTx, nav: &Navigation, library: &Library) {
 fn goto_actions(entry: &QueueEntry) -> Vec<SheetAction> {
     let mut actions = Vec::new();
     if !entry.artist_id.is_empty() {
-        let label = if entry.artist.is_empty() {
-            "Go to artist".to_string()
-        } else {
-            format!("Go to artist · {}", entry.artist)
-        };
         actions.push(SheetAction {
             id: MenuAction::GotoArtist,
-            label: label.into(),
+            detail: entry.artist.clone(),
             icon: crate::Icon::Artist,
         });
     }
     if !entry.album_id.is_empty() {
-        let label = if entry.album_name.is_empty() {
-            "Go to album".to_string()
-        } else {
-            format!("Go to album · {}", entry.album_name)
-        };
         actions.push(SheetAction {
             id: MenuAction::GotoAlbum,
-            label: label.into(),
+            detail: entry.album_name.clone(),
             icon: crate::Icon::Album,
         });
     }

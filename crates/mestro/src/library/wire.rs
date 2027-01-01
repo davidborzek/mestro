@@ -158,51 +158,41 @@ fn menu_actions(entry: &LibEntry) -> Vec<SheetAction> {
     if playable_subject {
         actions.push(SheetAction {
             id: MenuAction::PlayNow,
-            label: "Play now".into(),
+            detail: String::new().into(),
             icon: crate::Icon::PlayArrow,
         });
     }
     if matches!(entry.kind.as_str(), "album" | "playlist") && !entry.uri.is_empty() {
         actions.push(SheetAction {
             id: MenuAction::PlayShuffled,
-            label: "Shuffle play".into(),
+            detail: String::new().into(),
             icon: crate::Icon::Shuffle,
         });
     }
     actions.extend([
         SheetAction {
             id: MenuAction::PlayNext,
-            label: "Play next".into(),
+            detail: String::new().into(),
             icon: crate::Icon::ArrowInsert,
         },
         SheetAction {
             id: MenuAction::AddToQueue,
-            label: "Add to queue".into(),
+            detail: String::new().into(),
             icon: crate::Icon::PlaylistAdd,
         },
     ]);
     if !entry.artist_id.is_empty() {
-        let label = if entry.artist.is_empty() {
-            "Go to artist".to_string()
-        } else {
-            format!("Go to artist · {}", entry.artist)
-        };
         actions.push(SheetAction {
             id: MenuAction::GotoArtist,
-            label: label.into(),
+            detail: entry.artist.clone(),
             icon: crate::Icon::Artist,
         });
     }
     // track rows only — an album row IS its own album
     if !entry.album_id.is_empty() && entry.kind == "track" {
-        let label = if entry.album_name.is_empty() {
-            "Go to album".to_string()
-        } else {
-            format!("Go to album · {}", entry.album_name)
-        };
         actions.push(SheetAction {
             id: MenuAction::GotoAlbum,
-            label: label.into(),
+            detail: entry.album_name.clone(),
             icon: crate::Icon::Album,
         });
     }
@@ -444,7 +434,7 @@ mod menu_tests {
             .iter()
             .find(|a| a.id == MenuAction::GotoArtist)
             .expect("go to artist");
-        assert_eq!(goto.label, "Go to artist · Artist");
+        assert_eq!(goto.detail, "Artist");
     }
     #[test]
     fn artists_tracks_and_missing_uris_do_not_offer_shuffle() {

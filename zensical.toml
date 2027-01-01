@@ -25,6 +25,7 @@ nav = [
     { "Standby and the clock" = "using/standby-and-the-clock.md" },
     { "The screen" = "using/the-screen.md" },
     { "Sound output" = "using/sound-output.md" },
+    { "Language" = "using/language.md" },
     { "Remote control" = "using/remote-control.md" },
     { "Updating mestro" = "using/updating-mestro.md" },
     { "SSH access" = "using/ssh-access.md" },

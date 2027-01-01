@@ -2,7 +2,8 @@
   import { onMount } from "svelte";
   import { device, refreshDevice, socket } from "../../lib/connection.svelte";
   import type { Player, ProbeData, StateData } from "../../lib/protocol";
-  import { t } from "../../lib/i18n.svelte";
+  import { applyDeviceLanguage, t } from "../../lib/i18n.svelte";
+  import { createLanguageAdopter, deviceLanguageOf } from "../../lib/languageAdopt";
   import { needsLogin, normalizeMaUrl } from "../../lib/maConnection";
   import Icon from "../../components/Icon.svelte";
   import Steps from "./Steps.svelte";
@@ -30,6 +31,16 @@
   let lastDetail = $state("");
   let waiting = $state(false);
 
+  // the adoption's sender: the wizard's socket already speaks the
+  // settings op; the reply is the settings state — whatever the
+  // device now has (the phone's offer or an earlier choice)
+  const adoptLanguage = createLanguageAdopter({
+    adoptSetting: async (key, value) => {
+      const state = await socket.send<StateData>({ op: "settings", action: "adopt", key, value });
+      applyDeviceLanguage(deviceLanguageOf(state));
+    },
+  });
+
   const stepIndex = $derived(
     step === "intro" ? -1 : step === "url" ? 0 : step === "login" ? 1 : step === "player" ? 2 : 3,
   );
@@ -38,6 +49,9 @@
   const maUrl = $derived(url.trim() ? normalizeMaUrl(url) : device.configUrl);
 
   onMount(() => {
+    // the phone's language is offered once; the player takes it only
+    // while it was never set (like the timezone adopt)
+    void adoptLanguage();
     // the kiosk state changes under us (clear connection, reset,
     // a second wizard) — re-read whenever the tab comes back, or
     // a kept-open tab keeps claiming "already set up"

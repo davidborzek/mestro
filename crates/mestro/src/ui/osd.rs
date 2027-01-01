@@ -10,7 +10,7 @@
 
 use crate::config::OsdAnchor;
 use crate::player::state::{PlayerUpdate, Toast};
-use crate::Mestro;
+use crate::{Mestro, ToastData};
 use slint::ComponentHandle;
 
 /// placement anchors + tile style (also re-pushed by the
@@ -27,13 +27,13 @@ pub fn wire(ui: &Mestro) {
     ui.on_show_toast({
         let ui_weak = ui_weak.clone();
         let toast_gen = toast_gen.clone();
-        move |text| {
+        move |toast| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let hide_after =
                 std::time::Duration::from_millis(ui.get_osd_toast_duration().max(0.0) as u64);
             let gen = toast_gen.get() + 1;
             toast_gen.set(gen);
-            ui.set_toast_text(text);
+            ui.set_toast(toast);
             ui.set_toast_visible(true);
             let ui_weak = ui_weak.clone();
             let toast_gen = toast_gen.clone();
@@ -84,23 +84,40 @@ pub fn show_gated(ui: &Mestro, update: &PlayerUpdate) {
         ui.get_osd_gates()
     };
     if let Some(toast) = &update.toast {
-        let kind = match toast {
-            Toast::Transport(_) => "transport",
-            Toast::Track(_) => "track",
-            Toast::Queue(_) => "queue",
-        };
-        let on = match kind {
-            "transport" => gates.transport,
-            "track" => gates.track,
-            "queue" => gates.queue,
-            _ => false,
+        let on = match toast {
+            Toast::Transport(_) => gates.transport,
+            Toast::Track { .. } => gates.track,
+            Toast::Queue { .. } => gates.queue,
         };
         if on {
-            let text = match toast {
-                Toast::Transport(t) | Toast::Track(t) | Toast::Queue(t) => t,
+            let toast = match toast {
+                Toast::Transport(playing) => ToastData {
+                    kind: if *playing { "playing" } else { "paused" }.into(),
+                    ..Default::default()
+                },
+                Toast::Track { title, artist } => ToastData {
+                    kind: "track".into(),
+                    title: title.into(),
+                    artist: artist.into(),
+                    ..Default::default()
+                },
+                Toast::Queue {
+                    title,
+                    artist,
+                    more,
+                } => ToastData {
+                    kind: "queue".into(),
+                    title: title.into(),
+                    artist: artist.into(),
+                    count: *more as i32,
+                },
             };
-            tracing::debug!("osd: toast ({kind}) '{text}'");
-            ui.invoke_show_toast(text.into());
+            tracing::debug!(
+                "osd: toast ({kind}) '{title}'",
+                kind = toast.kind,
+                title = toast.title
+            );
+            ui.invoke_show_toast(toast);
         }
     }
     // a remote volume change (not our own echo): the volume OSD,

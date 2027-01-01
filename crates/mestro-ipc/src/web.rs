@@ -138,6 +138,12 @@ pub enum SettingsOp {
         key: String,
         value: toml::Value,
     },
+    /// write only while the key has no chosen value (unset/empty) — a
+    /// browser's default never overrides a choice
+    Adopt {
+        key: String,
+        value: toml::Value,
+    },
     Reset {
         key: String,
     },
@@ -299,6 +305,27 @@ mod tests {
                 action: SettingsOp::Set {
                     key: "music-assistant.token".into(),
                     value: toml::Value::String("12345".into()),
+                }
+            }
+        );
+    }
+
+    #[test]
+    fn adopt_parses_with_its_key_and_value() {
+        let env: Envelope = serde_json::from_value(json!({
+            "id": 5,
+            "op": "settings",
+            "action": "adopt",
+            "key": "ui.language",
+            "value": "de",
+        }))
+        .unwrap();
+        assert_eq!(
+            env.request,
+            Request::Settings {
+                action: SettingsOp::Adopt {
+                    key: "ui.language".into(),
+                    value: toml::Value::String("de".into()),
                 }
             }
         );
@@ -578,6 +605,12 @@ mod tests {
                 action: SettingsOp::Set {
                     key: "music-assistant.url".into(),
                     value: toml::Value::String("http://ma".into()),
+                },
+            },
+            Request::Settings {
+                action: SettingsOp::Adopt {
+                    key: "ui.language".into(),
+                    value: toml::Value::String("de".into()),
                 },
             },
             Request::Settings {

@@ -5,6 +5,8 @@ import { attachLifecycle, KioskSocket, socketUrl, type SocketStatus } from "./ws
 import type { HelloData, StateData } from "./protocol";
 import { pairStatus, isPaired } from "./pairing";
 import { createAdopter } from "./timezone";
+import { applyDeviceLanguage } from "./i18n.svelte";
+import { deviceLanguageOf } from "./languageAdopt";
 
 export const socket = new KioskSocket(socketUrl());
 
@@ -99,6 +101,12 @@ export function startConnection(): void {
     }
     return true;
   });
+  // the device language follows a change made anywhere (the
+  // panel, another browser) on every page, not only in settings:
+  // a settings push re-reads the state once the device is known
+  socket.onSettingsPush(() => {
+    if (device.ready) void refreshDevice().catch(() => {});
+  });
   attachLifecycle(socket);
   socket.connect();
 }
@@ -123,5 +131,7 @@ export async function refreshDevice(): Promise<void> {
   // the kiosk's own truth (first-run latch): only a server URL
   // counts as "configured" — a lone token/player does not
   device.configured = device.configUrl !== "";
+  // a phone without its own override follows the device's language
+  applyDeviceLanguage(deviceLanguageOf(state));
   device.ready = true;
 }

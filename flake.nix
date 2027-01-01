@@ -122,6 +122,11 @@
               rust-analyzer
               slint-viewer
               slintLsp
+              # extracts the @tr strings into i18n/mestro.pot —
+              # nixpkgs tracks the slint pin closely (may lag a
+              # patch; the bun catalogue test pins the .pot
+              # against the sources, so CI needs no extractor)
+              slint-tr-extractor
               bun
               # docs site preview: `nix develop -c zensical serve`; CI pins
               # the same version (ZENSICAL_VERSION in .github/workflows/docs.yml)

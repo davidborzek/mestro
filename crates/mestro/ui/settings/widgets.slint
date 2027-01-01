@@ -277,110 +277,155 @@ export global Labels {
     public pure function of(value: string) -> string {
         // theme / ui
         if value == "amber" {
-            return "Amber";
+            return @tr("Amber");
         }
         if value == "cover" {
-            return "From cover";
+            return @tr("From cover");
         }
         if value == "tonal-spot" {
-            return "Tonal";
+            return @tr("Tonal");
         }
         if value == "content" {
-            return "Content";
+            return @tr("Content");
         }
         if value == "expressive" {
-            return "Expressive";
+            return @tr("Expressive");
         }
         if value == "fidelity" {
-            return "Fidelity";
+            return @tr("Fidelity");
         }
         if value == "fruit-salad" {
-            return "Fruit salad";
+            return @tr("Fruit salad");
         }
         if value == "monochrome" {
-            return "Monochrome";
+            return @tr("Monochrome");
         }
         if value == "neutral" {
-            return "Neutral";
+            return @tr("Neutral");
         }
         if value == "rainbow" {
-            return "Rainbow";
+            return @tr("Rainbow");
         }
         if value == "vibrant" {
-            return "Vibrant";
+            return @tr("Vibrant");
         }
         if value == "dark" {
-            return "Dark";
+            return @tr("Dark");
         }
         if value == "glass" {
-            return "Glass";
+            return @tr("Glass");
         }
         if value == "de" {
-            return "German";
+            return "Deutsch";
         }
         if value == "en" {
             return "English";
         }
         // now playing
         if value == "side" {
-            return "Side by side";
+            return @tr("Side by side");
         }
         if value == "fullbleed" {
-            return "Full bleed";
+            return @tr("Full bleed");
         }
         if value == "off" {
-            return "Off";
+            return @tr("Off");
         }
         if value == "led" {
             return "LED";
         }
         if value == "thin" {
-            return "Thin";
+            return @tr("Thin");
         }
         if value == "matrix" {
-            return "Matrix";
+            return @tr("Matrix");
         }
         // osd
         if value == "translucent" {
-            return "Translucent";
+            return @tr("Translucent");
         }
         if value == "solid" {
-            return "Solid";
+            return @tr("Solid");
         }
         if value == "top" {
-            return "Top";
+            return @tr("Top");
         }
         if value == "bottom" {
-            return "Bottom";
+            return @tr("Bottom");
         }
         if value == "left" {
-            return "Left";
+            return @tr("Left");
         }
         if value == "right" {
-            return "Right";
+            return @tr("Right");
         }
         if value == "center" {
-            return "Center";
+            return @tr("Center");
         }
         // hub
         if value == "cards" {
-            return "Cards";
+            return @tr("Cards");
         }
         if value == "list" {
-            return "List";
+            return @tr("List");
         }
         // standby
         if value == "digital" {
-            return "Digital";
+            return @tr("Digital");
         }
         if value == "analog" {
-            return "Analog";
+            return @tr("Analog");
         }
         if value == "black" {
-            return "Black";
+            return @tr("Black");
         }
         if value == "folder" {
-            return "Picture folder";
+            return @tr("Picture folder");
+        }
+        // hub entries
+        if value == "library" {
+            return @tr("Library");
+        }
+        if value == "search" {
+            return @tr("Search");
+        }
+        if value == "settings" {
+            return @tr("Settings");
+        }
+        if value == "standby" {
+            return @tr("Standby");
+        }
+        // transport controls
+        if value == "shuffle" {
+            return @tr("Shuffle");
+        }
+        if value == "previous" {
+            return @tr("Previous");
+        }
+        if value == "play-pause" {
+            return @tr("Play/Pause");
+        }
+        if value == "next" {
+            return @tr("Next");
+        }
+        if value == "repeat" {
+            return @tr("Repeat");
+        }
+        // quality parts
+        if value == "codec" {
+            return @tr("Codec");
+        }
+        if value == "rate" {
+            return @tr("Sample rate");
+        }
+        if value == "depth" {
+            return @tr("Bit depth");
+        }
+        if value == "bitrate" {
+            return @tr("Bitrate");
+        }
+        if value == "channels" {
+            return @tr("Channels");
         }
         return value;
     }
@@ -594,7 +639,7 @@ export component OrderEditor inherits VerticalLayout {
             spacing: 8px;
 
             Text {
-                text: item;
+                text: Labels.of(item);
                 font-size: 15px;
                 color: Theme.text;
                 vertical-alignment: center;

@@ -9,22 +9,20 @@ import {
 // artwork-following + the M3 variant), the rail look and the
 // interaction toggles. Pickers open the hub's generic option
 // sheet (request-picker); palette and rail apply live, variant
-// and OSK need a restart (the provider session and the registry
-// captured them at startup).
+// needs a restart (the registry captured it at startup). The
+// keyboard layout lives on the General page.
 export component ThemeUiSettings inherits VerticalLayout {
     // effective values as their config names
     in property <string> theme-palette: "amber";
     in property <string> theme-variant: "tonal-spot";
     in property <string> ui-rail: "dark";
     in property <bool> ui-auto-open: true;
-    in property <string> ui-osk: "de";
     in property <bool> bg-blurred: true;
     // override flags (the reset buttons show only on those)
     in property <bool> theme-palette-overridden: false;
     in property <bool> theme-variant-overridden: false;
     in property <bool> ui-rail-overridden: false;
     in property <bool> ui-auto-open-overridden: false;
-    in property <bool> ui-osk-overridden: false;
     in property <bool> bg-blurred-overridden: false;
 
     // the hub's generic option sheet: key, title, options,
@@ -52,7 +50,7 @@ export component ThemeUiSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "theme.palette",
-                title: "Palette",
+                title: @tr("Palette"),
                 options: ["amber", "cover"],
                 selected: root.theme-palette == "cover" ? 1 : 0,
                 is-bool: false
@@ -71,7 +69,7 @@ export component ThemeUiSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "theme.variant",
-                title: "Variant",
+                title: @tr("Variant"),
                 options: [
                     "tonal-spot",
                     "content",
@@ -104,7 +102,7 @@ export component ThemeUiSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "ui.rail",
-                title: "Rail",
+                title: @tr("Rail"),
                 options: ["dark", "glass"],
                 selected: root.ui-rail == "glass" ? 1 : 0,
                 is-bool: false
@@ -122,25 +120,6 @@ export component ThemeUiSettings inherits VerticalLayout {
         overridden: root.ui-auto-open-overridden;
         set-bool(k, v) => {
             root.set-bool(k, v);
-        }
-        reset-key(k) => {
-            root.reset-value(k);
-        }
-    }
-
-    PickerRow {
-        label: @tr("Keyboard layout");
-        key: "ui.osk_layout";
-        value: root.ui-osk;
-        overridden: root.ui-osk-overridden;
-        open => {
-            root.request-picker({
-                key: "ui.osk_layout",
-                title: "Keyboard layout",
-                options: ["de", "en"],
-                selected: root.ui-osk == "en" ? 1 : 0,
-                is-bool: false
-            });
         }
         reset-key(k) => {
             root.reset-value(k);

@@ -1,5 +1,6 @@
 import { Theme, Page, RepeatMode, TransportCaps } from "common.slint";
 import { ConnectionBanner } from "connection.slint";
+import { Dates } from "dates.slint";
 import { SearchPage } from "search.slint";
 import { SettingsView } from "settings.slint";
 import { NowPlayingView } from "nowplaying/nowplaying.slint";
@@ -7,7 +8,7 @@ import { QualityItem } from "nowplaying/qualitybadge.slint";
 import { VolumePopup } from "nowplaying/volume.slint";
 import { NavRail } from "rail.slint";
 import { StandbyView } from "standby.slint";
-import { OsdLayer } from "osd.slint";
+import { OsdLayer, ToastData } from "osd.slint";
 import { QueueEntry, QueuePage } from "queue.slint";
 import { LibraryPage } from "library/library.slint";
 import { VuPage } from "vu/page.slint";
@@ -58,13 +59,13 @@ export component Mestro inherits Window {
     // the OSD layer: toasts (queue adds) and the volume OSD —
     // Rust shows and auto-hides both; anchors come from [osd]
     in property <bool> toast-visible: false;
-    in property <string> toast-text;
+    in property <ToastData> toast: { kind: "", title: "", artist: "", count: 0 };
     in property <bool> osd-visible: false;
     in property <int> osd-level: 50;
     in property <int> toast-anchor: 1;
     in property <int> osd-anchor: 1;
     in property <bool> osd-solid: false;
-    callback show-toast(text: string);
+    callback show-toast(ToastData);
     callback show-osd-volume(level: int);
     // theme.palette = "cover": Rust hands over the artwork's
     // dominant color; globals need imperative assignment (the
@@ -242,8 +243,14 @@ export component Mestro inherits Window {
     // false while the system time is not trustworthy yet (no RTC, NTP
     // not answered): the faces show "--:--" instead of a wrong time
     in property <bool> clock-valid: true;
-    // standby date line (digital face), e.g. "MON 09 NOV"
-    in property <string> clock-date;
+    // the date as numbers (Rust); the words come from the
+    // catalogue (dates.slint), so they follow the language live.
+    // weekday 0 = Monday, month 1 = January; day 0 = no date yet
+    in property <int> clock-day: 0;
+    in property <int> clock-weekday: 0;
+    in property <int> clock-month: 1;
+    // the standby date line (digital face), e.g. "MON 09 NOV"
+    property <string> clock-date: root.clock-day == 0 ? "" : Dates.short-date(root.clock-day, root.clock-weekday, root.clock-month);
     // custom standby skin ([clock.skins]): Rust sets the factory
     in-out property <component-factory> standby-skin-factory;
     in property <bool> standby-skin-active: false;
@@ -266,6 +273,11 @@ export component Mestro inherits Window {
     // server unreachable. Sits above every layer incl. standby —
     // a kiosk with a dead data source must not look healthy
     in property <string> provider-status;
+    // the same failure as data for the translated banner: the
+    // kind picks the sentence, the detail fills it. The raw text
+    // above stays the web's to re-localize
+    in property <string> provider-failure-kind: "";
+    in property <string> provider-failure-detail: "";
     // the boot screen while network and server come up: 0 gone,
     // 1 waiting for the network, 2 connecting (the session drives it)
     in property <int> startup-phase: 0;
@@ -290,11 +302,13 @@ export component Mestro inherits Window {
     in property <string> ui-rail: "dark";
     in property <bool> ui-auto-open: true;
     in property <string> ui-osk: "de";
+    in property <string> ui-language: "";
     in property <bool> theme-palette-overridden: false;
     in property <bool> theme-variant-overridden: false;
     in property <bool> ui-rail-overridden: false;
     in property <bool> ui-auto-open-overridden: false;
     in property <bool> ui-osk-overridden: false;
+    in property <bool> ui-language-overridden: false;
     in property <bool> bg-blurred: true;
     in property <bool> bg-blurred-overridden: false;
     // clock
@@ -442,9 +456,15 @@ export component Mestro inherits Window {
     in-out property <int> sheet-close-token: 0;
     in property <int> clock-minute;
     in property <int> clock-hour;
-    // hub greeting + its sub line (date · player)
-    in property <string> hub-greeting;
-    in property <string> hub-sub;
+    // hub greeting + its sub line (date · player): the words are
+    // built here from the clock numbers; hub-player is the name
+    in property <string> hub-player;
+    property <string> hub-greeting: root.clock-day == 0 ? "" : Dates.greeting(root.clock-hour);
+    property <string> hub-sub: root.clock-day == 0 ? root.hub-player : Dates.long-date(root.clock-day, root.clock-weekday, root.clock-month) + " · " + root.hub-player;
+    // the composed lines, readable for the tests
+    out property <string> clock-date-line: root.clock-date;
+    out property <string> hub-greeting-line: root.hub-greeting;
+    out property <string> hub-sub-line: root.hub-sub;
     // [hub] layout: 0 cards, 1 list
     in property <int> hub-layout: 0;
     // compact hub rows (short windows — set from the CLI size)
@@ -748,6 +768,7 @@ export component Mestro inherits Window {
                             ui-rail: root.ui-rail;
                             ui-auto-open: root.ui-auto-open;
                             ui-osk: root.ui-osk;
+                            ui-language: root.ui-language;
                             bg-blurred: root.bg-blurred;
                             bg-blurred-overridden: root.bg-blurred-overridden;
                             clock-style: root.clock-style;
@@ -790,6 +811,9 @@ export component Mestro inherits Window {
                             conn-player: root.conn-player;
                             conn-token-set: root.conn-token-set;
                             provider-status: root.provider-status;
+                            provider-failure-kind: root.provider-failure-kind;
+                            provider-failure-detail: root.provider-failure-detail;
+                            player-unavailable-name: root.player-unavailable-name;
                             remote-url: root.settings-remote-url;
                             remote-qr: root.first-run-qr;
                             reset-connection => {
@@ -800,6 +824,7 @@ export component Mestro inherits Window {
                             ui-rail-overridden: root.ui-rail-overridden;
                             ui-auto-open-overridden: root.ui-auto-open-overridden;
                             ui-osk-overridden: root.ui-osk-overridden;
+                            ui-language-overridden: root.ui-language-overridden;
                             reset-value(k) => {
                                 root.reset-setting-value(k);
                             }
@@ -1225,6 +1250,9 @@ export component Mestro inherits Window {
         y: root.capsule-page ? 60px : 12px;
         width: root.width - root.rail-width - 24px;
         status-text: root.provider-status;
+        failure-kind: root.provider-failure-kind;
+        failure-detail: root.provider-failure-detail;
+        player-unavailable-name: root.player-unavailable-name;
         open-settings => {
             if root.page != Page.settings {
                 root.nav-go(Page.settings);
@@ -1239,7 +1267,7 @@ export component Mestro inherits Window {
         width: 100%;
         height: 100%;
         toast-visible: root.toast-visible;
-        toast-text: root.toast-text;
+        toast: root.toast;
         osd-visible: root.osd-visible;
         osd-level: root.osd-level;
         toast-anchor: root.toast-anchor;

@@ -69,6 +69,12 @@ export component ConnectionSettings inherits Rectangle {
     in property <bool> conn-token-set: false;
     // the provider status line ("" = connected)
     in property <string> provider-status: "";
+    // the failure as data — kind picks the sentence, detail
+    // fills it; the player notice renders from the unavailable
+    // player's own name (see the connection banner)
+    in property <string> provider-failure-kind: "";
+    in property <string> provider-failure-detail: "";
+    in property <string> player-unavailable-name: "";
     // remote setup wizard URL incl. pairing PIN
     in property <string> remote-url: "";
     callback reset-connection();
@@ -111,7 +117,14 @@ export component ConnectionSettings inherits Rectangle {
                 }
 
                 Text {
-                    text: root.provider-status == "" ? @tr("Connected") : root.provider-status;
+                    text: root.provider-status == "" ? @tr("Connected")
+                        : root.provider-failure-kind == "unreachable"
+                        ? @tr("Music Assistant unreachable: {}", root.provider-failure-detail)
+                        : root.provider-failure-kind == "auth"
+                        ? @tr("Music Assistant: {}", root.provider-failure-detail)
+                        : root.player-unavailable-name != ""
+                        ? @tr("Player \u{201c}{}\u{201d} is unavailable in Music Assistant", root.player-unavailable-name)
+                        : root.provider-status;
                     overflow: elide;
                     wrap: word-wrap;
                     font-size: 14px;

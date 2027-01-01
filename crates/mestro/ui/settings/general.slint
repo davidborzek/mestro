@@ -1,0 +1,60 @@
+import { SectionLabel, PickerRow, PickerRequest } from "widgets.slint";
+
+// The General settings family: the UI language and the on-screen
+// keyboard for search (moved here from Theme & UI — a German
+// speaker may still want a QWERTY board). The language applies
+// live: Slint re-evaluates every @tr the moment it changes.
+export component GeneralSettings inherits VerticalLayout {
+    in property <string> ui-language: "";
+    in property <string> ui-osk: "de";
+    in property <bool> ui-language-overridden: false;
+    in property <bool> ui-osk-overridden: false;
+
+    callback request-picker(PickerRequest);
+    callback reset-value(string);
+
+    spacing: 8px;
+
+    SectionLabel {
+        label: @tr("GENERAL");
+    }
+
+    PickerRow {
+        label: @tr("Language");
+        key: "ui.language";
+        // unset = English, what the panel speaks until a choice
+        value: root.ui-language;
+        overridden: root.ui-language-overridden;
+        open => {
+            root.request-picker({
+                key: "ui.language",
+                title: @tr("Language"),
+                options: ["de", "en"],
+                selected: root.ui-language == "de" ? 0 : 1,
+                is-bool: false
+            });
+        }
+        reset-key(k) => {
+            root.reset-value(k);
+        }
+    }
+
+    PickerRow {
+        label: @tr("Keyboard layout");
+        key: "ui.osk_layout";
+        value: root.ui-osk;
+        overridden: root.ui-osk-overridden;
+        open => {
+            root.request-picker({
+                key: "ui.osk_layout",
+                title: @tr("Keyboard layout"),
+                options: ["de", "en"],
+                selected: root.ui-osk == "en" ? 1 : 0,
+                is-bool: false
+            });
+        }
+        reset-key(k) => {
+            root.reset-value(k);
+        }
+    }
+}

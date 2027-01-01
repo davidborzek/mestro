@@ -32,7 +32,7 @@ export component HubSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "hub.layout",
-                title: "Hub layout",
+                title: @tr("Hub layout"),
                 options: ["cards", "list"],
                 selected: root.hub-look == "list" ? 1 : 0,
                 is-bool: false

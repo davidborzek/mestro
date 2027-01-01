@@ -39,10 +39,11 @@
   import { remoteState } from "../../lib/remoteState.svelte";
   import { device } from "../../lib/connection.svelte";
   import { navigate, route, scrollable } from "../../lib/router.svelte";
-  import { getLocale, setLocale, t, type Locale } from "../../lib/i18n.svelte";
+  import { browserOverride, setBrowserOverride, t } from "../../lib/i18n.svelte";
   import type { Field, Section } from "../../lib/protocol";
   import Icon from "../../components/Icon.svelte";
   import Link from "../../components/Link.svelte";
+  import Sheet from "../../components/Sheet.svelte";
   import FieldRow from "./controls/FieldRow.svelte";
   import About from "./About.svelte";
   import Advanced from "./Advanced.svelte";
@@ -253,6 +254,25 @@
     };
   });
 
+  // the browser-language override's dropdown (the ChoiceControl
+  // select look): more locales will come, a segmented row would
+  // not fit them
+  let langOpen = $state(false);
+  const langOptions = $derived([
+    { value: "follow", label: t("general.likePlayer") },
+    { value: "de", label: "Deutsch" },
+    { value: "en", label: "English" },
+  ] satisfies { value: "follow" | "de" | "en"; label: string }[]);
+  const overrideValue = $derived(browserOverride() ?? "follow");
+  const overrideLabel = $derived(
+    langOptions.find((option) => option.value === overrideValue)?.label ?? "",
+  );
+
+  function pickLanguage(value: "follow" | "de" | "en") {
+    langOpen = false;
+    setBrowserOverride(value === "follow" ? null : value);
+  }
+
   // two-pane: the selected row stays in view inside the list's own
   // scroll, e.g. after a deep link to a page further down
   let listEl = $state<HTMLElement | null>(null);
@@ -308,6 +328,37 @@
   {/if}
 {/snippet}
 
+<!-- the per-browser language override: a settings row like the
+     schema's own (label + help left, the dropdown right), so it
+     sits in the General box next to the device language -->
+{#snippet browserLanguageRow()}
+  <div class="field lang-row">
+    <div class="texts">
+      <span class="label">{t("general.browserLanguage")}</span>
+      <span class="help">{t("general.browserLanguageHint")}</span>
+    </div>
+    <button class="select" onclick={() => (langOpen = true)}>
+      <span class="value">{overrideLabel}</span>
+      <Icon name="chevronDown" size={18} />
+    </button>
+  </div>
+  <Sheet bind:open={langOpen} title={t("general.browserLanguage")}>
+    <div class="options">
+      {#each langOptions as option (option.value)}
+        <button
+          class={["option", { active: option.value === overrideValue }]}
+          onclick={() => pickLanguage(option.value)}
+        >
+          {option.label}
+          {#if option.value === overrideValue}
+            <Icon name="check" size={20} />
+          {/if}
+        </button>
+      {/each}
+    </div>
+  </Sheet>
+{/snippet}
+
 {#snippet pageBody(withTitle: boolean)}
   {#if withTitle}
     {#if route.skin}
@@ -341,6 +392,9 @@
       <div class="fields">
         {#each box.fields as field (field.key)}
           <FieldRow {field} onopenskin={openSkin} />
+          {#if field.key === "ui.language" && fixedBlocks.includes("browser-language")}
+            {@render browserLanguageRow()}
+          {/if}
         {/each}
       </div>
     </div>
@@ -380,22 +434,6 @@
           {/each}
         </div>
       {/each}
-      <!-- the app's own language: set right here, no page behind it -->
-      <div class="group-block">
-        <h2 class="group-heading">{t("settings.group.app")}</h2>
-        <label class="row lang">
-          <span class="icon"><Icon name="globe" size={22} /></span>
-          <span class="meta"><span class="name">{t("settings.language")}</span></span>
-          <select
-            value={getLocale()}
-            onchange={(event) =>
-              setLocale((event.currentTarget as HTMLSelectElement).value as Locale)}
-          >
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-      </div>
     </nav>
     {#if twoPane}
       {#if shownPage}
@@ -465,29 +503,6 @@
       transform var(--t-press) var(--ease),
       background var(--t-press) var(--ease);
   }
-  .row.lang {
-    cursor: default;
-  }
-  .row.lang select {
-    flex: 0 0 auto;
-    min-height: 40px;
-    padding: 0 var(--sp-6) 0 var(--sp-3);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-8);
-    background: var(--pill)
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a6a6a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
-      no-repeat right 10px center;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    appearance: none;
-    cursor: pointer;
-  }
-  .row.lang select:focus-visible {
-    outline: 2px solid var(--accent-live);
-    outline-offset: 2px;
-  }
   .list :global(.row:active) {
     transform: scale(0.98);
   }
@@ -549,7 +564,9 @@
   .pane-title :global(svg) {
     flex: none;
   }
-  .fields > :global(.field + .field) {
+  .fields > :global(.field + .field),
+  .fields > :global(.field + .lang-row),
+  .fields > :global(.lang-row + .field) {
     border-top: 1px solid var(--hairline);
   }
   .pane-back {
@@ -592,6 +609,74 @@
     margin-top: 0;
     padding-top: 0;
     border-top: 0;
+  }
+
+  /* the per-browser language row: FieldRow's grammar (it lives in
+     the same box as the schema rows, the rule between them comes
+     from .fields) */
+  .lang-row {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) 0;
+  }
+  .lang-row .texts {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .lang-row .label {
+    font-size: 15px;
+    color: var(--text);
+  }
+  .lang-row .help {
+    font-size: 12px;
+    color: var(--mute);
+  }
+  .select {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 36px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-8);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .select .value {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .select :global(svg) {
+    color: var(--mute);
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    min-height: 48px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-8);
+    font-size: 15px;
+    color: var(--text);
+  }
+  .option.active {
+    color: var(--accent-live);
+    font-weight: 650;
+  }
+  .option:active {
+    background: var(--pill);
   }
 
   /* ── wide landscape: the grouped list left, the page right ── */

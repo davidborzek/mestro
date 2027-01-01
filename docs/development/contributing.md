@@ -252,6 +252,45 @@ MESTRO_TOKEN=eyJ… cargo run --example wscap -- 16
 and position corrections at debug, config problems at warn/error.
 Keep stderr quiet in the normal path.
 
+## Translations (i18n)
+
+One catalogue for both surfaces: `i18n/de.po` (English is the
+source language, so there is no `en.po`). The panel's strings have
+**no translation context** — one entry per English string, shared
+by every `@tr("…")` that spells it; where one English word needs
+two different German texts, give that call site an explicit
+context with `@tr("ctx" => "…")`. The extractor (the dev shell
+pins the slint version) writes the strings to
+`i18n/mestro.pot`:
+
+```sh
+nix develop -c bash -c 'slint-tr-extractor --no-default-translation-context \
+  -d mestro -o i18n/mestro.pot \
+  $(find crates/mestro/ui -name "*.slint" | sort)'
+```
+
+The web app's strings live in the same file under the `web:<key>`
+context; `bun run gen:i18n` (in `web/`) regenerates
+`web/src/lib/strings.generated.ts` from them. Commit both the
+`.po` and the generated module — `bun test` pins their freshness
+(`web/src/lib/i18n.test.ts` checks the `.pot` against the `.slint`
+sources, the `.po` against the `.pot`, and the generated module
+against the `.po`), so CI needs no extractor. Rust-composed UI text
+(toasts, sheet actions, the provider banner) is passed to Slint as
+data and rendered with `@tr` there — never translated in Rust.
+Runtime-compiled skins and clock faces stay untranslated (user
+content).
+
+The panel bundles the catalogue at build time (`crates/mestro/build.rs`
+copies it into the gettext layout Slint expects) and follows the
+`ui.language` setting live via `slint::select_bundled_translation`.
+
+To add a language: translate the panel entries of a new
+`i18n/<lang>.po`, teach `crates/mestro/build.rs` to copy it into
+`translations/<lang>/LC_MESSAGES/`, teach `web/scripts/gen-i18n.ts`
+to read it, add it to the `ui.language` choices in the settings
+schema and extend `Locale` in `web/src/lib/i18n.svelte.ts`.
+
 ## Web app (`web/`)
 
 Svelte 5 + Vite, a PWA the mestro-remote crate serves over the LAN

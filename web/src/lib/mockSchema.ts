@@ -90,7 +90,7 @@ export const MOCK_DEFAULTS: Record<string, unknown> = {
     quality: ["codec", "rate", "depth", "bitrate", "channels"],
   },
   theme: { palette: "amber", variant: "tonal-spot" },
-  ui: { rail: "glass", auto_open_now_playing: true, osk_layout: "de" },
+  ui: { rail: "glass", auto_open_now_playing: true, osk_layout: "en", language: "en" },
   background: { blurred_cover: true },
   clock: {
     style: "digital",

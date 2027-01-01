@@ -255,7 +255,7 @@ class MockSocket {
       case "hello":
         respond(true, {
           app: "mestro",
-          version: "0.1.0-mock",
+          version: "0.1.0-alpha.1 (v0.1.0-alpha.1-20-g1774a17)",
           remote_url: "http://192.168.1.50:8787",
           ota: true,
           capabilities: {
@@ -429,6 +429,16 @@ class MockSocket {
           }
           if (request.key === "display.brightness") {
             state.display.brightness = Number(request.value);
+          }
+        } else if (request.action === "adopt" && typeof request.key === "string") {
+          // like the server: ui.language only, and only while the key
+          // was never set (a default alone is not a choice)
+          if (request.key !== "ui.language") {
+            respond(false, "adopt is only for ui.language");
+            return;
+          }
+          if (readPath(overlay, request.key) === undefined) {
+            applyFlat(request.key, request.value);
           }
         } else if (request.action === "reset" && typeof request.key === "string") {
           deleteFlat(request.key);

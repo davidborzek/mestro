@@ -328,6 +328,12 @@ pub fn handle_ui(
                     Err(e) => Response::err(id, e),
                 },
                 Request::Settings {
+                    action: SettingsOp::Adopt { key, value },
+                } => match adopt_setting(settings, dispatch, key, value) {
+                    Ok(()) => Response::ok(id, state_payload(ui, settings, info)),
+                    Err(e) => Response::err(id, e),
+                },
+                Request::Settings {
                     action: SettingsOp::Reset { key },
                 } => match settings.reset(&key) {
                     Ok(_) => {
@@ -410,6 +416,29 @@ pub fn handle_ui(
     };
     serde_json::to_string(&response)
         .unwrap_or_else(|e| format!(r#"{{"id":0,"ok":false,"error":"{e}"}}"#))
+}
+
+/// the `adopt` settings op: a browser's default, taken only while
+/// the key has no chosen value. Only `ui.language` may be adopted.
+/// Read and write happen in one UI-thread turn, so no other
+/// settings op can land in between
+fn adopt_setting(
+    settings: &Handle,
+    dispatch: &Dispatch,
+    key: String,
+    value: toml::Value,
+) -> Result<(), String> {
+    if key != "ui.language" {
+        return Err("adopt is only for ui.language".to_string());
+    }
+    // a default is not a choice: only a value in the config file
+    // or an earlier settings write keeps the browser's out
+    if settings.is_chosen(&key) {
+        return Ok(());
+    }
+    settings.set(&key, value.clone())?;
+    dispatch(&Command::SetSetting { key, value });
+    Ok(())
 }
 
 /// the timezone ops: the decision is `timezone::run`, this carries
@@ -562,6 +591,58 @@ mod tests {
         let value: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(value["ok"], false);
         assert!(value["error"].as_str().unwrap().contains("missing"));
+    }
+
+    /// a settings handle over an empty config and the commands the
+    /// dispatch saw
+    fn adopt_fixture() -> (Handle, Dispatch, Rc<std::cell::RefCell<Vec<Command>>>) {
+        let handle = Handle::new(
+            crate::settings::Overlay::default(),
+            toml::Value::Table(Default::default()),
+            None,
+        );
+        let seen = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let log = seen.clone();
+        let dispatch: Dispatch = Rc::new(move |command: &Command| {
+            log.borrow_mut().push(command.clone());
+        });
+        (handle, dispatch, seen)
+    }
+
+    #[test]
+    fn adopt_writes_the_language_while_none_is_chosen() {
+        let (handle, dispatch, seen) = adopt_fixture();
+        adopt_setting(&handle, &dispatch, "ui.language".into(), "de".into()).unwrap();
+        assert_eq!(handle.effective().unwrap().ui.language, "de");
+        assert_eq!(seen.borrow().len(), 1);
+    }
+
+    #[test]
+    fn adopt_never_overrides_a_chosen_language() {
+        let (handle, dispatch, seen) = adopt_fixture();
+        handle.set("ui.language", "en".into()).unwrap();
+        adopt_setting(&handle, &dispatch, "ui.language".into(), "de".into()).unwrap();
+        assert_eq!(handle.effective().unwrap().ui.language, "en");
+        assert!(seen.borrow().is_empty());
+    }
+
+    #[test]
+    fn adopt_treats_the_default_as_no_choice() {
+        // "en" is the default, not a choice: the phone's language
+        // still lands
+        let (handle, dispatch, _seen) = adopt_fixture();
+        assert_eq!(handle.effective().unwrap().ui.language, "en");
+        adopt_setting(&handle, &dispatch, "ui.language".into(), "de".into()).unwrap();
+        assert_eq!(handle.effective().unwrap().ui.language, "de");
+    }
+
+    #[test]
+    fn adopt_refuses_any_other_key() {
+        let (handle, dispatch, seen) = adopt_fixture();
+        let err = adopt_setting(&handle, &dispatch, "ui.rail".into(), "glass".into()).unwrap_err();
+        assert_eq!(err, "adopt is only for ui.language");
+        assert!(!handle.is_overridden("ui.rail"));
+        assert!(seen.borrow().is_empty());
     }
 
     #[cfg(feature = "wifi-setup")]
