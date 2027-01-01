@@ -4,8 +4,8 @@
 //! mestro-ipc`, then rerun without it); an accidental one fails here.
 
 use mestro_ipc::web::{
-    AudioOp, Envelope, InternalOp, MaOp, PlayerAction, Request, Response, SettingsOp, TimezoneOp,
-    WifiOp,
+    AudioOp, Envelope, InternalOp, MaOp, PlayerAction, Request, Response, SettingsOp, SshOp,
+    TimezoneOp, WifiOp,
 };
 use serde_json::{json, Value};
 
@@ -108,6 +108,19 @@ fn requests() -> Vec<Request> {
                 zone: "Asia/Tokyo".into(),
             },
         },
+        Request::Ssh { action: SshOp::Status },
+        Request::Ssh {
+            action: SshOp::Add {
+                key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMEZIJWG/4W4kWu7AoyvFbhhsYVwn+JmZU7TdetExyIO user@example".into(),
+            },
+        },
+        Request::Ssh {
+            action: SshOp::Remove {
+                fingerprint: "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4".into(),
+            },
+        },
+        Request::Ssh { action: SshOp::Enable },
+        Request::Ssh { action: SshOp::Disable },
     ]
 }
 

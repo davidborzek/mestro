@@ -13,7 +13,7 @@ building it yourself is in [Building the image](../building-the-image.md).
 - [Layout and partitions](layout.md) — the two partitions, what lives on /data
 - [Updates](updates.md) — OTA, the A/B slots, the trial boot
 - [WiFi setup (hotspot)](wifi-setup.md)
-- [SSH access](ssh.md)
+- [SSH in depth](ssh.md)
 - [Extensions (tcz)](extensions.md)
 - [Sound card / HAT](../audio-output.md)
 - [Troubleshooting and logs](troubleshooting.md)

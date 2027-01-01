@@ -75,6 +75,16 @@ let audioCurrent = "hw:CARD=Headphones";
 const mockOutputs = () =>
   MOCK_OUTPUTS.map((output) => ({ ...output, current: output.id === audioCurrent }));
 
+// the SSH settings: the switch, one key; adding takes a plausible
+// key line, removing the one fingerprint the mock knows
+const MOCK_KEY = {
+  fingerprint: "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4",
+  type: "ssh-ed25519",
+  comment: "user@example",
+};
+let sshEnabled = true;
+let sshKeys = [structuredClone(MOCK_KEY)];
+
 const state: RemoteState = {
   connected: !MA_DOWN,
   ma_url: MA_URL,
@@ -131,6 +141,16 @@ function push(): void {
     event: "state",
     data: structuredClone(state),
   });
+}
+
+// a stand-in for the real sha256 fingerprint: base36 of the UTF-8
+// bytes, short enough for the wire shape
+function mockDigest(text: string): string {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  return bytes
+    .map((byte) => byte.toString(36))
+    .join("")
+    .slice(0, 43);
 }
 
 // the mock's settings file: defaults are folded into `effective`,
@@ -245,6 +265,7 @@ class MockSocket {
             factory_reset: true,
             audio_output: true,
             timezone: true,
+            ssh: true,
             backup: true,
           },
         });
@@ -328,6 +349,51 @@ class MockSocket {
               pushSettings();
             }
           }, 1200);
+        }
+        return;
+      }
+      case "ssh": {
+        if (request.action === "status") {
+          respond(true, {
+            enabled: sshEnabled,
+            running: sshEnabled && sshKeys.length > 0,
+            keys: sshKeys,
+            unknown_lines: 0,
+          });
+        } else if (request.action === "add" && typeof request.key === "string") {
+          // the device parses for real; the mock takes the shape
+          const words = request.key.trim().split(/\s+/);
+          const type = words[0];
+          if (words.length < 2 || !type || !type.startsWith("ssh-")) {
+            respond(false, '"' + request.key + '" is not a supported key type');
+            return;
+          }
+          const added = {
+            // a stand-in for the real sha256 fingerprint
+            fingerprint: "SHA256:" + mockDigest(request.key),
+            type,
+            comment: words.slice(2).join(" "),
+          };
+          sshKeys.push(added);
+          respond(true, added);
+        } else if (request.action === "remove" && typeof request.fingerprint === "string") {
+          const before = sshKeys.length;
+          sshKeys = sshKeys.filter((key) => key.fingerprint !== request.fingerprint);
+          if (sshKeys.length === before) {
+            respond(false, `no key with fingerprint ${request.fingerprint}`);
+            return;
+          }
+          respond(true, { removed: request.fingerprint });
+        } else if (request.action === "enable") {
+          if (sshKeys.length === 0) {
+            respond(false, "SSH needs a key first — add one");
+            return;
+          }
+          sshEnabled = true;
+          respond(true, { enabled: true });
+        } else if (request.action === "disable") {
+          sshEnabled = false;
+          respond(true, { enabled: false });
         }
         return;
       }

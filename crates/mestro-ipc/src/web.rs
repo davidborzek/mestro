@@ -64,6 +64,30 @@ pub enum Request {
         #[serde(flatten)]
         action: TimezoneOp,
     },
+    /// the SSH settings (feature `ssh`, paired only): the
+    /// authorized-keys list and dropbear's on/off. Runs on the
+    /// socket side (blocking pool) — no UI state in it
+    Ssh {
+        #[serde(flatten)]
+        action: SshOp,
+    },
+}
+
+/// the `ssh` op verbs (see [`Request::Ssh`])
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(tag = "action", rename_all = "kebab-case")]
+pub enum SshOp {
+    /// the switch state, the keys with their fingerprints, the
+    /// count of lines that are not keys
+    Status,
+    /// add one public-key line (deduplicated by its blob)
+    Add { key: String },
+    /// remove the key with this fingerprint (as `status` reports)
+    Remove { fingerprint: String },
+    /// switch SSH on (needs at least one key)
+    Enable,
+    /// switch SSH off (the keys stay)
+    Disable,
 }
 
 /// the `timezone` op verbs (see [`Request::Timezone`])
@@ -467,6 +491,56 @@ mod tests {
     }
 
     #[test]
+    fn ssh_ops_parse_and_roundtrip() {
+        for (value, expected) in [
+            (
+                json!({ "id": 1, "op": "ssh", "action": "status" }),
+                SshOp::Status,
+            ),
+            (
+                json!({ "id": 2, "op": "ssh", "action": "add",
+                        "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMEZIJWG/4W4kWu7AoyvFbhhsYVwn+JmZU7TdetExyIO user@example" }),
+                SshOp::Add {
+                    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMEZIJWG/4W4kWu7AoyvFbhhsYVwn+JmZU7TdetExyIO user@example".into(),
+                },
+            ),
+            (
+                json!({ "id": 3, "op": "ssh", "action": "remove",
+                        "fingerprint": "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4" }),
+                SshOp::Remove {
+                    fingerprint: "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4".into(),
+                },
+            ),
+            (
+                json!({ "id": 4, "op": "ssh", "action": "enable" }),
+                SshOp::Enable,
+            ),
+            (
+                json!({ "id": 5, "op": "ssh", "action": "disable" }),
+                SshOp::Disable,
+            ),
+        ] {
+            let env: Envelope = serde_json::from_value(value).unwrap();
+            assert_eq!(
+                env.request,
+                Request::Ssh {
+                    action: expected.clone()
+                }
+            );
+            let text = serde_json::to_string(&env).unwrap();
+            assert_eq!(
+                serde_json::from_str::<Envelope>(&text).unwrap().request,
+                env.request
+            );
+        }
+        // an add without a key is no request
+        assert!(serde_json::from_value::<Envelope>(
+            json!({ "id": 6, "op": "ssh", "action": "add" })
+        )
+        .is_err());
+    }
+
+    #[test]
     fn factory_reset_parses() {
         let env: Envelope = serde_json::from_value(json!({
             "id": 6, "op": "settings", "action": "factory-reset", "wifi": true
@@ -552,6 +626,19 @@ mod tests {
             Request::Settings {
                 action: SettingsOp::FactoryReset { wifi: true },
             },
+            Request::Ssh { action: SshOp::Status },
+            Request::Ssh {
+                action: SshOp::Add {
+                    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMEZIJWG/4W4kWu7AoyvFbhhsYVwn+JmZU7TdetExyIO user@example".into(),
+                },
+            },
+            Request::Ssh {
+                action: SshOp::Remove {
+                    fingerprint: "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4".into(),
+                },
+            },
+            Request::Ssh { action: SshOp::Enable },
+            Request::Ssh { action: SshOp::Disable },
         ] {
             let env = Envelope {
                 id: 7,

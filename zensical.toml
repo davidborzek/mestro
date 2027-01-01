@@ -27,6 +27,7 @@ nav = [
     { "Sound output" = "using/sound-output.md" },
     { "Remote control" = "using/remote-control.md" },
     { "Updating mestro" = "using/updating-mestro.md" },
+    { "SSH access" = "using/ssh-access.md" },
   ] },
   { "Help" = [
     "help/index.md",
@@ -45,7 +46,7 @@ nav = [
       { "Layout and partitions" = "development/image/layout.md" },
       { "Updates in depth" = "development/image/updates.md" },
       { "WiFi and the hotspot" = "development/image/wifi-setup.md" },
-      { "SSH access" = "development/image/ssh.md" },
+      { "SSH in depth" = "development/image/ssh.md" },
       { "Extensions" = "development/image/extensions.md" },
       { "Logs and diagnostics" = "development/image/troubleshooting.md" },
     ] },

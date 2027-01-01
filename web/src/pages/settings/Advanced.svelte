@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { connection } from "../../lib/connection.svelte";
+  import { connection, device } from "../../lib/connection.svelte";
   import { diagnostics } from "../../lib/diagnostics.svelte";
   import { downloadDiagnostics } from "../../lib/diagnosticsDownload";
   import { t } from "../../lib/i18n.svelte";
   import Icon from "../../components/Icon.svelte";
+  import Ssh from "./Ssh.svelte";
 
-  // the Advanced page: the raw connection facts and the
-  // bug-report file. Numbers stay untranslated — a device-side
-  // latency reading is the same in every language.
+  // the Advanced page: the SSH settings (capability-gated card),
+  // the raw connection facts and the bug-report file. Numbers
+  // stay untranslated — a device-side latency reading is the same
+  // in every language.
 
   let diagOpen = $state(false);
   let downloading = $state(false);
@@ -43,8 +45,13 @@
   }
 </script>
 
+{#if device.ssh}
+  <Ssh />
+{/if}
+
 <section class="card">
   <button class="diag" aria-expanded={diagOpen} onclick={() => (diagOpen = !diagOpen)}>
+    >>
     {t("info.diag")}
     <Icon name={diagOpen ? "chevronDown" : "chevronRight"} size={18} />
   </button>

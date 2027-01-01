@@ -102,7 +102,7 @@ on bumps) and links it against the sysroot it just built. The
 crate set is vendored into the build tree at package-extract time
 (same as Buildroot's own cargo packages; the crate cache lives on
 the /cache volume). The kiosk features are pinned in the package:
-`linuxkms,ota,rpi,wifi-setup,audio-output,timezone`.
+`linuxkms,ota,rpi,wifi-setup,audio-output,timezone,ssh`.
 
 The fonts ship as their own packages (`image/package/font-inter`,
 `font-material-symbols`), pinned upstream and hash-checked,
@@ -112,7 +112,7 @@ lists.
 ## Quick tests on a running kiosk
 
 Skip the image:
-`nix develop .#pi -c cargo build --profile pi -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone`
+`nix develop .#pi -c cargo build --profile pi -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone,ssh`
 links against the container-built toolchain in `output/host`
 (build the image once first) and produces a binary for the exact
 libs the image ships — swap `/usr/bin/mestro` live (the root is a

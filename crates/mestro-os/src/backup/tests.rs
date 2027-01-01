@@ -19,6 +19,7 @@ fn paths(dir: &Path) -> Paths {
         wpa_conf: dir.join("wpa_supplicant.conf"),
         squeezelite_env: Some(dir.join("state").join("mestro").join("squeezelite.env")),
         mestro_env: Some(dir.join("state").join("mestro").join("mestro.env")),
+        ssh_off: Some(dir.join("state").join("mestro").join("ssh-off")),
     }
 }
 
@@ -75,6 +76,7 @@ fn device_tree(dir: &Path) {
         &dir.join("state").join("mestro").join("mestro.env"),
         "TZ=Europe/Berlin\n",
     );
+    write(&dir.join("state").join("mestro").join("ssh-off"), "");
     write(
         &dir.join("dropbear").join("dropbear_ed25519_host_key"),
         "host-key\n",
@@ -197,7 +199,7 @@ fn a_round_trip_without_a_password_restores_every_file() {
     assert_eq!(summary.device, "02000000000a");
     assert_eq!(summary.created, "2026-06-01T12:00:00+02:00");
     assert!(!summary.extensions);
-    assert_eq!(summary.files, 13, "{summary:?}");
+    assert_eq!(summary.files, 14, "{summary:?}");
 
     let to = tempfile::tempdir().unwrap();
     write(
@@ -230,6 +232,7 @@ fn a_round_trip_without_a_password_restores_every_file() {
         ("config/mestro/theme.toml", "[theme]\naccent = \"amber\"\n"),
         ("state/mestro/squeezelite.env", "OUTPUT=hw:CARD=S3\n"),
         ("state/mestro/mestro.env", "TZ=Europe/Berlin\n"),
+        ("state/mestro/ssh-off", ""),
         ("dropbear/dropbear_ed25519_host_key", "host-key\n"),
     ] {
         assert_eq!(
@@ -309,7 +312,7 @@ fn a_round_trip_with_a_password_round_trips_through_age() {
     )
     .unwrap();
     assert_eq!(
-        outcome.summary.files, 14,
+        outcome.summary.files, 15,
         "the pairing PIN rides an encrypted backup"
     );
     assert_eq!(
@@ -360,7 +363,7 @@ fn the_trial_boot_the_grow_marker_and_foreign_files_never_leave() {
     device_tree(from.path());
     let archive = create(&paths(from.path()), &meta(), None, false).unwrap();
     let summary = inspect(&archive, None).unwrap();
-    assert_eq!(summary.files, 13, "the exact allow-listed set");
+    assert_eq!(summary.files, 14, "the exact allow-listed set");
     // nothing else: unpack the tar and look at the names
     let mut tar = tar::Archive::new(std::io::Cursor::new(&archive));
     let mut names: Vec<String> = tar
@@ -392,7 +395,7 @@ fn the_trial_boot_the_grow_marker_and_foreign_files_never_leave() {
     // the encrypted one holds exactly the web-pin on top
     let archive = create(&paths(from.path()), &meta(), Some("pw"), false).unwrap();
     let summary = inspect(&archive, Some("pw")).unwrap();
-    assert_eq!(summary.files, 14, "the PIN joins the encrypted set");
+    assert_eq!(summary.files, 15, "the PIN joins the encrypted set");
     // extensions off by default: no tce entry
     assert!(
         !names.iter().any(|name| name.starts_with("tce/")),
@@ -446,7 +449,7 @@ fn extensions_are_opt_in_and_flagged() {
     let archive = create(&paths(from.path()), &meta(), None, true).unwrap();
     let summary = inspect(&archive, None).unwrap();
     assert!(summary.extensions, "the tce dir holds a .tcz");
-    assert_eq!(summary.files, 15, "my-thing.tcz and onboot.lst joined");
+    assert_eq!(summary.files, 16, "my-thing.tcz and onboot.lst joined");
     let to = tempfile::tempdir().unwrap();
     restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap();
     assert_eq!(
@@ -983,6 +986,32 @@ fn every_target_resolves_before_the_first_write() {
             .join("settings.toml")
             .exists(),
         "the settings file was written before the refusal"
+    );
+}
+
+#[test]
+fn the_ssh_off_marker_rides_the_backup_and_a_restore_applies_it() {
+    // a device with SSH switched off
+    let from = tempfile::tempdir().unwrap();
+    device_tree(from.path());
+    let archive = create(&paths(from.path()), &meta(), None, false).unwrap();
+    // restoring onto a device without the marker switches SSH off
+    // there too — the marker is switch state, not a file to keep
+    let to = tempfile::tempdir().unwrap();
+    restore_with(&paths(to.path()), &archive, None, &unlimited, &mounted).unwrap();
+    assert!(to
+        .path()
+        .join("state")
+        .join("mestro")
+        .join("ssh-off")
+        .exists());
+    // a build without the ssh feature has no place for it
+    let mut no_place = paths(to.path());
+    no_place.ssh_off = None;
+    let error = restore_with(&no_place, &archive, None, &unlimited, &mounted).unwrap_err();
+    assert!(
+        matches!(error, Error::Invalid(ref why) if why.contains("no place on this player")),
+        "{error}"
     );
 }
 

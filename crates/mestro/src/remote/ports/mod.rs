@@ -403,7 +403,8 @@ pub fn handle_ui(
                 Request::Hello
                 | Request::Ma { .. }
                 | Request::Wifi { .. }
-                | Request::Audio { .. } => Response::err(id, "not a ui-bound request"),
+                | Request::Audio { .. }
+                | Request::Ssh { .. } => Response::err(id, "not a ui-bound request"),
             }
         }
     };

@@ -93,6 +93,11 @@ pub struct Paths {
     /// setting — None without feature `timezone`, and the
     /// matching archive name is refused then)
     pub mestro_env: Option<PathBuf>,
+    /// the SSH off marker (the ssh module's build setting — None
+    /// without feature `ssh`, and the matching archive name is
+    /// refused then): a backup carries the switch, so a restore
+    /// cannot resurrect SSH the user switched off
+    pub ssh_off: Option<PathBuf>,
 }
 
 impl Paths {
@@ -107,6 +112,7 @@ impl Paths {
             wpa_conf: PathBuf::from(crate::wifi::paths::WPA_CONF),
             squeezelite_env: squeezelite_env(),
             mestro_env: mestro_env(),
+            ssh_off: ssh_off(),
         }
     }
 
@@ -127,6 +133,7 @@ impl Paths {
             Kind::Settings => Some(self.state_dir.join("settings.toml")),
             Kind::SqueezeliteEnv => self.squeezelite_env.clone(),
             Kind::MestroEnv => self.mestro_env.clone(),
+            Kind::SshOff => self.ssh_off.clone(),
             Kind::WebPin => Some(self.state_dir.join("web-pin")),
             Kind::Dropbear => Some(self.data_dir.join(name)),
             Kind::Extension => Some(self.data_dir.join(name)),
@@ -153,6 +160,17 @@ fn mestro_env() -> Option<PathBuf> {
 }
 #[cfg(not(feature = "timezone"))]
 fn mestro_env() -> Option<PathBuf> {
+    None
+}
+
+/// the ssh module owns the off marker's build setting; without
+/// the feature nobody writes (or backs up) the marker
+#[cfg(feature = "ssh")]
+fn ssh_off() -> Option<PathBuf> {
+    Some(PathBuf::from(crate::ssh::OFF_MARKER))
+}
+#[cfg(not(feature = "ssh"))]
+fn ssh_off() -> Option<PathBuf> {
     None
 }
 
@@ -267,6 +285,9 @@ enum Kind {
     Settings,
     SqueezeliteEnv,
     MestroEnv,
+    /// the SSH off marker — an empty file, carried like the rest
+    /// of the switch state
+    SshOff,
     /// the pairing PIN — only an encrypted backup holds it
     /// (every paired phone's cookie derives from it); a restore
     /// validates its shape before it is written
@@ -302,6 +323,7 @@ fn kind_of(name: &str) -> Option<Kind> {
         "state/mestro/settings.toml" => return Some(Kind::Settings),
         "state/mestro/squeezelite.env" => return Some(Kind::SqueezeliteEnv),
         "state/mestro/mestro.env" => return Some(Kind::MestroEnv),
+        "state/mestro/ssh-off" => return Some(Kind::SshOff),
         "state/mestro/web-pin" => return Some(Kind::WebPin),
         _ => {}
     }
@@ -499,6 +521,13 @@ pub fn create(
     }
     if let Some(env) = &paths.mestro_env {
         if let Some(file) = read_gathered("state/mestro/mestro.env".into(), env.clone())? {
+            gathered.push(file);
+        }
+    }
+    // the SSH off marker: carried so a restore cannot resurrect
+    // SSH the user switched off (absent = on)
+    if let Some(marker) = &paths.ssh_off {
+        if let Some(file) = read_gathered("state/mestro/ssh-off".into(), marker.clone())? {
             gathered.push(file);
         }
     }
@@ -932,6 +961,10 @@ pub fn restore_with(
             });
         }
     }
+    // the keys and the SSH marker change under the SSH settings'
+    // lock, so an ssh op never interleaves with the restore
+    #[cfg(feature = "ssh")]
+    let _ssh = crate::ssh::lock();
     for (target, kind, bytes) in &targets {
         let written = if kind.secret() {
             crate::atomic_file::write_atomic_bytes_mode(target, bytes, 0o600)
@@ -939,6 +972,19 @@ pub fn restore_with(
             crate::atomic_file::write_atomic_bytes(target, bytes)
         };
         written.map_err(Error::Io)?;
+    }
+    // the restored keys and switch take effect now: dropbear's copy
+    // follows, a switched-off backup takes a running daemon down.
+    // A failure is the restore's error: the files are right (the
+    // next boot applies them), but the running daemon may not be
+    // Only on the device itself: a restore into other paths (the
+    // tests' temp dirs) has no daemon of its own to steer
+    #[cfg(feature = "ssh")]
+    if paths.ssh_off.as_deref() == Some(Path::new(crate::ssh::OFF_MARKER))
+        && crate::ssh::available(crate::ssh::CTL)
+    {
+        crate::ssh::reconcile_locked(&crate::ssh::device_paths())
+            .map_err(|e| Error::Io(format!("the files are restored, but SSH: {e}")))?;
     }
     Ok(Outcome {
         summary: summary(&parsed),

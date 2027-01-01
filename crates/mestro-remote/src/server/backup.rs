@@ -446,6 +446,7 @@ mod tests {
                     .join("squeezelite.env"),
             ),
             mestro_env: Some(dir.path().join("state").join("mestro").join("mestro.env")),
+            ssh_off: Some(dir.path().join("state").join("mestro").join("ssh-off")),
         };
         std::fs::create_dir_all(&paths.state_dir).unwrap();
         std::fs::write(paths.state_dir.join("settings.toml"), "[system]\n").unwrap();

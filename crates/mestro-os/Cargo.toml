@@ -24,6 +24,10 @@ audio-output = []
 # the timezone picker: zone validation against the device's
 # zoneinfo, the zone list, TZ into mestro's env file
 timezone = []
+# the SSH settings: the authorized-keys list on the data
+# partition plus dropbear's on/off; the blob's base64 decode
+# rides base64ct (already in the lock via age — no new crate)
+ssh = ["dep:base64ct"]
 # the backup archive: the allow-listed files of /data as an
 # age-encrypted (or plain) tar, created and validated here — the
 # HTTP endpoints live in mestro-remote (its feature of the same
@@ -55,6 +59,10 @@ tracing = { workspace = true }
 # kiosk needs them (the wifi-setup lane)
 sha1 = { version = "0.11", optional = true }
 hmac = { version = "0.13", optional = true }
+# the key blob's base64 decode of the SSH settings (same crate the
+# backup transport encoding uses; alloc for the fingerprint's
+# unpadded encode)
+base64ct = { version = "1", default-features = false, features = ["alloc"], optional = true }
 # the backup archive's encryption: age (passphrase/scrypt), no
 # default features — no ssh keys, no armor, no CLI, no async; the
 # file opens with the plain `age` CLI anywhere
@@ -73,7 +81,7 @@ toml = { version = "1.2.3", optional = true }
 
 [dev-dependencies]
 # temp-dir state in the atomic-file, identity, display, wifi,
-# audio, timezone and reset tests
+# audio, timezone, ssh and reset tests
 tempfile = "3"
 # the [wifi] section roundtrip test
 toml = "1.2.3"

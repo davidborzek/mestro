@@ -148,6 +148,9 @@ crates/
                     - [timezone] (feature `timezone`): zone
                       validation, the zone list, `TZ` into mestro's
                       env file
+                    - [ssh] (feature `ssh`): the authorized-keys
+                      list, the off marker and dropbear's ctl
+                      command — what the web app's SSH card edits
                     - [reset] (feature `wifi-setup`): the factory
                       reset of the device state (settings overlay,
                       pairing PIN); the wifi credentials half stays
@@ -173,18 +176,18 @@ throttling of backlight writes (`Display`) stays with the UI.
 
 Feature flags are unchanged in shape: `desktop`/`linuxkms` on the
 binary, and the capability features `wifi-setup`,
-`audio-output` and `timezone` live on `mestro-os` and
-`mestro-remote` (the endpoint's own gates: the ota upload, the
-audio picker, the timezone picker, the capability hello
-reports) — the binary
+`audio-output`, `timezone`, `ssh` and `backup` live on `mestro-os`
+and `mestro-remote` (the endpoint's own gates: the ota upload, the
+audio picker, the timezone picker, the SSH settings, the backup
+endpoints, the capability hello reports) — the binary
 forwards each (`wifi-setup = ["mestro-os/wifi-setup",
 "mestro-remote/wifi-setup"]`, …) and
 its own features carry the same names. Without them mestro-os
 compiles the base, the display backends, the wifi contract and
 the visexport ring — exactly what the desktop build needs; the
 OS crate's own test/clippy runs are `-p mestro-os --features
-wifi-setup,audio-output,timezone`, the web crate's are
-`-p mestro-remote --features ota,wifi-setup,audio-output,timezone`.
+wifi-setup,audio-output,timezone,ssh,backup`, the web crate's are
+`-p mestro-remote --features ota,wifi-setup,audio-output,timezone,ssh,backup`.
 `mestro-update` adds two of its own: `cli` (default — the
 `mestro-update` binary; mestro-remote opts out and uses the
 library) and `rpi` (the Raspberry Pi firmware boot backend; its

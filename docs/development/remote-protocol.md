@@ -196,7 +196,7 @@ keeps the regular behavior.
 | actor | can do |
 |---|---|
 | no PIN, no cookie | fetch the app shell and assets, nothing else (`401`) |
-| paired | read the effective config **redacted**, write/reset any setting, reset-all, restart, run MA probe/login/players, drive the transport (`ctl`, incl. `vu-select`) and volume, mirror the player views, upload a system image (`ota`), switch the audio output (`audio`), set the timezone (`timezone`, restarts the player), download the diagnostics report |
+| paired | read the effective config **redacted**, write/reset any setting, reset-all, restart, run MA probe/login/players, drive the transport (`ctl`, incl. `vu-select`) and volume, mirror the player views, upload a system image (`ota`), switch the audio output (`audio`), set the timezone (`timezone`, restarts the player), manage the SSH keys and switch (`ssh`), download the diagnostics report |
 | unpaired, from the setup hotspot (peer inside the hotspot subnet, hotspot confirmed up) | wifi ops only (`scan`/`join`/`status`) and `hello` — no settings, no player data, **no pushes**; the socket closes the moment AP mode ends (a successful join leaves it) |
 | on the wire | plaintext HTTP/WS on a trusted LAN — no TLS, treat the LAN as the trust boundary |
 
@@ -229,6 +229,11 @@ Requests carry an `id` (echoed) and a domain-split vocabulary:
 {"id": 15, "op": "timezone", "action": "zones"}
 {"id": 16, "op": "timezone", "action": "set", "zone": "Europe/Berlin"}
 {"id": 17, "op": "timezone", "action": "adopt", "zone": "Europe/Berlin"}
+{"id": 18, "op": "ssh", "action": "status"}
+{"id": 19, "op": "ssh", "action": "add", "key": "ssh-ed25519 AAAA… user@example"}
+{"id": 20, "op": "ssh", "action": "remove", "fingerprint": "SHA256:…"}
+{"id": 21, "op": "ssh", "action": "enable"}
+{"id": 22, "op": "ssh", "action": "disable"}
 ```
 
 `settings` `state` reports the merged config (defaults not
@@ -252,7 +257,7 @@ old wizard bundle):
   "name": "Wohnzimmer",    // the configured MA player name, else the hostname
   "remote_url": "…", "ota": true,
   "capabilities": {"ota": true, "display": true, "wifi": true, "factory_reset": true,
-                   "audio_output": true, "timezone": true}
+                   "audio_output": true, "timezone": true, "ssh": true}
 }}
 ```
 
@@ -394,6 +399,70 @@ is written.
   script sources the file on every start, so the zone also survives
   reboots.
 
+### SSH (feature `ssh`)
+
+The card behind Settings → Device → Advanced → SSH. Paired only
+(like every device op, on the hotspot too) — a paired phone is
+already effectively root. `hello` reports `capabilities.ssh`:
+true only when the build has the feature **and** the ctl command
+exists (a build setting, [contributing](contributing.md#building-for-another-image) "Building
+for another image"); without it every op answers `ssh not available`
+and nothing is touched.
+
+```jsonc
+// → {"id": 18, "op": "ssh", "action": "status"}
+{"id": 18, "ok": true, "data": {
+  "enabled": true,          // the off marker is absent; on needs ≥1 key
+  "running": true,          // dropbear's pid file names a live pid
+  "keys": [
+    {"fingerprint": "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4",
+     "type": "ssh-ed25519", "comment": "user@example"}
+  ],
+  "unknown_lines": 0        // lines in the file that are not keys — kept as written
+}}
+// → {"id": 19, "op": "ssh", "action": "add", "key": "ssh-ed25519 AAAA… user@example"}
+{"id": 19, "ok": true, "data": {"fingerprint": "SHA256:…", "type": "ssh-ed25519", "comment": "user@example"}}
+// → {"id": 20, "op": "ssh", "action": "remove", "fingerprint": "SHA256:BL+1…"}
+{"id": 20, "ok": true, "data": {"removed": "SHA256:BL+1…"}}
+// → {"id": 21, "op": "ssh", "action": "enable"}
+{"id": 21, "ok": true, "data": {"enabled": true}}
+// → {"id": 22, "op": "ssh", "action": "disable"}
+{"id": 22, "ok": true, "data": {"enabled": false}}
+```
+
+The authorized-keys file on the data partition
+(`/data/authorized_keys`) stays the one source of truth: the web
+app edits it, the FAT partition keeps being hand-editable, and
+the backup carries it (plus the off marker,
+`state/mestro/ssh-off`). A changed file is written atomically and
+mirrored to `/root/.ssh/authorized_keys` (mode 0600, dir 0700) —
+dropbear reads it per login, so a new key applies live.
+
+`add` takes one public-key line and validates it strictly: the
+type must be one of `ssh-ed25519`, `ecdsa-sha2-nistp256/384/521`,
+`ssh-rsa`, `sk-ssh-ed25519@openssh.com`,
+`sk-ecdsa-sha2-nistp256@openssh.com`; the base64 blob must decode
+canonically and its embedded type string must match the declared
+type; no options (`command=`, `from=` … — their first token is
+never a bare type), no control characters, no CR/LF inside, lines
+at most 16 KiB; the comment is optional. A duplicate blob is
+refused with its fingerprint, whatever its comment. Lines in the
+file that do not parse (hand-written options) are never touched
+or rewritten — `status` counts them as `unknown_lines`. While
+SSH is on (no off marker) and dropbear is not running, a
+successful `add` starts it; a failed start does not fail the add
+(the key is saved, `status.running` tells).
+
+`remove` takes the fingerprint `status` reports (`ssh-keygen -lf`
+format). Removing the last key while SSH is on stops the daemon —
+an empty list can keep nobody out, and the image would not start
+it at the next boot either.
+
+`enable` needs at least one key, then removes the off marker and
+starts dropbear through the build-setting ctl command (`start`).
+`disable` writes the marker — S02data and S50dropbear honour it
+at the next boot — and stops the daemon (`stop`); the keys stay.
+
 ### Backup and restore (feature `backup`)
 
 One file holds everything a player needs to come back — a new
@@ -526,8 +595,9 @@ still reads and writes the same archive:
   `mestro.env` included
 - `config/mestro/<name>.toml` — the config dir
 - `state/mestro/settings.toml`, `state/mestro/squeezelite.env`,
-  `state/mestro/mestro.env` — the settings overlay and the env
-  files mestro writes
+  `state/mestro/mestro.env`, `state/mestro/ssh-off` — the settings
+  overlay, the env files mestro writes and the SSH off marker (a
+  restore applies the switch: a player switched off stays off)
 - `state/mestro/web-pin` — **only in an encrypted backup**: every
   paired phone's cookie derives from this PIN, and a file holding
   it must never sit around unencrypted — a plain archive that
