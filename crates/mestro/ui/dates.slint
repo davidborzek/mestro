@@ -1,0 +1,149 @@
+// dates in the panel's language: Rust passes numbers (weekday,
+// day, month, the hour), the words come from the catalogue here —
+// so a language switch re-renders them live like every @tr
+export global Dates {
+    // 0 = Monday … 6 = Sunday (chrono's num_days_from_monday)
+    public pure function weekday(day: int) -> string {
+        if day == 0 {
+            return @tr("Monday");
+        }
+        if day == 1 {
+            return @tr("Tuesday");
+        }
+        if day == 2 {
+            return @tr("Wednesday");
+        }
+        if day == 3 {
+            return @tr("Thursday");
+        }
+        if day == 4 {
+            return @tr("Friday");
+        }
+        if day == 5 {
+            return @tr("Saturday");
+        }
+        return @tr("Sunday");
+    }
+
+    // the short form for the standby clock's date line
+    public pure function weekday-short(day: int) -> string {
+        if day == 0 {
+            return @tr("Mon");
+        }
+        if day == 1 {
+            return @tr("Tue");
+        }
+        if day == 2 {
+            return @tr("Wed");
+        }
+        if day == 3 {
+            return @tr("Thu");
+        }
+        if day == 4 {
+            return @tr("Fri");
+        }
+        if day == 5 {
+            return @tr("Sat");
+        }
+        return @tr("Sun");
+    }
+
+    // 1 = January … 12 = December
+    public pure function month(month: int) -> string {
+        if month == 1 {
+            return @tr("January");
+        }
+        if month == 2 {
+            return @tr("February");
+        }
+        if month == 3 {
+            return @tr("March");
+        }
+        if month == 4 {
+            return @tr("April");
+        }
+        if month == 5 {
+            return @tr("May");
+        }
+        if month == 6 {
+            return @tr("June");
+        }
+        if month == 7 {
+            return @tr("July");
+        }
+        if month == 8 {
+            return @tr("August");
+        }
+        if month == 9 {
+            return @tr("September");
+        }
+        if month == 10 {
+            return @tr("October");
+        }
+        if month == 11 {
+            return @tr("November");
+        }
+        return @tr("December");
+    }
+
+    public pure function month-short(month: int) -> string {
+        if month == 1 {
+            return @tr("Jan");
+        }
+        if month == 2 {
+            return @tr("Feb");
+        }
+        if month == 3 {
+            return @tr("Mar");
+        }
+        if month == 4 {
+            return @tr("Apr");
+        }
+        if month == 5 {
+            return @tr("May (short)" => "May");
+        }
+        if month == 6 {
+            return @tr("Jun");
+        }
+        if month == 7 {
+            return @tr("Jul");
+        }
+        if month == 8 {
+            return @tr("Aug");
+        }
+        if month == 9 {
+            return @tr("Sep");
+        }
+        if month == 10 {
+            return @tr("Oct");
+        }
+        if month == 11 {
+            return @tr("Nov");
+        }
+        return @tr("Dec");
+    }
+
+    // the hub's greeting by the hour
+    public pure function greeting(hour: int) -> string {
+        if hour >= 5 && hour <= 11 {
+            return @tr("Good morning");
+        }
+        if hour >= 12 && hour <= 17 {
+            return @tr("Good afternoon");
+        }
+        if hour >= 18 && hour <= 22 {
+            return @tr("Good evening");
+        }
+        return @tr("Good night");
+    }
+
+    // "FRIDAY, 2. JANUARY" — the order is the catalogue's
+    public pure function long-date(day: int, wd: int, mo: int) -> string {
+        return @tr("{0}, {1}. {2}", weekday(wd), day, month(mo)).to-uppercase();
+    }
+
+    // "FRI 02 JAN" for the standby clock
+    public pure function short-date(day: int, wd: int, mo: int) -> string {
+        return @tr("{0} {1} {2}", weekday-short(wd), (day < 10 ? "0" : "") + day, month-short(mo)).to-uppercase();
+    }
+}

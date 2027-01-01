@@ -14,7 +14,8 @@ import {
   type Capabilities,
   type ValueTexts,
 } from "./settingsSchema";
-import { t, tf, type Key } from "./i18n.svelte";
+import { applyDeviceLanguage, t, tf, type Key } from "./i18n.svelte";
+import { deviceLanguageOf } from "./languageAdopt";
 import { localizeProviderStatus, PROVIDER_DETAILS } from "./maConnection";
 import { route } from "./router.svelte";
 import {
@@ -144,7 +145,7 @@ export function pageFacts(): PageFacts {
 }
 
 // the fixed pages' own title keys
-const FIXED_PAGE_TITLES: Record<Exclude<FixedBlock, "timezone">, Key> = {
+const FIXED_PAGE_TITLES: Record<Exclude<FixedBlock, "timezone" | "browser-language">, Key> = {
   audio: "audio.section",
   connection: "ma.section",
   wifi: "wifi.title",
@@ -168,7 +169,10 @@ export function sectionTitleOf(id: string | null): string {
     }
     if (page.id === "system") return t("settings.page.system");
     const kind = pageFixedBlocks(page)[0];
-    return kind && kind !== "timezone" ? t(FIXED_PAGE_TITLES[kind]) : t("settings.title");
+    // blocks without a title of their own (a card on a titled page)
+    // fall back like an unknown page
+    const titled = kind !== null && kind !== "timezone" && kind !== "browser-language";
+    return titled ? t(FIXED_PAGE_TITLES[kind]) : t("settings.title");
   }
   const section = settingsStore.schema?.sections.find((candidate) => candidate.id === id);
   return section ? sectionTitle(section.title, section.id) : t("settings.title");
@@ -186,8 +190,16 @@ export function selectedSectionTitle(): string {
   return sectionTitleOf(route.section);
 }
 
+// every state that lands (load, push refetch, write reply) also
+// re-applies the device language: a change on the panel or in
+// another browser shows up live
+function acceptState(state: StateData): void {
+  settingsStore.state = state;
+  applyDeviceLanguage(deviceLanguageOf(state));
+}
+
 async function refetchState(): Promise<void> {
-  settingsStore.state = await socket.send<StateData>({ op: "settings", action: "state" });
+  acceptState(await socket.send<StateData>({ op: "settings", action: "state" }));
 }
 
 async function refetchSchema(): Promise<void> {
@@ -198,7 +210,7 @@ async function refetchSchema(): Promise<void> {
 // (an older server) falls back to a read
 async function applyReply(reply: unknown): Promise<void> {
   if (reply && typeof reply === "object" && "effective" in reply) {
-    settingsStore.state = reply as StateData;
+    acceptState(reply as StateData);
   } else {
     await refetchState();
   }

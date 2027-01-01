@@ -7,6 +7,7 @@ import {
   formatValue,
   hasPreviews,
   percentToShown,
+  prefersDropdown,
   readPath,
   sectionSummary,
   standbySummary,
@@ -489,4 +490,14 @@ test("hasPreviews detects thumbnail options", () => {
     kind: { type: "number", min: 1, max: 100, step: 1, unit: "%" },
   };
   expect(hasPreviews(number)).toBe(false);
+});
+
+test("prefersDropdown picks the language-like fields", () => {
+  expect(prefersDropdown("ui.language")).toBe(true);
+  expect(prefersDropdown("ui.osk_layout")).toBe(true);
+  expect(prefersDropdown("general.language")).toBe(true);
+  expect(prefersDropdown("language")).toBe(true);
+  expect(prefersDropdown("ui.rail")).toBe(false);
+  expect(prefersDropdown("display.brightness")).toBe(false);
+  expect(prefersDropdown("theme.language-mode")).toBe(false);
 });

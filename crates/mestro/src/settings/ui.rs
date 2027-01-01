@@ -137,6 +137,7 @@ pub fn sync_theme_ui(ui: &Mestro, handle: &Handle, effective: &config::Config) {
     );
     ui.set_ui_auto_open(effective.ui.auto_open_now_playing);
     ui.set_ui_osk(effective.ui.osk_layout.as_str().into());
+    ui.set_ui_language(effective.ui.language.as_str().into());
     ui.set_bg_blurred(effective.background.blurred_cover);
     // clock
     // the gallery previews come from main (it owns the compiled
@@ -209,6 +210,7 @@ pub fn sync_theme_ui(ui: &Mestro, handle: &Handle, effective: &config::Config) {
     ui.set_ui_rail_overridden(is("ui.rail"));
     ui.set_ui_auto_open_overridden(is("ui.auto_open_now_playing"));
     ui.set_ui_osk_overridden(is("ui.osk_layout"));
+    ui.set_ui_language_overridden(is("ui.language"));
     ui.set_bg_blurred_overridden(is("background.blurred_cover"));
     ui.set_clock_style_overridden(is("clock.style"));
     ui.set_hub_look_overridden(is("hub.layout"));
@@ -218,6 +220,10 @@ pub fn sync_theme_ui(ui: &Mestro, handle: &Handle, effective: &config::Config) {
     ui.set_osd_volume_position_overridden(is("osd.volume-position"));
     ui.set_osd_toast_duration_overridden(is("osd.toast-duration"));
     ui.set_osd_volume_duration_overridden(is("osd.volume-duration"));
+    // the panel language follows [ui] language live: Slint
+    // re-evaluates every @tr binding on the switch. "" (not
+    // chosen yet) and "en" select the English source
+    let _ = slint::select_bundled_translation(effective.ui.language.as_str());
 }
 
 fn anchor_name(a: config::OsdAnchor) -> &'static str {

@@ -5,6 +5,12 @@ import { Theme, Icon, Icons } from "common.slint";
 // input outside its own bounds.
 export component ConnectionBanner inherits Rectangle {
     in property <string> status-text;
+    // the failure as data — kind picks the sentence, detail fills
+    // it; the player notice renders from the unavailable player's
+    // own name. Anything else falls back to the raw text.
+    in property <string> failure-kind: "";
+    in property <string> failure-detail: "";
+    in property <string> player-unavailable-name: "";
     callback open-settings();
 
     height: 48px;
@@ -33,7 +39,13 @@ export component ConnectionBanner inherits Rectangle {
         }
 
         Text {
-            text: root.status-text;
+            text: root.failure-kind == "unreachable"
+                ? @tr("Music Assistant unreachable: {}", root.failure-detail)
+                : root.failure-kind == "auth"
+                ? @tr("Music Assistant: {}", root.failure-detail)
+                : root.player-unavailable-name != ""
+                ? @tr("Player \u{201c}{}\u{201d} is unavailable in Music Assistant", root.player-unavailable-name)
+                : root.status-text;
             font-size: 13px;
             color: Theme.text;
             overflow: elide;

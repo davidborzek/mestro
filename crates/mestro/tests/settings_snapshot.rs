@@ -135,6 +135,10 @@ fn settings_pages() {
     let nav = Navigation::new();
     nav.go(&ui, Page::Settings);
     ui.show().unwrap();
+    // MESTRO_SNAPSHOT_LANG=de shoots the pages in German
+    if let Ok(lang) = std::env::var("MESTRO_SNAPSHOT_LANG") {
+        slint::select_bundled_translation(&lang).unwrap();
+    }
     shot(&window, &dir.join("settings-0-index.png"));
 
     for (sub, name) in [
@@ -146,6 +150,7 @@ fn settings_pages() {
         (12, "osd"),
         (7, "connection"),
         (13, "remote-setup"),
+        (15, "general"),
         (3, "about"),
     ] {
         nav.go(&ui, Page::Settings);

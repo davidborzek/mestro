@@ -5,6 +5,9 @@ export type SettingsOp =
   | { action: "state" }
   | { action: "schema" }
   | { action: "set"; key: string; value: unknown }
+  // written only while the key has no chosen value (unset/empty);
+  // the reply is the state either way
+  | { action: "adopt"; key: string; value: unknown }
   | { action: "reset"; key: string }
   | { action: "reset-all" }
   | { action: "restart" }

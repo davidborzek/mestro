@@ -17,23 +17,6 @@ pub fn is_trustworthy(year: i32, build_year: i32) -> bool {
     year >= build_year
 }
 
-/// the hub's greeting word and date line for one instant: nothing
-/// but the player name while the time is not trustworthy (a
-/// "Good night" over a 1970 date would contradict the placeholder)
-pub fn hub_lines(now: NaiveDateTime, build_year: i32, player: &str) -> (String, String) {
-    if !is_trustworthy(now.year(), build_year) {
-        return (String::new(), player.to_string());
-    }
-    let greeting = match now.hour() {
-        5..=11 => "Good morning",
-        12..=17 => "Good afternoon",
-        18..=22 => "Good evening",
-        _ => "Good night",
-    };
-    let date = now.format("%A, %d. %B").to_string().to_uppercase();
-    (greeting.to_string(), format!("{date} · {player}"))
-}
-
 /// the clock values every face receives for one instant
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClockValues {
@@ -42,7 +25,16 @@ pub struct ClockValues {
     pub hour: i32,
     pub minute: i32,
     pub time_label: String,
+    /// the English date line for runtime skins (custom faces are
+    /// user content, untranslated); the built-in UI names the date
+    /// from `day`/`weekday`/`month` in its own language
     pub date_label: String,
+    /// day of the month, 0 while the time is not trustworthy
+    pub day: i32,
+    /// 0 = Monday … 6 = Sunday
+    pub weekday: i32,
+    /// 1 = January … 12 = December
+    pub month: i32,
 }
 
 impl ClockValues {
@@ -60,6 +52,9 @@ impl ClockValues {
                 minute: now.minute() as i32,
                 time_label: now.format("%H:%M").to_string(),
                 date_label: now.format("%a %d %b").to_string().to_uppercase(),
+                day: now.day() as i32,
+                weekday: now.weekday().num_days_from_monday() as i32,
+                month: now.month() as i32,
             }
         } else {
             Self {
@@ -68,6 +63,9 @@ impl ClockValues {
                 minute: 0,
                 time_label: PLACEHOLDER.to_string(),
                 date_label: String::new(),
+                day: 0,
+                weekday: 0,
+                month: 1,
             }
         }
     }
@@ -114,6 +112,9 @@ mod tests {
                 minute: 5,
                 time_label: "07:05".into(),
                 date_label: "SAT 21 NOV".into(),
+                day: 21,
+                weekday: 5,
+                month: 11,
             }
         );
     }
@@ -129,6 +130,9 @@ mod tests {
                 minute: 0,
                 time_label: "--:--".into(),
                 date_label: String::new(),
+                day: 0,
+                weekday: 0,
+                month: 1,
             }
         );
     }
@@ -140,31 +144,6 @@ mod tests {
         let after = ClockValues::at_with(at(2026, 11, 21, 14, 30), 2026);
         assert!(!before.valid && after.valid);
         assert_eq!(after.time_label, "14:30");
-    }
-
-    #[test]
-    fn the_hub_greets_by_the_hour_only_with_a_trusted_time() {
-        let morning = hub_lines(at(2026, 11, 21, 7, 0), 2026, "Wohnzimmer");
-        assert_eq!(
-            morning,
-            (
-                "Good morning".to_string(),
-                "SATURDAY, 21. NOVEMBER · Wohnzimmer".to_string()
-            )
-        );
-        for (hour, word) in [
-            (12, "Good afternoon"),
-            (18, "Good evening"),
-            (23, "Good night"),
-            (3, "Good night"),
-        ] {
-            assert_eq!(hub_lines(at(2026, 11, 21, hour, 0), 2026, "p").0, word);
-        }
-        // before NTP: no greeting, no date, just the player
-        assert_eq!(
-            hub_lines(at(1970, 1, 1, 0, 0), 2026, "Wohnzimmer"),
-            (String::new(), "Wohnzimmer".to_string())
-        );
     }
 
     #[test]

@@ -1,12 +1,22 @@
 import { Theme, Icon, Icons } from "common.slint";
 
+// one transient toast, as data: the kind names the sentence,
+// the fields its data — the layer renders it in the UI language
+// (Rust hands over structure, never text)
+export struct ToastData {
+    kind: string,
+    title: string,
+    artist: string,
+    count: int,
+}
+
 // transient notifications floating above everything: toasts
 // (queue adds) top center, the volume OSD bottom center. Rust
 // drives visibility with hide timers — the layer only animates.
 // Both use the glass tile language of the sheets.
 export component OsdLayer inherits Rectangle {
     in property <bool> toast-visible: false;
-    in property <string> toast-text;
+    in property <ToastData> toast: { kind: "", title: "", artist: "", count: 0 };
     in property <bool> osd-visible: false;
     in property <int> osd-level: 50;
     // anchors: 0 top, 1 bottom, 2 left, 3 right, 4 center
@@ -43,7 +53,18 @@ export component OsdLayer inherits Rectangle {
         }
 
         toast-line := Text {
-            text: root.toast-text;
+            // the kind picks the sentence, the fields fill it —
+            // every text runs through @tr so a language switch
+            // re-renders even a toast that is up right now
+            text: root.toast.kind == "playing" ? @tr("Playing")
+                : root.toast.kind == "paused" ? @tr("Paused")
+                : root.toast.kind == "track" ? @tr("{} — {}", root.toast.title, root.toast.artist)
+                : root.toast.kind == "queue" && root.toast.count > 0 ? @tr("{} — {} (+{})", root.toast.title, root.toast.artist, root.toast.count)
+                : root.toast.kind == "queue" ? @tr("{} — {}", root.toast.title, root.toast.artist)
+                : root.toast.kind == "save-failed" ? @tr("Could not save settings")
+                : root.toast.kind == "config-problems" && root.toast.count == 1 ? @tr("Config: 1 setting ignored — see Settings")
+                : root.toast.kind == "config-problems" ? @tr("Config: {} settings ignored — see Settings", root.toast.count)
+                : "";
             font-size: 14px;
             color: Theme.text;
             x: 48px;

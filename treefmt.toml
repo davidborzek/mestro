@@ -15,6 +15,7 @@ excludes = [
   "output/**",
   "crates/mestro/src/settings/schema-golden.json",
   "web/src/lib/mockSchema.json",
+  "web/src/lib/strings.generated.ts",
   "web/node_modules/**",
   "web/dist/**",
 ]

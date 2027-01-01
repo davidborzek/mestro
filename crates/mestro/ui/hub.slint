@@ -17,7 +17,9 @@ export struct HubEntryData {
 // touch screen
 component HubCard inherits Rectangle {
     in property <Icon> icon;
-    in property <string> label;
+    // the entry's kind names it (0 library, 1 search, 2 settings,
+    // 3 standby): the label is translated here, not built in Rust
+    in property <int> kind;
     callback clicked();
 
     border-radius: 18px;
@@ -44,7 +46,10 @@ component HubCard inherits Rectangle {
         }
 
         Text {
-            text: root.label;
+            text: root.kind == 0 ? @tr("LIBRARY")
+                : root.kind == 1 ? @tr("SEARCH")
+                : root.kind == 2 ? @tr("SETTINGS")
+                : @tr("STANDBY");
             font-size: 10px;
             letter-spacing: 2px;
             color: ta.has-hover ? Theme.text : Theme.text-dim;
@@ -56,7 +61,7 @@ component HubCard inherits Rectangle {
 // one hub list row: index, big letterspaced word, chevron —
 // full width touch target, hairline below
 component HubRow inherits Rectangle {
-    in property <string> label;
+    in property <int> kind;
     in property <string> index;
     in property <Icon> icon;
     // supplied by the caller: the share of the available height
@@ -100,7 +105,10 @@ component HubRow inherits Rectangle {
         }
 
         Text {
-            text: root.label;
+            text: root.kind == 0 ? @tr("LIBRARY")
+                : root.kind == 1 ? @tr("SEARCH")
+                : root.kind == 2 ? @tr("SETTINGS")
+                : @tr("STANDBY");
             font-size: root.compact ? 22px : 30px;
             font-weight: 250;
             letter-spacing: root.compact ? 4px : 6px;
@@ -173,7 +181,7 @@ export component HubPage inherits Rectangle {
 
             for e[i] in root.entries: HubCard {
                 icon: e.icon;
-                label: e.label;
+                kind: e.kind;
                 clicked => {
                     root.entry-activated(e.kind);
                 }
@@ -195,7 +203,7 @@ export component HubPage inherits Rectangle {
                     row-height: root.compact ? 48px : 72px;
                     index: e.index-label;
                     icon: e.icon;
-                    label: e.label;
+                    kind: e.kind;
                     clicked => {
                         root.entry-activated(e.kind);
                     }

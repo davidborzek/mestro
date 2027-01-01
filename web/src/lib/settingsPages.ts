@@ -27,8 +27,12 @@ export type FixedBlock =
   | "restart"
   | "about"
   | "advanced"
-  // the timezone card on the System page (capability-gated there)
-  | "timezone";
+  // the timezone card on the General page (capability-gated there)
+  | "timezone"
+  // the per-browser language override on the General page — a web
+  // client's own row, no device setting behind it; it renders inside
+  // the schema box, right after the device language
+  | "browser-language";
 
 // a fixed block may need a capability of its own (Update needs
 // `ota`): on a merged page the block drops out, the page stays
@@ -73,13 +77,18 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   // Connection
   page("connection", "connection", "ma", [fixed("connection")]),
   page("wifi", "connection", "wifi", [fixed("wifi")], ["wifi"]),
-  // Device: System gathers the things you do to the player (update,
-  // backup, time zone, restart and reset), About what it is,
-  // Advanced the rest
+  // Device: General first (language, keyboard and this browser's
+  // own language, plus the player's time zone), System gathers the
+  // things you do to the player (update, backup, restart and reset),
+  // About what it is, Advanced the rest
+  page("general", "device", "globe", [
+    schema("general"),
+    fixed("browser-language"),
+    fixed("timezone"),
+  ]),
   page("system", "device", "restart", [
     fixed("update", "ota"),
     fixed("backup", "backup"),
-    fixed("timezone"),
     fixed("restart"),
   ]),
   page("about", "device", "info", [fixed("about")]),

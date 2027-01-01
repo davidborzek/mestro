@@ -1,6 +1,49 @@
 {
   "sections": [
     {
+      "id": "general",
+      "title": "General",
+      "icon": "language",
+      "fields": [
+        {
+          "key": "ui.language",
+          "label": "Language",
+          "help": "The panel and the web app follow this language.",
+          "kind": {
+            "type": "choice",
+            "options": [
+              {
+                "value": "de",
+                "label": "German"
+              },
+              {
+                "value": "en",
+                "label": "English"
+              }
+            ]
+          }
+        },
+        {
+          "key": "ui.osk_layout",
+          "label": "Keyboard layout",
+          "help": "The on-screen keyboard for search: German is QWERTZ, English QWERTY.",
+          "kind": {
+            "type": "choice",
+            "options": [
+              {
+                "value": "de",
+                "label": "de"
+              },
+              {
+                "value": "en",
+                "label": "en"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "now-playing",
       "title": "Now Playing",
       "icon": "music_note",
@@ -303,24 +346,6 @@
           "help": "Switches to Now Playing by itself as soon as music starts.",
           "kind": {
             "type": "bool"
-          }
-        },
-        {
-          "key": "ui.osk_layout",
-          "label": "Keyboard layout",
-          "help": "The on-screen keyboard for search: de is QWERTZ, en is QWERTY.",
-          "kind": {
-            "type": "choice",
-            "options": [
-              {
-                "value": "de",
-                "label": "de"
-              },
-              {
-                "value": "en",
-                "label": "en"
-              }
-            ]
           }
         },
         {

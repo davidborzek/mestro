@@ -56,18 +56,18 @@ export component NowPlayingSettings inherits VerticalLayout {
         spacing: 8px;
 
         SectionLabel {
-            label: ("LAYOUT");
+            label: @tr("LAYOUT");
         }
 
         PickerRow {
-            label: ("Layout");
+            label: @tr("Layout");
             key: "now-playing.layout";
             value: root.np-layout == 1 ? "fullbleed" : "side";
             overridden: root.np-layout-overridden;
             open => {
                 root.request-picker({
                     key: "now-playing.layout",
-                    title: "Layout",
+                    title: @tr("Layout"),
                     options: ["side", "fullbleed"],
                     selected: root.np-layout,
                     is-bool: false
@@ -105,25 +105,25 @@ export component NowPlayingSettings inherits VerticalLayout {
         }
 
         SettingsRow {
-            label: ("Font");
+            label: @tr("Font");
             clicked => {
                 root.push-subview(2);
             }
         }
 
         SectionLabel {
-            label: ("METER");
+            label: @tr("METER");
         }
 
         PickerRow {
-            label: ("Meter");
+            label: @tr("Meter");
             key: "now-playing.inline-vu";
             value: root.meter-name;
             overridden: root.np-inline-vu-overridden;
             open => {
                 root.request-picker({
                     key: "now-playing.inline-vu",
-                    title: "Meter",
+                    title: @tr("Meter"),
                     options: ["off", "led", "thin", "matrix"],
                     selected: root.np-inline-vu,
                     is-bool: false

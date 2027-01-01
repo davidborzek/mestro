@@ -13,11 +13,13 @@ export enum MenuAction {
     goto_album,
 }
 
-// one action of the bottom sheet — Rust composes the list and
-// dispatches on the id, the sheet only renders
+// one action of the bottom sheet — Rust composes the list
+// (the typed id plus the data its text needs: the artist or
+// album name), the sheet renders the sentence with @tr and
+// dispatches on the id
 export struct SheetAction {
     id: MenuAction,
-    label: string,
+    detail: string,
     icon: Icon,
 }
 
@@ -27,6 +29,30 @@ export struct SheetAction {
 export component ActionSheet inherits BottomSheet {
     in property <[SheetAction]> actions;
     callback trigger(MenuAction);
+
+    // the action's line in the UI language: the id names the
+    // sentence, the detail ("" = none) fills its data
+    public pure function action-text(action: SheetAction) -> string {
+        if action.id == MenuAction.play_now {
+            return @tr("Play now");
+        }
+        if action.id == MenuAction.play_shuffled {
+            return @tr("Shuffle play");
+        }
+        if action.id == MenuAction.play_next {
+            return @tr("Play next");
+        }
+        if action.id == MenuAction.add_to_queue {
+            return @tr("Add to queue");
+        }
+        if action.id == MenuAction.remove {
+            return @tr("Remove from queue");
+        }
+        if action.id == MenuAction.goto_artist {
+            return action.detail == "" ? @tr("Go to artist") : @tr("Go to artist · {}", action.detail);
+        }
+        return action.detail == "" ? @tr("Go to album") : @tr("Go to album · {}", action.detail);
+    }
 
     // 44px rows, 6px gaps, the paddings of the rows layout
     content-height: 34px + 50px * root.actions.length;
@@ -65,7 +91,9 @@ export component ActionSheet inherits BottomSheet {
                 }
 
                 Text {
-                    text: action.label;
+                    // the id picks the sentence, the detail fills
+                    // its data (the artist or album name)
+                    text: root.action-text(action);
                     font-size: 15px;
                     color: Theme.text;
                     vertical-alignment: center;

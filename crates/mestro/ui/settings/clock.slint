@@ -134,7 +134,7 @@ export component ClockSettings inherits VerticalLayout {
         open => {
             root.request-picker({
                 key: "clock.background.source",
-                title: "Background",
+                title: @tr("Background"),
                 options: ["black", "cover", "folder"],
                 selected: root.bg-source == "cover" ? 1 : (root.bg-source == "folder" ? 2 : 0),
                 is-bool: false,

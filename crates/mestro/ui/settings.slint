@@ -9,6 +9,7 @@ import {
 } from "settings/widgets.slint";
 import { NowPlayingSettings } from "settings/nowplaying.slint";
 import { AboutView } from "settings/about.slint";
+import { GeneralSettings } from "settings/general.slint";
 import { ThemeUiSettings } from "settings/theme.slint";
 import { ClockSettings, ClockPreview } from "settings/clock.slint";
 import { DisplaySettings } from "settings/display.slint";
@@ -23,9 +24,10 @@ import { VuSettings, VuListEntry } from "settings/vu.slint";
 // every effective value and override flag here; edits go out
 // through set-num/set-text/set-bool/reset-value and the list
 // editors. The subpages live in settings/: widgets.slint
-// (shared primitives), nowplaying.slint, theme.slint, about.slint.
+// (shared primitives), nowplaying.slint, theme.slint, general.slint,
+// about.slint.
 // The router owns the view (0 index, 1 now-playing, 2 fonts,
-// 3 about, 4 controls, 5 quality, 6 theme+ui).
+// 3 about, 4 controls, 5 quality, 6 theme+ui, 15 general).
 //
 // One generic option sheet serves every picker: subpages call
 // request-picker(key, title, options, selected, is-bool) — the
@@ -99,6 +101,9 @@ export component SettingsView {
     in property <string> conn-player: "";
     in property <bool> conn-token-set: false;
     in property <string> provider-status: "";
+    in property <string> provider-failure-kind: "";
+    in property <string> provider-failure-detail: "";
+    in property <string> player-unavailable-name: "";
     // remote setup wizard URL incl. pairing PIN
     in property <string> remote-url: "";
     in property <image> remote-qr;
@@ -140,6 +145,8 @@ export component SettingsView {
     in property <bool> theme-variant-overridden: false;
     in property <bool> ui-rail-overridden: false;
     in property <bool> ui-auto-open-overridden: false;
+    in property <string> ui-language: "";
+    in property <bool> ui-language-overridden: false;
     in property <bool> ui-osk-overridden: false;
     in property <bool> bg-blurred-overridden: false;
     // the list editors: Rust owns the membership/order arithmetic
@@ -467,6 +474,15 @@ export component SettingsView {
                 }
 
                 SettingsRow {
+                    label: @tr("General");
+                    detail: @tr("Language and keyboard");
+                    icon: Icon.language;
+                    clicked => {
+                        root.push-subview(15);
+                    }
+                }
+
+                SettingsRow {
                     label: @tr("Now Playing");
                     detail: @tr("Layout, buttons, quality line, fonts");
                     icon: Icon.music-note;
@@ -477,7 +493,7 @@ export component SettingsView {
 
                 SettingsRow {
                     label: @tr("Theme & UI");
-                    detail: @tr("Colors, rail, keyboard");
+                    detail: @tr("Colors, rail, backdrop");
                     icon: Icon.palette;
                     clicked => {
                         root.push-subview(6);
@@ -607,19 +623,30 @@ export component SettingsView {
                 theme-variant: root.theme-variant;
                 ui-rail: root.ui-rail;
                 ui-auto-open: root.ui-auto-open;
-                ui-osk: root.ui-osk;
                 bg-blurred: root.bg-blurred;
                 theme-palette-overridden: root.theme-palette-overridden;
                 theme-variant-overridden: root.theme-variant-overridden;
                 ui-rail-overridden: root.ui-rail-overridden;
                 ui-auto-open-overridden: root.ui-auto-open-overridden;
-                ui-osk-overridden: root.ui-osk-overridden;
                 bg-blurred-overridden: root.bg-blurred-overridden;
                 request-picker(req) => {
                     root.request-picker(req);
                 }
                 set-bool(k, v) => {
                     root.set-bool(k, v);
+                }
+                reset-value(k) => {
+                    root.reset-value(k);
+                }
+            }
+
+            if root.view == 15: GeneralSettings {
+                ui-language: root.ui-language;
+                ui-osk: root.ui-osk;
+                ui-language-overridden: root.ui-language-overridden;
+                ui-osk-overridden: root.ui-osk-overridden;
+                request-picker(req) => {
+                    root.request-picker(req);
                 }
                 reset-value(k) => {
                     root.reset-value(k);
@@ -772,6 +799,9 @@ export component SettingsView {
                 conn-player: root.conn-player;
                 conn-token-set: root.conn-token-set;
                 provider-status: root.provider-status;
+                provider-failure-kind: root.provider-failure-kind;
+                provider-failure-detail: root.provider-failure-detail;
+                player-unavailable-name: root.player-unavailable-name;
                 remote-url: root.remote-url;
                 reset-connection => {
                     root.conn-reset-sheet = true;

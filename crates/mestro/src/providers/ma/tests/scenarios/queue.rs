@@ -6,12 +6,26 @@ use super::harness::{
 use crate::player::state::{PlayerUpdate, Toast};
 use crate::providers::RepeatMode;
 
+/// the toast as its English rendering — the UI layer composes
+/// the same text in its own language
 fn toast(update: &PlayerUpdate) -> String {
     match &update.toast {
         None => "-".into(),
-        Some(Toast::Transport(text)) => format!("transport: {text}"),
-        Some(Toast::Track(text)) => format!("track: {text}"),
-        Some(Toast::Queue(text)) => format!("queue: {text}"),
+        Some(Toast::Transport(playing)) => {
+            format!("transport: {}", if *playing { "Playing" } else { "Paused" })
+        }
+        Some(Toast::Track { title, artist }) => format!("track: {title} — {artist}"),
+        Some(Toast::Queue {
+            title,
+            artist,
+            more,
+        }) => {
+            if *more > 0 {
+                format!("queue: {title} — {artist} (+{more})")
+            } else {
+                format!("queue: {title} — {artist}")
+            }
+        }
     }
 }
 
@@ -114,7 +128,7 @@ fn queue_additions_toast_only_after_the_first_snapshot() {
     assert!(s
         .published()
         .iter()
-        .all(|u| !matches!(u.toast, Some(Toast::Queue(_)))));
+        .all(|u| !matches!(u.toast, Some(Toast::Queue { .. }))));
     let d = item("d", "Group Four", "Massive Attack", 200);
     let e = item("e", "Exchange", "Massive Attack", 200);
     s.queue_items(&[a(), b(), c(), d.clone()], 0);

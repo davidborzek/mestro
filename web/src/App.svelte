@@ -10,6 +10,7 @@
   import { WIFI_SETTINGS_PATH } from "./lib/router";
   import { ctl } from "./lib/commands";
   import { optimistic } from "./lib/optimistic.svelte";
+  import { pageTitle } from "./lib/pageTitle";
   import Pair from "./pages/Pair.svelte";
   import Setup from "./pages/setup/Setup.svelte";
   import Wifi from "./pages/setup/Wifi.svelte";
@@ -68,6 +69,29 @@
   );
 
   const playerName = $derived(remoteState.player.name || device.app);
+
+  // the tab title follows the page and the language: the pair gate
+  // and the wizard name themselves, settings their open section
+  const titlePage = $derived(
+    !paired
+      ? inWifiSetup
+        ? sectionTitleOf("wifi")
+        : t("pair.title")
+      : inWifiSetup
+        ? sectionTitleOf("wifi")
+        : !configured
+          ? t("setup.title")
+          : inSettings
+            ? route.section !== null
+              ? selectedSectionTitle()
+              : t("settings.title")
+            : t("nav.remote"),
+  );
+  $effect(() => {
+    // dev: `?measure` writes its report into the title instead
+    if (new URLSearchParams(location.search).has("measure")) return;
+    document.title = pageTitle({ page: titlePage, player: paired ? playerName : "" });
+  });
   // the power flip shows on tap; the push (or the 3 s fallback)
   // settles it
   const kioskOn = $derived(Boolean(optimistic.pick("standby-toggle", remoteState.player.powered)));

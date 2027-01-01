@@ -53,6 +53,13 @@ export function hasPreviews(field: Field): boolean {
   return field.kind.options.some((option) => !!option.preview);
 }
 
+// language-like fields always open the dropdown (select look)
+// instead of the segmented control, however few options there
+// are: the language list grows over time
+export function prefersDropdown(key: string): boolean {
+  return /(^|\.)(language|osk_layout)$/.test(key);
+}
+
 export function percentToShown(value: unknown, max = 1): number {
   const stored = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(stored)) return 0;

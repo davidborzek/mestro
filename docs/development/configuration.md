@@ -57,7 +57,7 @@ set the device up again on purpose.
 | `[display]` | backlight brightness and standby dimming |
 | `[music-assistant]` | server URL, player, access token |
 | `[theme]` | accent: fixed amber or following the cover art |
-| `[ui]` | nav rail style, on-screen keyboard layout, auto-open now playing |
+| `[ui]` | the language, nav rail style, on-screen keyboard layout, auto-open now playing |
 | `[background]` | blurred cover behind the views |
 | `[now-playing]` | layout, inline meter, quality line, transport buttons, fonts |
 | `[hub]` | home screen layout and the order of its destinations |
@@ -107,6 +107,19 @@ url = "ws://ma.example.com:8095/ws"
 player = "Living Room"      # empty = the device's own squeezelite, else the first playing/available player
 # token = "…"               # usually written by the web app
 ```
+
+### `[ui]`
+
+```toml
+[ui]
+language = "en"         # "en" | "de" — the panel and the web app follow it; the
+                        # setup wizard adopts the phone's language while it was never set
+osk_layout = "en"       # the search keyboard: de = QWERTZ, en = QWERTY
+```
+
+The remaining keys (`rail`, `auto_open_now_playing`) are plain
+toggles on the same settings pages — no nuances worth a line
+here.
 
 ### `[clock]`
 
@@ -174,7 +187,7 @@ power-save = false            # off by default — the latency spikes
 
 ### `[system]`
 
-The timezone picker (web app → Settings → System; player images
+The timezone picker (web app → Settings → General; player images
 built with the `timezone` feature). `timezone` is an IANA zone
 name and a normal device setting: **empty means never chosen** —
 the first paired browser may still set it (see

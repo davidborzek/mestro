@@ -11,5 +11,5 @@
     "sourceMap": false,
     "types": ["svelte", "vite/client", "bun-types"]
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.svelte", "scripts/**/*.ts", "vite.config.ts"]
 }

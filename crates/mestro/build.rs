@@ -50,10 +50,30 @@ fn main() {
     walk(std::path::Path::new("ui"));
     walk(std::path::Path::new("skins"));
 
-    // the same edition as SLINT_EDITION in src/vu/mod.rs
+    // the slint compiler embeds the bundled translations: the
+    // single catalogue lives in i18n/ at the repository root, the
+    // gettext layout slint expects (<lang>/LC_MESSAGES/<crate>.po)
+    // is materialized into OUT_DIR (cargo never watches OUT_DIR
+    // itself — the rerun-if-changed pins the source catalogue)
+    let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let translations_dir = out_dir.join("translations");
+    let de_dir = translations_dir.join("de").join("LC_MESSAGES");
+    std::fs::create_dir_all(&de_dir).unwrap();
+    let catalogue = std::path::Path::new("../../i18n/de.po");
+    println!("cargo:rerun-if-changed={}", catalogue.display());
+    std::fs::copy(catalogue, de_dir.join("mestro.po")).unwrap();
+
+    // the same edition as SLINT_EDITION in src/vu/mod.rs; no default
+    // translation context — one catalogue entry per English string
+    // (an explicit @tr("ctx" => "…") opts a call site back in;
+    // the extractor needs --no-default-translation-context, see
+    // docs/development/contributing.md)
     slint_build::compile_with_config(
         "ui/mestro.slint",
-        slint_build::CompilerConfiguration::new().with_edition((1, 19)),
+        slint_build::CompilerConfiguration::new()
+            .with_edition((1, 19))
+            .with_default_translation_context(slint_build::DefaultTranslationContext::None)
+            .with_bundled_translations(translations_dir),
     )
     .unwrap();
 

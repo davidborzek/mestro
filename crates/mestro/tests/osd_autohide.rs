@@ -27,6 +27,14 @@ fn advance(clock: &Cell<Duration>, ms: u64) {
     slint::platform::update_timers_and_animations();
 }
 
+/// any toast drives the hide timers the same way
+fn playing() -> mestro::ToastData {
+    mestro::ToastData {
+        kind: "playing".into(),
+        ..Default::default()
+    }
+}
+
 #[test]
 fn toast_and_volume_hide_independently() {
     let clock = Rc::new(Cell::new(Duration::ZERO));
@@ -44,7 +52,7 @@ fn toast_and_volume_hide_independently() {
     slint::platform::update_timers_and_animations();
 
     // a volume change lands while the toast is up
-    ui.invoke_show_toast("Added to queue".into());
+    ui.invoke_show_toast(playing());
     advance(&clock, 300);
     ui.invoke_show_osd_volume(40);
     assert!(ui.get_toast_visible());
@@ -65,7 +73,7 @@ fn toast_and_volume_hide_independently() {
     // the other way round: a toast during the volume overlay
     ui.invoke_show_osd_volume(50);
     advance(&clock, 300);
-    ui.invoke_show_toast("Added to queue".into());
+    ui.invoke_show_toast(playing());
     advance(&clock, 800);
     assert!(
         !ui.get_osd_visible(),
@@ -74,7 +82,7 @@ fn toast_and_volume_hide_independently() {
     assert!(ui.get_toast_visible());
 
     // a newer toast still extends its own channel
-    ui.invoke_show_toast("Added again".into());
+    ui.invoke_show_toast(playing());
     advance(&clock, 600);
     assert!(ui.get_toast_visible());
     advance(&clock, 500);

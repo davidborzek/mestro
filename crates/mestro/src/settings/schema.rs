@@ -125,6 +125,8 @@ const METADATA_FIELDS: &[(&str, &str)] = &[
 /// the help line under a field's label, by key (English; the web
 /// app translates per key)
 const FIELD_HELP: &[(&str, &str)] = &[
+    ("ui.language", "The panel and the web app follow this language."),
+    ("ui.osk_layout", "The on-screen keyboard for search: German is QWERTZ, English QWERTY."),
     ("now-playing.layout", "Side puts the cover next to the text; Fullbleed fills the screen with it, the text on top."),
     ("now-playing.inline-vu", "A small level meter under the track details. Matrix draws the spectrum faintly behind the whole screen."),
     ("now-playing.controls", "Which buttons show under the track, in this order."),
@@ -133,7 +135,6 @@ const FIELD_HELP: &[(&str, &str)] = &[
     ("theme.variant", "How the colour is drawn from the cover."),
     ("ui.rail", "The bar at the right edge: dark, or glass the background shows through."),
     ("ui.auto_open_now_playing", "Switches to Now Playing by itself as soon as music starts."),
-    ("ui.osk_layout", "The on-screen keyboard for search: de is QWERTZ, en is QWERTY."),
     ("background.blurred_cover", "The blurred album art behind Now Playing."),
     ("clock.background.source", "What sits behind the clock: black, the current cover, or pictures from a folder on the player."),
     ("clock.background.dim", "Darkens the picture so the clock stays readable."),
@@ -190,6 +191,7 @@ fn help_of(table: &[(&str, &'static str)], key: &str) -> Option<&'static str> {
 pub fn schema(config: &Config) -> Schema {
     let mut schema = Schema {
         sections: vec![
+            general(),
             now_playing(),
             theme_ui(),
             standby(config),
@@ -414,6 +416,30 @@ fn display_capable() -> Option<VisibleIf> {
     })
 }
 
+/// the General page: the UI language and the on-screen keyboard
+/// layout (both English by default)
+fn general() -> Section {
+    Section {
+        id: "general",
+        title: "General",
+        icon: "language",
+        fields: vec![
+            field(
+                "ui.language",
+                "Language",
+                choice(&[("de", "German"), ("en", "English")]),
+            ),
+            field(
+                "ui.osk_layout",
+                "Keyboard layout",
+                Kind::Choice {
+                    options: named(config::OSK_LAYOUTS),
+                },
+            ),
+        ],
+    }
+}
+
 fn now_playing() -> Section {
     let mut fields = vec![
         field(
@@ -556,13 +582,6 @@ fn theme_ui() -> Section {
                 "ui.auto_open_now_playing",
                 "Auto-open Now Playing",
                 Kind::Bool,
-            ),
-            field(
-                "ui.osk_layout",
-                "Keyboard layout",
-                Kind::Choice {
-                    options: named(config::OSK_LAYOUTS),
-                },
             ),
             field(
                 "background.blurred_cover",
@@ -879,8 +898,8 @@ mod tests {
     }
 
     #[test]
-    fn the_editable_surface_stays_at_46_static_keys() {
-        // the 46 keys the device settings UI edits; the per-skin
+    fn the_editable_surface_stays_at_47_static_keys() {
+        // the 47 keys the device settings UI edits; the per-skin
         // vu.<skin>.* fields are dynamic on top of these, the audio.*
         // ones are web-only
         let keys: Vec<String> = schema_keys(&schema(&Config::default()))
@@ -890,7 +909,7 @@ mod tests {
                     && !k.starts_with("audio.")
             })
             .collect();
-        assert_eq!(keys.len(), 46, "keys: {keys:?}");
+        assert_eq!(keys.len(), 47, "keys: {keys:?}");
     }
 
     /// settings keys the slint pages write: `key:` literals and
@@ -999,13 +1018,13 @@ mod tests {
             .insert("custom".into(), "/tmp/custom.slint".into());
         config.vu.cycle = vec!["custom".into(), "night".into()];
         let schema = schema(&config);
-        let standby = &schema.sections[2];
+        let standby = &schema.sections[3];
         let Kind::Choice { options } = &standby.fields[0].kind else {
             panic!("clock.style is a choice")
         };
         let values: Vec<&str> = options.iter().map(|o| o.value.as_str()).collect();
         assert_eq!(values, ["digital", "analog", "mine"]);
-        let vu = &schema.sections[6];
+        let vu = &schema.sections[7];
         let keys: Vec<&str> = vu.fields.iter().map(|f| f.key.as_str()).collect();
         // a custom skin has no option tables (the config schema
         // rejects vu.<custom>.*), night keeps its info list; the
@@ -1026,7 +1045,7 @@ mod tests {
         let keys = schema_keys(&schema);
         let unique: BTreeSet<&String> = keys.iter().collect();
         assert_eq!(unique.len(), keys.len(), "duplicate field keys: {keys:?}");
-        let vu = &schema.sections[6];
+        let vu = &schema.sections[7];
         let Kind::OrderedSubset { options } = &vu.fields[0].kind else {
             panic!("vu.cycle is an ordered subset")
         };

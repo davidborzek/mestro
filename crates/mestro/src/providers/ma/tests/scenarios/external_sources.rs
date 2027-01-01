@@ -165,7 +165,7 @@ fn a_real_track_brings_metadata_artwork_and_a_running_bar() {
     );
     assert!(matches!(
         &published[1].toast,
-        Some(Toast::Track(text)) if text == "Stand by Me — Ben E. King"
+        Some(Toast::Track { title, artist }) if title == "Stand by Me" && artist == "Ben E. King"
     ));
     // the artwork is requested through the configured MA host, and the
     // placeholder holds until it lands
@@ -219,7 +219,7 @@ fn a_skip_restarts_the_bar_until_the_fresh_clock_arrives() {
     assert_eq!(state.position_ms, 0);
     assert!(matches!(
         &published[1].toast,
-        Some(Toast::Track(text)) if text == &format!("{SKIP_TITLE} — KISS")
+        Some(Toast::Track { title, artist }) if title == SKIP_TITLE && artist == "KISS"
     ));
     // the same artwork url: no second fetch
     assert_eq!(s.cover_requests().len(), 2);
@@ -690,7 +690,7 @@ fn powering_off_while_a_source_plays_keeps_it_on_screen_and_flips_powered() {
         published[0]
             .toast
             .as_ref()
-            .map(|t| matches!(t, Toast::Transport(text) if text == "Paused")),
+            .map(|t| matches!(t, Toast::Transport(false))),
         Some(true)
     );
 }

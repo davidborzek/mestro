@@ -1,676 +1,61 @@
-// tiny i18n for the app: two locales, no framework. The kiosk
-// UI uses Slint's @tr catalogs — this mirrors the strings for the
-// browser. Default is the browser language, switchable on the
-// System page.
+// tiny i18n for the app: two locales, no framework. The string
+// tables live in strings.generated.ts — one shared catalogue
+// (i18n/de.po at the repository root) holds them together with the
+// panel's translations; `bun run gen:i18n` regenerates the module.
+//
+// The locale resolves in this order: the per-browser override
+// (localStorage `mestro.locale`), the device's ui.language setting
+// (once connected), the browser language.
+
+import { appStrings, schemaStrings } from "./strings.generated";
 
 export type Locale = "de" | "en";
+export type Key = keyof typeof appStrings.de;
 
-const strings = {
-  de: {
-    "app.loading": "Wird geladen …",
-    "steps.server": "Music Assistant",
-    "steps.login": "Zugang",
-    "steps.player": "Player",
-
-    "intro.title": "mestro einrichten",
-    "intro.fresh":
-      "Dieses Gerät hat noch keine Verbindung zu Music Assistant. Richte es von hier aus ein — die Werte landen direkt auf dem Gerät.",
-    "intro.configured":
-      "Dieser Player ist bereits eingerichtet. Du kannst die Einrichtung neu starten, z. B. für einen anderen Server oder Player.",
-    "intro.start": "Los geht’s",
-    "intro.restart": "Neu einrichten",
-
-    "url.title": "Music Assistant",
-    "url.lead": "Adresse deines Music-Assistant-Servers.",
-    "url.label": "Server-URL",
-    "url.probing": "wird geprüft…",
-    "url.ok": "erreichbar · {version} · Schema {schema}",
-    "url.next": "Weiter",
-    "url.checking": "Prüfe…",
-
-    "login.title": "Bei Music Assistant anmelden",
-    "login.lead":
-      "Deine MA-Zugangsdaten. mestro erstellt daraus einen eigenen Zugang — das Passwort wird nicht gespeichert.",
-    "login.user": "Benutzername",
-    "login.pass": "Passwort",
-    "login.manualLink": "Token im Music Assistant erstellen",
-    "login.manualForm": "Token manuell eingeben",
-    "login.manualHide": "Token-Eingabe verbergen",
-    "login.manualHint": "Einstellungen → Profile",
-    "login.token": "Token",
-    "login.tokenPlaceholder": "aus MA → Einstellungen → Profile",
-    "login.saveToken": "Token speichern",
-    "login.submit": "Anmelden",
-
-    "player.title": "Player wählen",
-    "player.lead": "Welchen Player soll dieser Bildschirm steuern?",
-    "player.loading": "werden geladen…",
-    "player.empty": "Keine Player gefunden.",
-
-    "done.title": "Einrichtung abgeschlossen",
-    "done.waiting": "mestro verbindet sich mit Music Assistant …",
-    "done.ready": "Der Player ist eingerichtet und verbunden.",
-    "done.ok": "Music Assistant · verbunden",
-    "done.pending": "Music Assistant · verbinde …",
-    "done.close": "Fenster kann geschlossen werden",
-
-    "update.title": "System-Update",
-    "update.current": "Installierte Version: {version}",
-    "update.lead":
-      "Wähle ein neues System-Image (Image-Datei). Der Player installiert es und startet danach neu; bei einem Fehler bleibt die alte Version aktiv.",
-    "update.chooseFile": "Image-Datei wählen…",
-    "update.start": "Hochladen und installieren",
-    "update.uploading": "Wird hochgeladen … {percent} %",
-    "update.keepOpen": "Fenster offen lassen und den Player nicht ausschalten.",
-    "update.rebooting": "Der Player startet neu und prüft das Update …",
-    "update.notBack": "Der Player ist nicht zurückgekommen",
-    "update.notRestarted": "Der Player hat nicht neu gestartet",
-    "update.done": "Update installiert. Neue Version: {version}",
-    "update.error": "Update fehlgeschlagen: {reason}",
-    "update.retry": "Erneut versuchen",
-
-    "common.back": "Zurück",
-    "common.cancel": "Abbrechen",
-
-    "nav.remote": "Fernbedienung",
-
-    "pair.title": "Handy koppeln",
-    "pair.lead": "Scanne den QR-Code auf dem Player — oder gib die 8-stellige PIN von dort ein.",
-    "pair.pin": "PIN",
-    "pair.submit": "Koppeln",
-    "pair.wrong": "Falsche PIN — bitte erneut versuchen.",
-    "pair.limited": "Zu viele Versuche — kurz warten, dann erneut.",
-    "pair.unreachable": "Player nicht erreichbar.",
-
-    "remote.reconnecting": "Verbinde neu …",
-    "remote.volume": "Lautstärke",
-    "remote.play": "Wiedergabe starten",
-    "remote.pause": "Pause",
-    "remote.powerOn": "Player einschalten",
-    "remote.powerOff": "Player ausschalten",
-    "remote.playerIsOff": "Player ist aus",
-    "remote.onDisplay": "Auf dem Display",
-    "remote.tileNowPlaying": "Jetzt läuft",
-    "remote.tileQueue": "Warteschlange",
-    "remote.tileVu": "VU",
-    "remote.vuSkin": "VU-Skin",
-    "remote.vuPrev": "Vorheriger VU-Skin",
-    "remote.vuNext": "Nächster VU-Skin",
-    "remote.display": "Display",
-    "remote.brightness": "Helligkeit",
-    "remote.maOpen": "Music Assistant öffnen",
-    "remote.nothingPlaying": "Nichts läuft",
-    "remote.viaSource": "über {source}",
-    "remote.waitingForSource": "Warte auf {source}",
-    "remote.maDisconnected": "Player ist nicht mit Music Assistant verbunden",
-    "remote.playerUnavailable": "Player „{player}“ ist in Music Assistant nicht erreichbar",
-    "remote.playerUnavailableUnnamed": "Der Player ist in Music Assistant nicht erreichbar",
-    "remote.settings": "Einstellungen",
-    "remote.nowPlayingAnnouncement": "Jetzt läuft: {title} von {artist}",
-
-    "info.section": "Über",
-    "info.version": "Version",
-    "info.player": "Player",
-    "system.restart": "Player neu starten",
-    "system.restartTitle": "Neustart",
-    "system.restartHint": "Startet die Player-Software neu, Einstellungen bleiben erhalten.",
-    "system.restartConfirm": "Der Player startet neu und ist kurz nicht erreichbar.",
-    "system.restarting": "Player startet neu …",
-    "info.diag": "Diagnose",
-    "info.diagSocket": "Socket",
-    "info.diagReconnects": "Neuverbindungen",
-    "info.diagKeepalive": "Keepalive",
-    "info.diagNoCommands": "Noch keine Befehle in dieser Sitzung.",
-    "info.diagDownload": "Diagnosebericht herunterladen",
-    "info.diagDownloading": "Bericht wird erstellt …",
-    "info.diagDownloadHelp":
-      "Für Fehlermeldungen: Version, Einstellungen, WLAN-Status und die letzten Logzeilen. Zugangsdaten, Token und PIN sind entfernt.",
-    "info.diagDownloadFailed": "Bericht fehlgeschlagen: {reason}",
-
-    "audio.section": "Ausgang",
-    "audio.outputTitle": "Audioausgang",
-    "audio.output": "Ausgang",
-    "audio.loading": "Ausgänge werden gesucht …",
-    "audio.empty": "Keine Audioausgänge gefunden.",
-    "audio.unknown": "Nicht in der Liste",
-    "audio.switching": "Wird umgeschaltet …",
-    "settings.weight.300": "Leicht",
-    "settings.weight.400": "Normal",
-    "settings.weight.500": "Mittel",
-    "settings.weight.600": "Halbfett",
-    "settings.weight.700": "Fett",
-    "audio.engineTitle": "Squeezelite",
-    "audio.engineLead":
-      "Squeezelite ist der Audio-Player im Gerät, an den Music Assistant streamt. Leere Felder füllt mestro selbst aus.",
-    "audio.hint":
-      "Der Player startet die Wiedergabe neu. Lässt sich der Ausgang nicht öffnen, bleibt der bisherige aktiv.",
-
-    "timezone.row": "Zeitzone",
-    "timezone.title": "Zeitzone wählen",
-    "timezone.search": "Zeitzone suchen",
-    "timezone.auto": "automatisch",
-    "timezone.unknown": "Unbekannt",
-    "timezone.none": "Keine passende Zeitzone.",
-    "timezone.applying": "Player startet neu …",
-    "timezone.hint":
-      "Der Player startet neu, um die Zeitzone zu übernehmen, und ist kurz nicht erreichbar.",
-
-    "wifi.setupTitle": "WLAN einrichten",
-    "wifi.title": "WLAN",
-    "wifi.change": "Netzwerk wechseln",
-    "wifi.lead": "Wähle dein WLAN aus, damit der Player online gehen kann.",
-    "wifi.changeWarning":
-      "Der Player verlässt das aktuelle Netzwerk. Dein Handy muss im neuen Netz sein, damit die App wieder verbindet.",
-    "wifi.networks": "Netzwerke",
-    "wifi.scanning": "Suche Netzwerke …",
-    "wifi.empty": "Keine Netzwerke gefunden.",
-    "wifi.refresh": "Erneut suchen",
-    "wifi.other": "Anderes Netzwerk …",
-    "wifi.ssid": "Netzwerkname (SSID)",
-    "wifi.password": "Passwort",
-    "wifi.show": "zeigen",
-    "wifi.hide": "verbergen",
-    "wifi.manualHint": "Leer lassen bei offenen Netzwerken.",
-    "wifi.join": "Verbinden",
-    "wifi.joining": "Verbinde mit {ssid} …",
-    "wifi.joiningHint": "Das kann bis zu 45 Sekunden dauern.",
-    "wifi.joiningUnconfirmedHint":
-      "Falls dein Handy die Verbindung zum Hotspot verliert, war das Verbinden vermutlich erfolgreich.",
-    "wifi.joined": "Verbunden mit {ssid}.",
-    "wifi.joinedPortal":
-      "Verbinde dein Handy wieder mit deinem WLAN und scanne den neuen QR-Code am Player.",
-    "wifi.joinedChange": "Die App verbindet sich über das neue Netzwerk wieder.",
-    "wifi.done": "Fertig",
-    "wifi.connected": "Verbunden",
-    "wifi.err.password": "Falsches Passwort – bitte erneut versuchen.",
-    "wifi.err.notFound": "Netzwerk nicht gefunden.",
-    "wifi.err.timeout": "Keine Verbindung innerhalb von 45 s.",
-    "wifi.err.generic": "Mit {ssid} verbinden fehlgeschlagen.",
-    "wifi.busy": "Es läuft bereits ein Verbindungsversuch.",
-    "wifi.scanFailed": "Netzwerksuche fehlgeschlagen: {reason}",
-    "wifi.unavailable": "WLAN-Einrichtung ist auf diesem Player nicht verfügbar.",
-    "wifi.unreachable":
-      "Player nicht erreichbar — verbinde dein Handy mit dem WLAN-Hotspot des Players und öffne die Seite erneut.",
-
-    "reset.zone": "Gefahrenzone",
-    "reset.zoneHint":
-      "Löscht Einstellungen, Music-Assistant-Verbindung und Kopplung. Nicht umkehrbar.",
-    "ma.zoneHint": "Der Player vergisst den Server und startet die Einrichtung neu.",
-    "reset.title": "Auf Werkseinstellungen zurücksetzen",
-    "reset.button": "Zurücksetzen",
-    "reset.lost.settings": "Alle Einstellungen",
-    "reset.lost.ma": "Music-Assistant-Verbindung samt Token",
-    "reset.lost.pairing": "Die Kopplung — alle Handys müssen sich neu koppeln",
-    "reset.wifiToo": "Auch WLAN zurücksetzen",
-    "reset.word": "ZURÜCKSETZEN",
-    "reset.confirmHint": "Gib {word} ein, um fortzufahren.",
-    "reset.confirm": "Zurücksetzen",
-    "reset.running": "Player wird zurückgesetzt …",
-
-    "backup.section": "Backup",
-    "backup.password": "Passwort",
-    "backup.passwordHint": "Bewahre es auf — ohne das Passwort lässt sich das Backup nicht öffnen.",
-    "backup.show": "Anzeigen",
-    "backup.hide": "Verbergen",
-    "backup.copy": "Kopieren",
-    "backup.copied": "Kopiert",
-    "backup.withoutPassword": "Ohne Passwort herunterladen",
-    "backup.plainWarning":
-      "Die Datei enthält dann den Music-Assistant-Token, das WLAN-Passwort und die SSH-Schlüssel im Klartext. Die Kopplung ist ohne Passwort nicht enthalten.",
-    "backup.extensions": "Erweiterungen einschließen",
-    "backup.download": "Backup herunterladen",
-    "backup.downloading": "Backup wird erstellt …",
-    "backup.downloadFailed": "Backup fehlgeschlagen: {reason}",
-    "backup.tooLargeHint":
-      "Zu groß mit den Erweiterungen? Nimm den Haken bei „Erweiterungen einschließen“ raus.",
-    "backup.restoreTitle": "Backup wiederherstellen",
-    "backup.restoreHint":
-      "Holt Einstellungen, Music-Assistant-Verbindung, WLAN und SSH-Keys aus einer Backup-Datei zurück. Du siehst erst, was drin ist; danach startet der Player neu.",
-    "backup.pickFile": "Backup-Datei wählen…",
-    "backup.inspecting": "Backup wird geprüft …",
-    "backup.summaryDate": "Erstellt",
-    "backup.summaryVersion": "mestro-Version",
-    "backup.summaryFiles": "Dateien",
-    "backup.extensionsIn": "Erweiterungen enthalten",
-    "backup.summarySize": "Größe",
-    "backup.replaceHint":
-      "Die Dateien aus dem Backup ersetzen die des Players, alles andere bleibt. Der Player startet danach neu.",
-    "backup.confirm": "Wiederherstellen und neu starten",
-    "backup.restoring": "Wird wiederhergestellt … {percent} %",
-    "backup.restarting": "Der Player startet neu.",
-    "backup.wrongPassword": "Falsches Passwort.",
-    "backup.check": "Prüfen",
-    "backup.retry": "Erneut versuchen",
-    "backup.copyFallback":
-      "Das Passwort konnte nicht kopiert werden — markiere es im Feld und kopiere es von Hand.",
-    "backup.connectionLost": "Die Verbindung zum Player wurde unterbrochen.",
-    "backup.restoreFailed": "Wiederherstellen fehlgeschlagen: {reason}",
-    "backup.anotherFile": "Andere Datei wählen",
-
-    "ssh.section": "SSH",
-    "ssh.lead":
-      "Für den Fernzugriff auf den Player. Nur mit Schlüssel — ein Passwort gibt es nicht.",
-    "ssh.switch": "SSH aktiviert",
-    "ssh.notRunning": "SSH ist an, aber der Dienst läuft nicht — den Player neu starten.",
-    "ssh.empty": "Noch kein Schlüssel.",
-    "ssh.unknownLines":
-      "{count} Zeile(n) in der Datei sind keine bekannten Schlüssel — sie bleiben unverändert.",
-    "ssh.addTitle": "Öffentlichen Schlüssel hinzufügen",
-    "ssh.add": "Hinzufügen",
-    "ssh.adding": "Wird hinzugefügt …",
-    "ssh.invalid":
-      "Das sieht nicht nach einer Schlüsselzeile aus — Typ, Schlüssel, optionaler Kommentar.",
-    "ssh.remove": "Entfernen",
-    "ssh.removeTitle": "Schlüssel entfernen",
-    "ssh.removeMessage": "Der Schlüssel {fingerprint} kann sich danach nicht mehr anmelden.",
-    "ssh.removeLastMessage":
-      "Der Schlüssel {fingerprint} ist der letzte: SSH wird danach ausgeschaltet, bis du wieder einen hinzufügst.",
-    "ssh.failed": "SSH fehlgeschlagen: {reason}",
-    "ssh.hint": "Zum Anmelden: ssh root@{host}",
-
-    "ma.section": "Music Assistant",
-    "ma.status": "Status",
-    "ma.connected": "Verbunden",
-    "ma.disconnected": "Nicht verbunden",
-    "ma.server": "Server",
-    "ma.change": "Ändern",
-    "ma.check": "Prüfen",
-    "ma.player": "Gewählter Player",
-    "ma.pick": "Player wählen",
-    "ma.auto": "Automatisch",
-    "ma.login": "Anmeldung",
-    "ma.signedIn": "Angemeldet",
-    "ma.noToken": "Nicht angemeldet",
-    "ma.relogin": "Neu anmelden",
-    "ma.tokenInstead": "Stattdessen Token eingeben",
-    "ma.providerUnreachable": "Music Assistant nicht erreichbar: ",
-    "ma.detail.timeout": "Zeitüberschreitung beim Verbinden",
-    "ma.detail.refused": "Verbindung abgelehnt",
-    "ma.detail.network": "Netzwerk nicht erreichbar",
-    "ma.providerAuth": "Music Assistant – Anmeldung: ",
-    "ma.providerPlayerUnavailable": "Player „{player}“ ist in Music Assistant nicht erreichbar",
-    "ma.disconnect": "Verbindung trennen",
-    "ma.disconnectConfirm":
-      "Der Player vergisst Server, Anmeldung und Player und startet die Ersteinrichtung neu.",
-
-    "settings.title": "Einstellungen",
-    "settings.group.sound": "Klang",
-    "settings.group.screen": "Bildschirm",
-    "settings.group.connection": "Verbindung",
-    "settings.group.device": "Gerät",
-    "settings.group.app": "App",
-    "settings.language": "Sprache",
-    "settings.page.update": "Update",
-    "settings.page.system": "System",
-    "settings.systemSummary": "Update, Backup, Zeit, Neustart",
-    "settings.page.restart": "Neustart & Reset",
-    "settings.page.advanced": "Erweitert",
-    "settings.timeSection": "Zeit",
-    "settings.reset": "Zurücksetzen",
-    "settings.inherit": "Übernehmen",
-    "settings.on": "Ein",
-    "settings.off": "Aus",
-    "settings.saveFailed": "Nicht gespeichert — {reason}",
-    "settings.loadFailed": "Einstellungen konnten nicht geladen werden",
-    "settings.retry": "Erneut versuchen",
-    "settings.chooseSection": "Bereich wählen",
-    "settings.skinOptions": "Optionen für {skin}",
-    "settings.dragReorder": "Ziehen zum Sortieren",
-    "settings.reorderPosition": "Position {position} von {count}",
-    "settings.remove": "Entfernen",
-    "settings.available": "Verfügbar",
-    "settings.groupNowPlaying": "Auf „Jetzt läuft“",
-    "settings.groupVu": "Auf dem VU",
-    "settings.fontPart.title": "Titel",
-    "settings.fontPart.artist": "Interpret",
-    "settings.fontPart.album": "Album",
-    "settings.fontPart.quality": "Qualität",
-    "settings.groupFollows": "Übernehmen folgt den Schaltern oben",
-    "settings.configPinned": "In der Konfigurationsdatei festgelegt",
-  },
-  en: {
-    "app.loading": "Loading …",
-    "steps.server": "Music Assistant",
-    "steps.login": "Sign in",
-    "steps.player": "Player",
-
-    "intro.title": "Set up mestro",
-    "intro.fresh":
-      "This device is not connected to Music Assistant yet. Set it up from here — the values are written to the device.",
-    "intro.configured":
-      "This player is already set up. You can start over, e.g. for a different server or player.",
-    "intro.start": "Get started",
-    "intro.restart": "Start over",
-
-    "url.title": "Music Assistant",
-    "url.lead": "Address of your Music Assistant server.",
-    "url.label": "Server URL",
-    "url.probing": "checking…",
-    "url.ok": "reachable · {version} · schema {schema}",
-    "url.next": "Next",
-    "url.checking": "Checking…",
-
-    "login.title": "Sign in to Music Assistant",
-    "login.lead":
-      "Your MA credentials. mestro creates its own access from them — the password is not stored.",
-    "login.user": "Username",
-    "login.pass": "Password",
-    "login.manualLink": "Create a token in Music Assistant",
-    "login.manualForm": "Enter token manually",
-    "login.manualHide": "Hide token entry",
-    "login.manualHint": "Settings → Profile",
-    "login.token": "Token",
-    "login.tokenPlaceholder": "from MA → Settings → Profile",
-    "login.saveToken": "Save token",
-    "login.submit": "Sign in",
-
-    "player.title": "Choose a player",
-    "player.lead": "Which player should this screen control?",
-    "player.loading": "loading…",
-    "player.empty": "No players found.",
-
-    "done.title": "Setup complete",
-    "done.waiting": "mestro is connecting to Music Assistant …",
-    "done.ready": "The player is set up and connected.",
-    "done.ok": "Music Assistant · connected",
-    "done.pending": "Music Assistant · connecting …",
-    "done.close": "You can close this window",
-
-    "update.title": "System update",
-    "update.current": "Installed version: {version}",
-    "update.lead":
-      "Pick a new system image (Image file). The player installs it and restarts; if anything fails the old version stays active.",
-    "update.chooseFile": "Choose image file…",
-    "update.start": "Upload and install",
-    "update.uploading": "Uploading … {percent} %",
-    "update.keepOpen": "Please keep this window open and the player powered.",
-    "update.rebooting": "The player is restarting and testing the update …",
-    "update.notBack": "The player did not come back",
-    "update.notRestarted": "The player did not restart",
-    "update.done": "Update installed. New version: {version}",
-    "update.error": "Update failed: {reason}",
-    "update.retry": "Try again",
-
-    "common.back": "Back",
-    "common.cancel": "Cancel",
-
-    "nav.remote": "Remote",
-
-    "pair.title": "Pair your phone",
-    "pair.lead": "Scan the QR code on the player — or enter the 8-character PIN shown there.",
-    "pair.pin": "PIN",
-    "pair.submit": "Pair",
-    "pair.wrong": "Wrong PIN — please try again.",
-    "pair.limited": "Too many attempts — wait a moment and try again.",
-    "pair.unreachable": "Player unreachable.",
-
-    "remote.reconnecting": "Reconnecting …",
-    "remote.volume": "Volume",
-    "remote.play": "Play",
-    "remote.pause": "Pause",
-    "remote.powerOn": "Turn player on",
-    "remote.powerOff": "Turn player off",
-    "remote.playerIsOff": "Player is off",
-    "remote.onDisplay": "On the display",
-    "remote.tileNowPlaying": "Now playing",
-    "remote.tileQueue": "Queue",
-    "remote.tileVu": "VU",
-    "remote.vuSkin": "VU skin",
-    "remote.vuPrev": "Previous VU skin",
-    "remote.vuNext": "Next VU skin",
-    "remote.display": "Display",
-    "remote.brightness": "Brightness",
-    "remote.maOpen": "Open Music Assistant",
-    "remote.nothingPlaying": "Nothing playing",
-    "remote.viaSource": "via {source}",
-    "remote.waitingForSource": "Waiting for {source}",
-    "remote.maDisconnected": "Player is not connected to Music Assistant",
-    "remote.playerUnavailable": "Player “{player}” is unavailable in Music Assistant",
-    "remote.playerUnavailableUnnamed": "The player is unavailable in Music Assistant",
-    "remote.settings": "Settings",
-    "remote.nowPlayingAnnouncement": "Now playing: {title} by {artist}",
-
-    "info.section": "About",
-    "info.version": "Version",
-    "info.player": "Player",
-    "system.restart": "Restart player",
-    "system.restartTitle": "Restart",
-    "system.restartHint": "Restarts the player software; settings stay as they are.",
-    "system.restartConfirm": "The player restarts and is briefly unreachable.",
-    "system.restarting": "Player is restarting …",
-    "info.diag": "Diagnostics",
-    "info.diagSocket": "Socket",
-    "info.diagReconnects": "Reconnects",
-    "info.diagKeepalive": "Keepalive",
-    "info.diagNoCommands": "No commands in this session yet.",
-    "info.diagDownload": "Download diagnostics",
-    "info.diagDownloading": "Creating report …",
-    "info.diagDownloadHelp":
-      "For bug reports: version, settings, wifi status and the latest log lines. Credentials, tokens and the PIN are removed.",
-    "info.diagDownloadFailed": "Report failed: {reason}",
-
-    "audio.section": "Output",
-    "audio.outputTitle": "Audio output",
-    "audio.output": "Output",
-    "audio.loading": "Looking for outputs …",
-    "audio.empty": "No audio outputs found.",
-    "audio.unknown": "Not in the list",
-    "audio.switching": "Switching …",
-    "settings.weight.300": "Light",
-    "settings.weight.400": "Regular",
-    "settings.weight.500": "Medium",
-    "settings.weight.600": "Semibold",
-    "settings.weight.700": "Bold",
-    "audio.engineTitle": "Squeezelite",
-    "audio.engineLead":
-      "Squeezelite is the audio player on the device that Music Assistant streams to. mestro fills in empty fields itself.",
-    "audio.hint":
-      "The player restarts its audio. If the output cannot be opened, the previous one stays active.",
-
-    "timezone.row": "Time zone",
-    "timezone.title": "Choose time zone",
-    "timezone.search": "Search time zones",
-    "timezone.auto": "automatic",
-    "timezone.unknown": "Unknown",
-    "timezone.none": "No matching time zone.",
-    "timezone.applying": "Player is restarting …",
-    "timezone.hint": "The player restarts to apply the time zone and is briefly unreachable.",
-
-    "wifi.setupTitle": "Set up Wi-Fi",
-    "wifi.title": "Wi-Fi",
-    "wifi.change": "Change network",
-    "wifi.lead": "Pick your Wi-Fi so the player can come online.",
-    "wifi.changeWarning":
-      "The player leaves the current network. Your phone must be on the new network for this app to reconnect.",
-    "wifi.networks": "Networks",
-    "wifi.scanning": "Scanning for networks …",
-    "wifi.empty": "No networks found.",
-    "wifi.refresh": "Scan again",
-    "wifi.other": "Other network …",
-    "wifi.ssid": "Network name (SSID)",
-    "wifi.password": "Password",
-    "wifi.show": "show",
-    "wifi.hide": "hide",
-    "wifi.manualHint": "Leave empty for open networks.",
-    "wifi.join": "Join",
-    "wifi.joining": "Connecting to {ssid} …",
-    "wifi.joiningHint": "This can take up to 45 seconds.",
-    "wifi.joiningUnconfirmedHint":
-      "If your phone loses the connection to the hotspot, the join probably succeeded.",
-    "wifi.joined": "Connected to {ssid}.",
-    "wifi.joinedPortal":
-      "Reconnect your phone to your Wi-Fi and scan the new QR code on the player.",
-    "wifi.joinedChange": "This app reconnects over the new network.",
-    "wifi.done": "Done",
-    "wifi.connected": "Connected",
-    "wifi.err.password": "Wrong password — please try again.",
-    "wifi.err.notFound": "Network not found.",
-    "wifi.err.timeout": "Could not connect within 45 s.",
-    "wifi.err.generic": "Could not join {ssid}.",
-    "wifi.busy": "A connection attempt is already in progress.",
-    "wifi.scanFailed": "Scan failed: {reason}",
-    "wifi.unavailable": "Wi-Fi setup is not available on this player.",
-    "wifi.unreachable":
-      "Player unreachable — join the player's Wi-Fi hotspot and open this page again.",
-
-    "reset.zone": "Danger zone",
-    "reset.zoneHint":
-      "Clears settings, the Music Assistant connection and pairing. Can't be undone.",
-    "ma.zoneHint": "The player forgets the server and starts the setup again.",
-    "reset.title": "Factory reset",
-    "reset.button": "Factory reset",
-    "reset.lost.settings": "All settings",
-    "reset.lost.ma": "The Music Assistant connection including its token",
-    "reset.lost.pairing": "Pairing — every phone must pair again",
-    "reset.wifiToo": "Also reset Wi-Fi",
-    "reset.word": "RESET",
-    "reset.confirmHint": "Type {word} to continue.",
-    "reset.confirm": "Reset",
-    "reset.running": "Player is resetting …",
-
-    "backup.section": "Backup",
-    "backup.password": "Password",
-    "backup.passwordHint": "Keep it — without the password the backup cannot be opened.",
-    "backup.show": "Show",
-    "backup.hide": "Hide",
-    "backup.copy": "Copy",
-    "backup.copied": "Copied",
-    "backup.withoutPassword": "Download without a password",
-    "backup.plainWarning":
-      "The file then holds the Music Assistant token, the Wi-Fi password and the SSH keys in the open. Pairing is not included without a password.",
-    "backup.extensions": "Include extensions",
-    "backup.download": "Download backup",
-    "backup.downloading": "The backup is being created …",
-    "backup.downloadFailed": "Backup failed: {reason}",
-    "backup.tooLargeHint": "Too big with the extensions? Uncheck “Include extensions”.",
-    "backup.restoreTitle": "Restore backup",
-    "backup.restoreHint":
-      "Brings back settings, the Music Assistant connection, Wi-Fi and SSH keys from a backup file. You see what it holds first; then the player restarts.",
-    "backup.pickFile": "Choose backup file…",
-    "backup.inspecting": "The backup is being checked …",
-    "backup.summaryDate": "Created",
-    "backup.summaryVersion": "mestro version",
-    "backup.summaryFiles": "Files",
-    "backup.extensionsIn": "Extensions included",
-    "backup.summarySize": "Size",
-    "backup.replaceHint":
-      "The backup's files replace the player's, everything else stays. The player restarts afterwards.",
-    "backup.confirm": "Restore and restart",
-    "backup.restoring": "Restoring … {percent} %",
-    "backup.restarting": "The player is restarting.",
-    "backup.wrongPassword": "Wrong password.",
-    "backup.check": "Check",
-    "backup.retry": "Try again",
-    "backup.copyFallback":
-      "The password could not be copied — select it in the field and copy it by hand.",
-    "backup.connectionLost": "The connection to the player was lost.",
-    "backup.restoreFailed": "Restore failed: {reason}",
-    "backup.anotherFile": "Choose a different file",
-
-    "ssh.section": "SSH",
-    "ssh.lead": "For remote access to the player. Keys only — there is no password.",
-    "ssh.switch": "SSH enabled",
-    "ssh.notRunning": "SSH is on but the service is not running — restart the player.",
-    "ssh.empty": "No key yet.",
-    "ssh.unknownLines": "{count} line(s) in the file are not known keys — they stay untouched.",
-    "ssh.addTitle": "Add a public key",
-    "ssh.add": "Add",
-    "ssh.adding": "Adding …",
-    "ssh.invalid": "That does not look like a key line — type, key, optional comment.",
-    "ssh.remove": "Remove",
-    "ssh.removeTitle": "Remove key",
-    "ssh.removeMessage": "The key {fingerprint} can no longer log in.",
-    "ssh.removeLastMessage":
-      "The key {fingerprint} is the last one: SSH switches off until you add a key again.",
-    "ssh.failed": "SSH failed: {reason}",
-    "ssh.hint": "To log in: ssh root@{host}",
-
-    "ma.section": "Music Assistant",
-    "ma.status": "Status",
-    "ma.connected": "Connected",
-    "ma.disconnected": "Not connected",
-    "ma.server": "Server",
-    "ma.change": "Change",
-    "ma.check": "Check",
-    "ma.player": "Selected player",
-    "ma.pick": "Choose player",
-    "ma.auto": "Automatic",
-    "ma.login": "Sign-in",
-    "ma.signedIn": "Signed in",
-    "ma.noToken": "Not signed in",
-    "ma.relogin": "Sign in again",
-    "ma.tokenInstead": "Enter a token instead",
-    "ma.providerUnreachable": "Music Assistant unreachable: ",
-    "ma.detail.timeout": "connection timed out",
-    "ma.detail.refused": "connection refused",
-    "ma.detail.network": "network unreachable",
-    "ma.providerAuth": "Music Assistant: ",
-    "ma.providerPlayerUnavailable": "Player “{player}” is unavailable in Music Assistant",
-    "ma.disconnect": "Disconnect",
-    "ma.disconnectConfirm":
-      "The player forgets server, sign-in and player and returns to the first-run setup.",
-
-    "settings.title": "Settings",
-    "settings.group.sound": "Sound",
-    "settings.group.screen": "Screen",
-    "settings.group.connection": "Connection",
-    "settings.group.device": "Device",
-    "settings.group.app": "App",
-    "settings.language": "Language",
-    "settings.page.update": "Update",
-    "settings.page.system": "System",
-    "settings.systemSummary": "Update, backup, time, restart",
-    "settings.page.restart": "Restart & reset",
-    "settings.page.advanced": "Advanced",
-    "settings.timeSection": "Time",
-    "settings.reset": "Reset",
-    "settings.inherit": "Inherit",
-    "settings.on": "On",
-    "settings.off": "Off",
-    "settings.saveFailed": "Not saved — {reason}",
-    "settings.loadFailed": "Could not load the settings",
-    "settings.retry": "Try again",
-    "settings.chooseSection": "Pick a section",
-    "settings.skinOptions": "Options for {skin}",
-    "settings.dragReorder": "Drag to reorder",
-    "settings.reorderPosition": "Position {position} of {count}",
-    "settings.remove": "Remove",
-    "settings.available": "Available",
-    "settings.groupNowPlaying": "On Now Playing",
-    "settings.groupVu": "On the VU",
-    "settings.fontPart.title": "Title",
-    "settings.fontPart.artist": "Artist",
-    "settings.fontPart.album": "Album",
-    "settings.fontPart.quality": "Quality",
-    "settings.groupFollows": "Inherit follows the toggles above",
-    "settings.configPinned": "Set in the config file",
-  },
-} as const;
-
-export type Key = keyof (typeof strings)["de"];
-
-// the user's pick wins over the browser language and survives a reload
+// the per-browser override: "de"/"en" = this browser always speaks it,
+// absent = follow the player. Kept across visits.
 const LOCALE_KEY = "mestro.locale";
 
-function detectLocale(): Locale {
-  const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(LOCALE_KEY);
-  if (saved === "de" || saved === "en") return saved;
+function browserLocale(): Locale {
   return navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
+}
+
+function savedOverride(): Locale | null {
+  if (typeof localStorage === "undefined") return null;
+  const saved = localStorage.getItem(LOCALE_KEY);
+  return saved === "de" || saved === "en" ? saved : null;
 }
 
 // module-level runes: every component imports these directly, no
 // prop drilling (works in *.svelte.ts, runes mode). State lives in
-// one object — Svelte forbids reassigning an exported $state.
-const state = $state({ locale: detectLocale() });
+// one object — Svelte forbids reassigning an exported $state. The
+// override mirrors localStorage so rows can react to its change;
+// `device` is the last language the player reported ("" = not
+// connected yet).
+const state = $state({
+  locale: savedOverride() ?? browserLocale(),
+  override: savedOverride(),
+  device: "" as Locale | "",
+});
+// a forced locale (the mock's ?lang= for screenshots) also beats
+// the device's language on the handshake
+let forced = false;
+
+// forced > browser override > device language (when known) > browser
+function resolveLocale(): Locale {
+  return state.override ?? (state.device || browserLocale());
+}
 
 export function getLocale(): Locale {
   return state.locale;
 }
 
 // `remember`: the user's own pick is kept for the next visit; a
-// forced locale (the mock's ?lang= for screenshots) is not
+// forced locale (the mock's ?lang= for screenshots) is not — and
+// stays active instead of following the player
 export function setLocale(next: Locale, remember = true) {
   state.locale = next;
+  forced = !remember;
   if (!remember) return;
   try {
     localStorage.setItem(LOCALE_KEY, next);
@@ -679,219 +64,49 @@ export function setLocale(next: Locale, remember = true) {
   }
 }
 
+// the device's language (ui.language: always de or en once
+// connected), applied whenever the settings state is (re)read: a browser without its own
+// override follows the player (a forced locale keeps its pick).
+// Never persisted — it is the device's fact, not this browser's choice.
+export function applyDeviceLanguage(language: Locale) {
+  state.device = language;
+  if (forced) return;
+  state.locale = resolveLocale();
+}
+
+// the per-browser override row ("App language in this browser"):
+// null = like the player
+export function browserOverride(): Locale | null {
+  return state.override;
+}
+
+export function setBrowserOverride(next: Locale | null) {
+  state.override = next;
+  if (next === null) {
+    try {
+      localStorage.removeItem(LOCALE_KEY);
+    } catch {
+      // private mode: nothing was stored anyway
+    }
+    if (!forced) state.locale = resolveLocale();
+    return;
+  }
+  setLocale(next);
+}
+
 export function t(key: Key, vars?: Record<string, string>): string {
-  let text: string = strings[state.locale][key] ?? strings.en[key] ?? key;
+  let text: string = appStrings[state.locale][key] ?? appStrings.en[key] ?? key;
   for (const [name, value] of Object.entries(vars ?? {})) {
     text = text.replace(`{${name}}`, value);
   }
   return text;
 }
 
-// schema-driven strings. The device serves English labels; de
-// replaces them per key — `settings.<key>` for a field label,
-// `settings.section.<id>`, `settings.option.<value>`. English
-// needs no entries, it uses the schema's own text.
-const schemaStrings: Record<Locale, Record<string, string>> = {
-  de: {
-    "settings.section.now-playing": "Jetzt läuft",
-    "settings.section.theme": "Farbe & Stil",
-    "settings.section.standby": "Standby",
-    "settings.section.display": "Helligkeit",
-    "settings.section.home": "Startseite",
-    "settings.section.notifications": "Einblendungen",
-    "settings.section.vu": "VU-Meter",
-    "settings.section.audio": "Audio",
-
-    "settings.now-playing.layout": "Layout",
-    "settings.now-playing.inline-vu": "Inline-VU",
-    "settings.now-playing.font.title-size": "Größe",
-    "settings.now-playing.font.artist-size": "Größe",
-    "settings.now-playing.font.album-size": "Größe",
-    "settings.now-playing.font.quality-size": "Größe",
-    "settings.now-playing.font.title-weight": "Stärke",
-    "settings.now-playing.font.artist-weight": "Stärke",
-    "settings.now-playing.font.album-weight": "Stärke",
-    "settings.now-playing.font.quality-weight": "Stärke",
-    "settings.now-playing.controls": "Steuerknöpfe",
-    "settings.now-playing.quality": "Qualitätszeile",
-
-    "settings.theme.palette": "Farbpalette",
-    "settings.theme.variant": "Farbvariante",
-    "settings.ui.rail": "Navigationsleiste",
-    "settings.ui.auto_open_now_playing": "„Jetzt läuft“ automatisch öffnen",
-    "settings.ui.osk_layout": "Tastaturlayout",
-    "settings.background.blurred_cover": "Verwischtes Cover im Hintergrund",
-
-    "settings.clock.style": "Uhr-Stil",
-    "settings.clock.background.source": "Hintergrund",
-    "settings.clock.background.dim": "Abdunkeln",
-    "settings.clock.background.blur": "Weichzeichner",
-    "settings.clock.background.interval": "Minuten pro Bild",
-
-    "settings.audio.output": "Ausgang",
-    "settings.audio.name": "Name",
-    "settings.audio.server": "Server",
-    "settings.audio.output.help": "Leer = ein USB-DAC, sonst ein I2S-HAT.",
-    "settings.audio.name.help":
-      "Unter diesem Namen erscheint der Player in Music Assistant. Leer = mestro-XXXX.",
-    "settings.audio.server.help":
-      "Der Music-Assistant-Server, mit dem sich Squeezelite verbindet. Leer = der Host der Music-Assistant-URL.",
-    "settings.now-playing.layout.help":
-      "„Nebeneinander“ stellt das Cover neben den Text, „Vollflächig“ füllt den Bildschirm damit und legt den Text darüber.",
-    "settings.now-playing.inline-vu.help":
-      "Eine kleine Pegelanzeige unter den Titelinfos. Matrix zeichnet das Spektrum dezent hinter den ganzen Bildschirm.",
-    "settings.now-playing.controls.help":
-      "Welche Tasten unter dem Titel stehen, in dieser Reihenfolge.",
-    "settings.now-playing.quality.help":
-      "Welche Stream-Angaben erscheinen: der Codec als Plakette, der Rest als Zeile daneben.",
-    "settings.theme.palette.help":
-      "Amber behält die feste Akzentfarbe, „Aus Cover“ nimmt sie aus dem Albumcover des laufenden Titels.",
-    "settings.theme.variant.help": "Wie die Farbe aus dem Cover gewonnen wird.",
-    "settings.ui.rail.help":
-      "Die Leiste am rechten Rand: dunkel oder als Glas, durch das der Hintergrund scheint.",
-    "settings.ui.auto_open_now_playing.help":
-      "Wechselt von selbst zu „Jetzt läuft“, sobald Musik startet.",
-    "settings.ui.osk_layout.help":
-      "Die Bildschirmtastatur für die Suche: de ist QWERTZ, en ist QWERTY.",
-    "settings.background.blurred_cover.help": "Das unscharfe Albumcover hinter „Jetzt läuft“.",
-    "settings.clock.background.source.help":
-      "Was hinter der Uhr liegt: Schwarz, das aktuelle Cover oder Bilder aus einem Ordner auf dem Player.",
-    "settings.clock.background.dim.help": "Dunkelt das Bild ab, damit die Uhr lesbar bleibt.",
-    "settings.clock.background.interval.help":
-      "Wie oft das nächste Bild aus dem Ordner erscheint. 0 behält eines.",
-    "settings.hub.layout.help": "Die Startseite als große Karten oder als schlichte Liste.",
-    "settings.hub.order.help": "Die Reihenfolge der Einträge auf der Startseite.",
-    "settings.osd.style.help": "Hinweise auf einer durchscheinenden oder einer deckenden Kachel.",
-    "settings.osd.position.help": "Wo Hinweise zu Wiedergabe und Warteschlange erscheinen.",
-    "settings.osd.volume-position.help": "Wo die Lautstärke erscheint, wenn sie sich ändert.",
-    "settings.osd.transport.help": "Ein Hinweis bei Wiedergabe und Pause.",
-    "settings.osd.track.help": "Titel und Interpret, wenn der Titel wechselt.",
-    "settings.osd.queue.help": "Ein Hinweis, wenn etwas zur Warteschlange hinzukommt.",
-    "settings.osd.volume.help": "Zeigt die Lautstärke, wenn sie sich ändert.",
-    "settings.vu.cycle.help": "Durch welche Anzeigen du wischst, in dieser Reihenfolge.",
-    "settings.vu.rail-autohide.help":
-      "Blendet die Leiste am rechten Rand bei den Anzeigen nach so vielen Sekunden aus; ein Tippen holt sie zurück. 0 lässt sie stehen.",
-    "settings.theme.variant.tonal-spot.help":
-      "Ruhige, leicht gedämpfte Farben aus dem Cover. Standard.",
-    "settings.theme.variant.content.help": "Bleibt nah an der eigenen Farbe des Covers.",
-    "settings.theme.variant.expressive.help": "Verspielt: Der Farbton entfernt sich vom Cover.",
-    "settings.theme.variant.fidelity.help":
-      "Trifft die Farbe des Covers so genau wie möglich, auch kräftige.",
-    "settings.theme.variant.fruit-salad.help":
-      "Bunt und kräftig, mit deutlich verschobenen Farbtönen.",
-    "settings.theme.variant.monochrome.help": "Nur Grautöne, das Cover gibt keine Farbe vor.",
-    "settings.theme.variant.neutral.help": "Sehr gedämpft, fast grau mit einem Hauch Cover.",
-    "settings.theme.variant.rainbow.help":
-      "Farbenfroh, der Farbton darf weit vom Cover wegwandern.",
-    "settings.theme.variant.vibrant.help": "Satte, kräftige Farben aus dem Cover.",
-
-    "settings.display.brightness": "Helligkeit",
-    "settings.display.standby-brightness": "Helligkeit im Standby",
-    "settings.display.standby-brightness.help":
-      "Gilt, während die Standby-Uhr läuft. 0 lässt das Display ganz dunkel, 100 hält die volle Helligkeit.",
-
-    "settings.hub.layout": "Layout",
-    "settings.hub.order": "Reihenfolge",
-
-    "settings.osd.style": "Stil",
-    "settings.osd.position": "Position der Hinweise",
-    "settings.osd.volume-position": "Position der Lautstärke",
-    "settings.osd.toast-duration": "Anzeigedauer",
-    "settings.osd.volume-duration": "Anzeigedauer der Lautstärke",
-    "settings.osd.transport": "Transport-Hinweise",
-    "settings.osd.track": "Titel-Hinweise",
-    "settings.osd.queue": "Warteschlangen-Hinweise",
-    "settings.osd.volume": "Lautstärke-OSD",
-    "settings.osd.now-playing.transport": "Transport",
-    "settings.osd.now-playing.track": "Titel",
-    "settings.osd.now-playing.queue": "Warteschlange",
-    "settings.osd.now-playing.volume": "Lautstärke",
-    "settings.osd.vu.transport": "Transport",
-    "settings.osd.vu.track": "Titel",
-    "settings.osd.vu.queue": "Warteschlange",
-    "settings.osd.vu.volume": "Lautstärke",
-
-    "settings.vu.cycle": "Skins und Reihenfolge",
-    "settings.vu.rail-autohide": "Leiste ausblenden",
-    // the per-skin fields are dynamic (the cycle picks the skins)
-    // so they share these four labels
-    "settings.vu.info": "Info-Zeilen",
-    "settings.vu.glow": "Leuchten",
-    "settings.vu.meters": "LED-Meter",
-    "settings.vu.gradient": "Farbverlauf",
-
-    "settings.option.amber": "Amber",
-    "settings.option.cover": "Aus Cover",
-    "settings.option.tonal-spot": "Tonal",
-    "settings.option.content": "Content",
-    "settings.option.expressive": "Expressive",
-    "settings.option.fidelity": "Fidelity",
-    "settings.option.fruit-salad": "Fruit Salad",
-    "settings.option.monochrome": "Monochrom",
-    "settings.option.neutral": "Neutral",
-    "settings.option.rainbow": "Regenbogen",
-    "settings.option.vibrant": "Vibrant",
-    "settings.option.dark": "Dunkel",
-    "settings.option.glass": "Glas",
-    "settings.option.de": "Deutsch",
-    "settings.option.en": "Englisch",
-    "settings.option.side": "Nebeneinander",
-    "settings.option.fullbleed": "Vollflächig",
-    "settings.option.off": "Aus",
-    "settings.option.led": "LED",
-    "settings.option.thin": "Dünn",
-    "settings.option.matrix": "Matrix",
-    "settings.option.translucent": "Transluzent",
-    "settings.option.solid": "Deckend",
-    "settings.option.top": "Oben",
-    "settings.option.bottom": "Unten",
-    "settings.option.left": "Links",
-    "settings.option.right": "Rechts",
-    "settings.option.center": "Mitte",
-    "settings.option.cards": "Karten",
-    "settings.option.list": "Liste",
-    "settings.option.digital": "Digital",
-    "settings.option.analog": "Analog",
-    "settings.option.black": "Schwarz",
-    "settings.option.folder": "Bildordner",
-    "settings.option.library": "Bibliothek",
-    "settings.option.search": "Suche",
-    "settings.option.settings": "Einstellungen",
-    "settings.option.standby": "Standby",
-    "settings.option.shuffle": "Zufallswiedergabe",
-    "settings.option.previous": "Zurück",
-    "settings.option.play-pause": "Play/Pause",
-    "settings.option.next": "Weiter",
-    "settings.option.repeat": "Wiederholen",
-    "settings.option.rate": "Abtastrate",
-    "settings.option.codec": "Codec",
-    "settings.option.depth": "Bittiefe",
-    "settings.option.bitrate": "Bitrate",
-    "settings.option.channels": "Kanäle",
-    "settings.option.title": "Titel",
-    "settings.option.artist": "Interpret",
-    "settings.option.quality": "Qualität",
-    "settings.option.time": "Zeit",
-  },
-  en: {
-    // the schema serves English labels; entries here rename a
-    // page or a section heading away from the schema's wording
-    "settings.section.now-playing": "Now playing",
-    "settings.now-playing.font.title-size": "Size",
-    "settings.now-playing.font.title-weight": "Weight",
-    "settings.now-playing.font.artist-size": "Size",
-    "settings.now-playing.font.artist-weight": "Weight",
-    "settings.now-playing.font.album-size": "Size",
-    "settings.now-playing.font.album-weight": "Weight",
-    "settings.now-playing.font.quality-size": "Size",
-    "settings.now-playing.font.quality-weight": "Weight",
-    "settings.section.theme": "Colour & style",
-    "settings.section.display": "Brightness",
-    "settings.section.notifications": "On-screen notices",
-    "settings.section.vu": "VU meter",
-  },
-};
-
+// schema-driven strings. The device serves English labels; the
+// catalogue overrides them per key — `settings.<key>` for a field
+// label, `settings.section.<id>`, `settings.option.<value>`. Keys
+// without an entry keep the schema's own text (the fallback).
 export function tf(key: string, fallback: string): string {
-  return schemaStrings[state.locale][key] ?? fallback;
+  const table = schemaStrings[state.locale] as Record<string, string>;
+  return table[key] ?? fallback;
 }

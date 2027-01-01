@@ -1,0 +1,3322 @@
+# German translations for mestro.
+# The panel's strings carry no context (no default translation
+# context: one entry per English string); the web app's strings
+# sit under the web:<key> context — web/scripts/gen-i18n.ts
+# turns those back into web/src/lib/strings.generated.ts.
+msgid ""
+msgstr ""
+"Project-Id-Version: mestro\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+
+#: crates/mestro/ui/boot.slint:51
+msgid "Waiting for network …"
+msgstr "Warte auf Netzwerk …"
+
+#: crates/mestro/ui/boot.slint:51
+msgid "Connecting to Music Assistant …"
+msgstr "Verbinde mit Music Assistant …"
+
+#: crates/mestro/ui/config-error.slint:41
+msgid "The configuration has errors"
+msgstr "Die Konfiguration enthält Fehler"
+
+#: crates/mestro/ui/config-error.slint:50
+msgid "These settings were ignored, so the connection to Music Assistant is "
+"missing. Fix the file and restart, or set the device up again."
+msgstr "Diese Einstellungen wurden ignoriert, deshalb fehlt die Verbindung zu "
+"Music Assistant. Korrigiere die Datei und starte neu, oder richte das "
+"Gerät neu ein."
+
+#: crates/mestro/ui/config-error.slint:103
+msgid "Set up again"
+msgstr "Neu einrichten"
+
+#: crates/mestro/ui/config-error.slint:129 crates/mestro/ui/firstrun.slint:174
+msgid "Restart"
+msgstr "Neu starten"
+
+#: crates/mestro/ui/connection.slint:43
+#: crates/mestro/ui/connection.slint:43
+msgid "Music Assistant unreachable: {}"
+msgstr "Music Assistant nicht erreichbar: {}"
+
+#: crates/mestro/ui/connection.slint:45
+#: crates/mestro/ui/connection.slint:45
+msgid "Music Assistant: {}"
+msgstr "Music Assistant – Anmeldung: {}"
+
+#: crates/mestro/ui/connection.slint:47
+#: crates/mestro/ui/connection.slint:47
+msgid "Player “{}” is unavailable in Music Assistant"
+msgstr "Player „{}“ ist in Music Assistant nicht erreichbar"
+
+#: crates/mestro/ui/connection.slint:57
+msgid "Connection ›"
+msgstr "Verbindung ›"
+
+#: crates/mestro/ui/firstrun.slint:87
+msgid "Welcome to mestro"
+msgstr "Willkommen bei mestro"
+
+#: crates/mestro/ui/firstrun.slint:94
+msgid "Set up the connection from your phone — scan the code or open:"
+msgstr "Richte die Verbindung auf deinem Handy ein — scanne den Code oder "
+"öffne:"
+
+#: crates/mestro/ui/firstrun.slint:108
+msgid "Remote setup is disabled ([remote].enabled = false) — configure the "
+"connection through config.toml."
+msgstr "Die Ferneinrichtung ist deaktiviert ([remote].enabled = false) — "
+"konfiguriere die Verbindung über config.toml."
+
+#: crates/mestro/ui/firstrun.slint:142
+msgid "Waiting for setup …"
+msgstr "Warte auf die Einrichtung …"
+
+#: crates/mestro/ui/firstrun.slint:159
+msgid "Configuration detected — connecting …"
+msgstr "Konfiguration erkannt — verbinde …"
+
+#: crates/mestro/ui/hotspot.slint:77
+msgid "Set up Wi-Fi"
+msgstr "WLAN einrichten"
+
+#: crates/mestro/ui/hotspot.slint:77
+msgid "Wi-Fi unreachable"
+msgstr "WLAN nicht erreichbar"
+
+#: crates/mestro/ui/hotspot.slint:86
+#. resolve, the portal opens by itself
+msgid "Connect your phone to the Wi-Fi \"{}\" — the setup opens by itself. "
+"Otherwise in the browser:"
+msgstr "Verbinde dein Handy mit dem WLAN „{}“ — die Einrichtung öffnet sich "
+"automatisch. Sonst im Browser:"
+
+#: crates/mestro/ui/hotspot.slint:102
+msgid "Retries \"{}\" every 2 minutes."
+msgstr "Versucht alle 2 Minuten erneut, „{}“ zu erreichen."
+
+#: crates/mestro/ui/hub.slint:47 crates/mestro/ui/hub.slint:106
+msgid "LIBRARY"
+msgstr "BIBLIOTHEK"
+
+#: crates/mestro/ui/hub.slint:48 crates/mestro/ui/hub.slint:107
+msgid "SEARCH"
+msgstr "SUCHE"
+
+#: crates/mestro/ui/hub.slint:49 crates/mestro/ui/hub.slint:108
+msgid "SETTINGS"
+msgstr "EINSTELLUNGEN"
+
+#: crates/mestro/ui/hub.slint:50 crates/mestro/ui/hub.slint:109
+#: crates/mestro/ui/hub.slint:50 crates/mestro/ui/hub.slint:109
+msgid "STANDBY"
+msgstr "STANDBY"
+
+#: crates/mestro/ui/library/parts.slint:59
+msgid "nothing here"
+msgstr "hier ist nichts"
+
+#: crates/mestro/ui/library/sheet.slint:37
+msgid "Play now"
+msgstr "Jetzt abspielen"
+
+#: crates/mestro/ui/library/sheet.slint:40
+msgid "Shuffle play"
+msgstr "Zufällig abspielen"
+
+#: crates/mestro/ui/library/sheet.slint:43
+msgid "Play next"
+msgstr "Als Nächstes abspielen"
+
+#: crates/mestro/ui/library/sheet.slint:46
+msgid "Add to queue"
+msgstr "Zur Warteschlange hinzufügen"
+
+#: crates/mestro/ui/library/sheet.slint:49
+msgid "Remove from queue"
+msgstr "Aus der Warteschlange entfernen"
+
+#: crates/mestro/ui/library/sheet.slint:52
+msgid "Go to artist"
+msgstr "Zum Interpreten"
+
+#: crates/mestro/ui/library/sheet.slint:52
+msgid "Go to artist · {}"
+msgstr "Zum Interpreten · {}"
+
+#: crates/mestro/ui/library/sheet.slint:54
+msgid "Go to album"
+msgstr "Zum Album"
+
+#: crates/mestro/ui/library/sheet.slint:54
+msgid "Go to album · {}"
+msgstr "Zum Album · {}"
+
+#: crates/mestro/ui/mestro.slint:40
+msgid "Mestro"
+msgstr "Mestro"
+
+#: crates/mestro/ui/mestro.slint:684
+msgid "lyrics — coming later"
+msgstr "Songtexte — später"
+
+#: crates/mestro/ui/mestro.slint:895
+#: crates/mestro/ui/mestro.slint:895
+msgid "Nothing playing"
+msgstr "Nichts läuft"
+
+#: crates/mestro/ui/nowplaying/metadata.slint:78
+msgid "Waiting for {}"
+msgstr "Warte auf {}"
+
+#: crates/mestro/ui/nowplaying/metadata.slint:110
+msgid "via {}"
+msgstr "über {}"
+
+#: crates/mestro/ui/osd.slint:59
+#. re-renders even a toast that is up right now
+msgid "Playing"
+msgstr "Wird abgespielt"
+
+#: crates/mestro/ui/osd.slint:60
+msgid "Paused"
+msgstr "Pause"
+
+#: crates/mestro/ui/osd.slint:61 crates/mestro/ui/osd.slint:63
+msgid "{} — {}"
+msgstr "{} — {}"
+
+#: crates/mestro/ui/osd.slint:62
+msgid "{} — {} (+{})"
+msgstr "{} — {} (+{})"
+
+#: crates/mestro/ui/osd.slint:64
+msgid "Could not save settings"
+msgstr "Einstellungen konnten nicht gespeichert werden"
+
+#: crates/mestro/ui/osd.slint:65
+msgid "Config: 1 setting ignored — see Settings"
+msgstr "Konfiguration: 1 Einstellung ignoriert — siehe Einstellungen"
+
+#: crates/mestro/ui/osd.slint:66
+msgid "Config: {} settings ignored — see Settings"
+msgstr "Konfiguration: {} Einstellungen ignoriert — siehe Einstellungen"
+
+#: crates/mestro/ui/queue.slint:83 crates/mestro/ui/settings/osd.slint:227
+#: crates/mestro/ui/queue.slint:83 crates/mestro/ui/settings/osd.slint:227
+msgid "Queue"
+msgstr "Warteschlange"
+
+#: crates/mestro/ui/queue.slint:153
+msgid "queue is empty"
+msgstr "die Warteschlange ist leer"
+
+#: crates/mestro/ui/queue.slint:338
+msgid "Clear the queue?"
+msgstr "Warteschlange leeren?"
+
+#: crates/mestro/ui/queue.slint:370
+msgid "Clear queue"
+msgstr "Warteschlange leeren"
+
+#: crates/mestro/ui/queue.slint:403 crates/mestro/ui/settings.slint:879
+#: crates/mestro/ui/queue.slint:403 crates/mestro/ui/settings.slint:879
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: crates/mestro/ui/search.slint:85
+msgid "Search…"
+msgstr "Suchen…"
+
+#: crates/mestro/ui/settings/about.slint:26
+msgid "Music Assistant kiosk"
+msgstr "Music-Assistant-Player"
+
+#: crates/mestro/ui/settings/about.slint:61
+msgid "Restart mestro"
+msgstr "mestro neu starten"
+
+#: crates/mestro/ui/settings/clock.slint:92
+msgid "STANDBY CLOCK"
+msgstr "STANDBY-UHR"
+
+#: crates/mestro/ui/settings/clock.slint:126
+msgid "BACKGROUND"
+msgstr "HINTERGRUND"
+
+#: crates/mestro/ui/settings/clock.slint:130
+msgid "Source"
+msgstr "Quelle"
+
+#: crates/mestro/ui/settings/clock.slint:149
+msgid "Darken"
+msgstr "Abdunkeln"
+
+#: crates/mestro/ui/settings/clock.slint:164
+msgid "Blur"
+msgstr "Weichzeichner"
+
+#: crates/mestro/ui/settings/clock.slint:176
+msgid "Minutes per image"
+msgstr "Minuten pro Bild"
+
+#: crates/mestro/ui/settings/clock.slint:191
+msgid "Images: jpg/png in /data/backgrounds on the data partition."
+msgstr "Bilder: jpg/png in /data/backgrounds auf der Datenpartition."
+
+#: crates/mestro/ui/settings/connection.slint:27
+msgid "not set"
+msgstr "nicht gesetzt"
+
+#: crates/mestro/ui/settings/connection.slint:92
+msgid "MUSIC ASSISTANT"
+msgstr "MUSIC ASSISTANT"
+
+#: crates/mestro/ui/settings/connection.slint:120
+msgid "Connected"
+msgstr "Verbunden"
+
+#: crates/mestro/ui/settings/connection.slint:138
+msgid "Server"
+msgstr "Server"
+
+#: crates/mestro/ui/settings/connection.slint:143
+msgid "Player"
+msgstr "Player"
+
+#: crates/mestro/ui/settings/connection.slint:148
+msgid "Login"
+msgstr "Anmeldung"
+
+#: crates/mestro/ui/settings/connection.slint:149
+msgid "Signed in"
+msgstr "Angemeldet"
+
+#: crates/mestro/ui/settings/connection.slint:153
+msgid "Change the connection with Remote setup on your phone."
+msgstr "Ändere die Verbindung über die Ferneinrichtung auf deinem Handy."
+
+#: crates/mestro/ui/settings/connection.slint:167
+msgid "Clear connection"
+msgstr "Verbindung löschen"
+
+#: crates/mestro/ui/settings/display.slint:18
+msgid "BACKLIGHT"
+msgstr "BELEUCHTUNG"
+
+#: crates/mestro/ui/settings/display.slint:22
+msgid "Brightness"
+msgstr "Helligkeit"
+
+#: crates/mestro/ui/settings/display.slint:41
+msgid "Dim to"
+msgstr "Abdunkeln auf"
+
+#: crates/mestro/ui/settings/display.slint:56
+msgid "While the standby clock shows. 0 turns the panel dark, 100 keeps it at "
+"full brightness."
+msgstr "Gilt, während die Standby-Uhr läuft. 0 lässt das Display ganz dunkel, "
+"100 hält die volle Helligkeit."
+
+#: crates/mestro/ui/settings/general.slint:20
+msgid "GENERAL"
+msgstr "ALLGEMEIN"
+
+#: crates/mestro/ui/settings/general.slint:24
+msgid "Language"
+msgstr "Sprache"
+
+#: crates/mestro/ui/settings/general.slint:44
+msgid "Keyboard layout"
+msgstr "Tastaturlayout"
+
+#: crates/mestro/ui/settings/hub.slint:24
+msgid "HUB"
+msgstr "STARTSEITE"
+
+#: crates/mestro/ui/settings/hub.slint:28
+msgid "Layout"
+msgstr "Layout"
+
+#: crates/mestro/ui/settings/nowplaying.slint:82
+msgid "BUTTONS"
+msgstr "TASTEN"
+
+#: crates/mestro/ui/settings/nowplaying.slint:86
+msgid "Controls"
+msgstr "Steuerknöpfe"
+
+#: crates/mestro/ui/settings/nowplaying.slint:93
+msgid "QUALITY LINE"
+msgstr "QUALITÄTSZEILE"
+
+#: crates/mestro/ui/settings/nowplaying.slint:97
+msgid "Quality parts"
+msgstr "Qualitätsangaben"
+
+#: crates/mestro/ui/settings/nowplaying.slint:104
+msgid "FONTS"
+msgstr "SCHRIFTEN"
+
+#: crates/mestro/ui/settings/nowplaying.slint:143
+msgid "TITLE"
+msgstr "TITEL"
+
+#: crates/mestro/ui/settings/nowplaying.slint:147
+#: crates/mestro/ui/settings/nowplaying.slint:147
+#: crates/mestro/ui/settings/nowplaying.slint:147
+#: crates/mestro/ui/settings/nowplaying.slint:147
+msgid "Size"
+msgstr "Größe"
+
+#: crates/mestro/ui/settings/nowplaying.slint:163
+#: crates/mestro/ui/settings/nowplaying.slint:163
+#: crates/mestro/ui/settings/nowplaying.slint:163
+#: crates/mestro/ui/settings/nowplaying.slint:163
+msgid "Weight"
+msgstr "Stärke"
+
+#: crates/mestro/ui/settings/nowplaying.slint:180
+msgid "ARTIST"
+msgstr "INTERPRET"
+
+#: crates/mestro/ui/settings/nowplaying.slint:217
+msgid "ALBUM"
+msgstr "ALBUM"
+
+#: crates/mestro/ui/settings/nowplaying.slint:254
+msgid "QUALITY"
+msgstr "QUALITÄT"
+
+#: crates/mestro/ui/settings/osd.slint:42
+msgid "LOOK & PLACE"
+msgstr "ANSICHT & POSITION"
+
+#: crates/mestro/ui/settings/osd.slint:46
+msgid "Style"
+msgstr "Stil"
+
+#: crates/mestro/ui/settings/osd.slint:65
+msgid "Toast position"
+msgstr "Position der Hinweise"
+
+#: crates/mestro/ui/settings/osd.slint:84
+msgid "Volume position"
+msgstr "Position der Lautstärke"
+
+#: crates/mestro/ui/settings/osd.slint:103
+msgid "HOW LONG"
+msgstr "DAUER"
+
+#: crates/mestro/ui/settings/osd.slint:107
+msgid "Toast duration"
+msgstr "Anzeigedauer"
+
+#: crates/mestro/ui/settings/osd.slint:124
+msgid "Volume duration"
+msgstr "Anzeigedauer der Lautstärke"
+
+#: crates/mestro/ui/settings/osd.slint:141
+msgid "WHAT SHOWS"
+msgstr "WAS GEZEIGT WIRD"
+
+#: crates/mestro/ui/settings/osd.slint:145
+msgid "Transport toasts"
+msgstr "Transport-Hinweise"
+
+#: crates/mestro/ui/settings/osd.slint:158
+msgid "Track toasts"
+msgstr "Titel-Hinweise"
+
+#: crates/mestro/ui/settings/osd.slint:171
+msgid "Queue toasts"
+msgstr "Warteschlangen-Hinweise"
+
+#: crates/mestro/ui/settings/osd.slint:184
+msgid "Volume OSD"
+msgstr "Lautstärke-OSD"
+
+#: crates/mestro/ui/settings/osd.slint:197
+msgid "ON NOW PLAYING"
+msgstr "AUF „JETZT LÄUFT“"
+
+#: crates/mestro/ui/settings/osd.slint:201
+#: crates/mestro/ui/settings/osd.slint:201
+msgid "Transport"
+msgstr "Transport"
+
+#: crates/mestro/ui/settings/osd.slint:214
+#: crates/mestro/ui/settings/osd.slint:214
+msgid "Track"
+msgstr "Titel"
+
+#: crates/mestro/ui/settings/osd.slint:240
+#: crates/mestro/ui/settings/osd.slint:240
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: crates/mestro/ui/settings/osd.slint:253
+msgid "ON THE VU"
+msgstr "AUF DEM VU"
+
+#: crates/mestro/ui/settings/remote-setup.slint:84
+msgid "Pair your phone"
+msgstr "Handy koppeln"
+
+#: crates/mestro/ui/settings/remote-setup.slint:91
+msgid "Set up and control mestro from your phone"
+msgstr "mestro auf deinem Handy einrichten und steuern"
+
+#: crates/mestro/ui/settings/remote-setup.slint:139
+msgid "Open the camera and scan the code"
+msgstr "Kamera öffnen und Code scannen"
+
+#: crates/mestro/ui/settings/remote-setup.slint:144
+msgid "Sign in to Music Assistant"
+msgstr "Bei Music Assistant anmelden"
+
+#: crates/mestro/ui/settings/remote-setup.slint:149
+msgid "Pick the player — done"
+msgstr "Player wählen — fertig"
+
+#: crates/mestro/ui/settings/remote-setup.slint:168
+msgid "or open"
+msgstr "oder öffne"
+
+#: crates/mestro/ui/settings/remote-setup.slint:175
+msgid "starting…"
+msgstr "startet…"
+
+#: crates/mestro/ui/settings.slint:303
+msgid "1 setting in the config was ignored"
+msgstr "1 Einstellung in der Konfiguration wurde ignoriert"
+
+#: crates/mestro/ui/settings.slint:303
+msgid "{} settings in the config were ignored"
+msgstr "{} Einstellungen in der Konfiguration wurden ignoriert"
+
+#: crates/mestro/ui/settings.slint:354
+msgid "Changes here override the config file"
+msgstr "Änderungen hier überschreiben die Konfigurationsdatei"
+
+#: crates/mestro/ui/settings.slint:383
+msgid "Reset all to config.toml"
+msgstr "Alles auf config.toml zurücksetzen"
+
+#: crates/mestro/ui/settings.slint:394
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: crates/mestro/ui/settings.slint:449
+msgid "Remote setup"
+msgstr "Ferneinrichtung"
+
+#: crates/mestro/ui/settings.slint:456
+msgid "Pair your phone — scan the QR code"
+msgstr "Handy koppeln — QR-Code scannen"
+
+#: crates/mestro/ui/settings.slint:477
+msgid "General"
+msgstr "Allgemein"
+
+#: crates/mestro/ui/settings.slint:478
+msgid "Language and keyboard"
+msgstr "Sprache und Tastatur"
+
+#: crates/mestro/ui/settings.slint:486
+msgid "Now Playing"
+msgstr "Jetzt läuft"
+
+#: crates/mestro/ui/settings.slint:487
+msgid "Layout, buttons, quality line, fonts"
+msgstr "Layout, Tasten, Qualitätszeile, Schriften"
+
+#: crates/mestro/ui/settings.slint:495
+msgid "Theme & UI"
+msgstr "Farbe & Stil"
+
+#: crates/mestro/ui/settings.slint:496
+msgid "Colors, rail, backdrop"
+msgstr "Farben, Leiste, Hintergrund"
+
+#: crates/mestro/ui/settings.slint:504
+msgid "Standby"
+msgstr "Standby"
+
+#: crates/mestro/ui/settings.slint:505
+msgid "Clock and background"
+msgstr "Uhr und Hintergrund"
+
+#: crates/mestro/ui/settings.slint:513
+msgid "Display"
+msgstr "Helligkeit"
+
+#: crates/mestro/ui/settings.slint:514
+msgid "Backlight and dimming"
+msgstr "Beleuchtung und Abdunkeln"
+
+#: crates/mestro/ui/settings.slint:521
+msgid "Hub"
+msgstr "Startseite"
+
+#: crates/mestro/ui/settings.slint:522
+msgid "Home screen layout and order"
+msgstr "Layout und Reihenfolge der Startseite"
+
+#: crates/mestro/ui/settings.slint:530
+msgid "OSD & Toast"
+msgstr "Einblendungen"
+
+#: crates/mestro/ui/settings.slint:531
+msgid "Pop-ups and where they appear"
+msgstr "Einblendungen und wo sie erscheinen"
+
+#: crates/mestro/ui/settings.slint:539
+msgid "VU"
+msgstr "VU"
+
+#: crates/mestro/ui/settings.slint:540
+msgid "Meters and their order"
+msgstr "Anzeigen und ihre Reihenfolge"
+
+#: crates/mestro/ui/settings.slint:548
+msgid "Connection"
+msgstr "Verbindung"
+
+#: crates/mestro/ui/settings.slint:549
+msgid "Music Assistant status"
+msgstr "Music-Assistant-Status"
+
+#: crates/mestro/ui/settings.slint:557
+msgid "About"
+msgstr "Über"
+
+#: crates/mestro/ui/settings.slint:558
+msgid "Version and restart"
+msgstr "Version und Neustart"
+
+#: crates/mestro/ui/settings.slint:839
+msgid "Reset all settings?"
+msgstr "Alle Einstellungen zurücksetzen?"
+
+#: crates/mestro/ui/settings.slint:860
+msgid "Yes — take config.toml values"
+msgstr "Ja — Werte aus config.toml übernehmen"
+
+#: crates/mestro/ui/settings.slint:892
+msgid "Clear the connection?"
+msgstr "Verbindung löschen?"
+
+#: crates/mestro/ui/settings.slint:913
+msgid "Yes — clear server, token and player"
+msgstr "Ja — Server, Token und Player löschen"
+
+#: crates/mestro/ui/settings/theme.slint:42
+msgid "THEME"
+msgstr "FARBE"
+
+#: crates/mestro/ui/settings/theme.slint:46
+msgid "Palette"
+msgstr "Farbpalette"
+
+#: crates/mestro/ui/settings/theme.slint:65
+msgid "Variant"
+msgstr "Farbvariante"
+
+#: crates/mestro/ui/settings/theme.slint:94
+msgid "UI"
+msgstr "OBERFLÄCHE"
+
+#: crates/mestro/ui/settings/theme.slint:98
+msgid "Rail"
+msgstr "Leiste"
+
+#: crates/mestro/ui/settings/theme.slint:117
+msgid "Auto-open Now Playing"
+msgstr "„Jetzt läuft“ automatisch öffnen"
+
+#: crates/mestro/ui/settings/theme.slint:130
+msgid "Blurred cover backdrop"
+msgstr "Verwischtes Cover im Hintergrund"
+
+#: crates/mestro/ui/settings/vu.slint:68
+msgid "VUS"
+msgstr "VU-ANZEIGEN"
+
+#: crates/mestro/ui/settings/vu.slint:75
+msgid "Rail auto-hide"
+msgstr "Leiste ausblenden"
+
+#: crates/mestro/ui/settings/vu.slint:197
+msgid " OPTIONS"
+msgstr " OPTIONEN"
+
+#: crates/mestro/ui/settings/vu.slint:223
+msgid "GLOW"
+msgstr "LEUCHTEN"
+
+#: crates/mestro/ui/settings/vu.slint:236
+msgid "Warm glow"
+msgstr "Warmes Leuchten"
+
+#: crates/mestro/ui/settings/vu.slint:236
+msgid "Glow"
+msgstr "Leuchten"
+
+#: crates/mestro/ui/settings/vu.slint:248
+#: crates/mestro/ui/settings/vu.slint:248
+msgid "{}"
+msgstr "{}"
+
+#: crates/mestro/ui/settings/vu.slint:298
+msgid "INFO LINES"
+msgstr "INFO-ZEILEN"
+
+#: crates/mestro/ui/settings/vu.slint:398
+msgid "ANALYZER"
+msgstr "ANALYSE"
+
+#: crates/mestro/ui/settings/vu.slint:401
+msgid "LED meters"
+msgstr "LED-Meter"
+
+#: crates/mestro/ui/settings/vu.slint:413
+msgid "Gradient"
+msgstr "Farbverlauf"
+
+#: crates/mestro/ui/settings/widgets.slint:583
+msgid "IN ORDER"
+msgstr "IN DIESER REIHENFOLGE"
+
+#: crates/mestro/ui/settings/widgets.slint:650
+msgid "Customized"
+msgstr "Angepasst"
+
+#: crates/mestro/ui/settings/widgets.slint:665
+msgid "INACTIVE — TAP TO ADD"
+msgstr "INAKTIV — ZUM HINZUFÜGEN TIPPEN"
+
+#: crates/mestro/ui/vu/overview.slint:32
+msgid "VU STYLES"
+msgstr "VU-STILE"
+
+#: crates/mestro/ui/vu/overview.slint:41
+msgid "views"
+msgstr "Ansichten"
+
+#: crates/mestro/ui/settings/clock.slint:137
+msgid "Background"
+msgstr "Hintergrund"
+
+#: crates/mestro/ui/settings/hub.slint:35
+msgid "Hub layout"
+msgstr "Startseiten-Layout"
+
+#: crates/mestro/ui/settings/nowplaying.slint:126
+msgid "Meter"
+msgstr "Pegelanzeige"
+
+#: crates/mestro/ui/settings/osd.slint:53
+msgid "OSD style"
+msgstr "Stil der Einblendungen"
+
+#: crates/mestro/ui/settings/widgets.slint:280
+msgid "Amber"
+msgstr "Amber"
+
+#: crates/mestro/ui/settings/widgets.slint:283
+msgid "From cover"
+msgstr "Aus Cover"
+
+#: crates/mestro/ui/settings/widgets.slint:286
+msgid "Tonal"
+msgstr "Tonal"
+
+#: crates/mestro/ui/settings/widgets.slint:289
+msgid "Content"
+msgstr "Content"
+
+#: crates/mestro/ui/settings/widgets.slint:292
+msgid "Expressive"
+msgstr "Expressive"
+
+#: crates/mestro/ui/settings/widgets.slint:295
+msgid "Fidelity"
+msgstr "Fidelity"
+
+#: crates/mestro/ui/settings/widgets.slint:298
+msgid "Fruit salad"
+msgstr "Fruit Salad"
+
+#: crates/mestro/ui/settings/widgets.slint:301
+msgid "Monochrome"
+msgstr "Monochrom"
+
+#: crates/mestro/ui/settings/widgets.slint:304
+msgid "Neutral"
+msgstr "Neutral"
+
+#: crates/mestro/ui/settings/widgets.slint:307
+msgid "Rainbow"
+msgstr "Regenbogen"
+
+#: crates/mestro/ui/settings/widgets.slint:310
+msgid "Vibrant"
+msgstr "Vibrant"
+
+#: crates/mestro/ui/settings/widgets.slint:313
+msgid "Dark"
+msgstr "Dunkel"
+
+#: crates/mestro/ui/settings/widgets.slint:316
+msgid "Glass"
+msgstr "Glas"
+
+#: crates/mestro/ui/settings/widgets.slint:326
+msgid "Side by side"
+msgstr "Nebeneinander"
+
+#: crates/mestro/ui/settings/widgets.slint:329
+msgid "Full bleed"
+msgstr "Vollflächig"
+
+#: crates/mestro/ui/settings/widgets.slint:332
+msgid "Off"
+msgstr "Aus"
+
+#: crates/mestro/ui/settings/widgets.slint:338
+msgid "Thin"
+msgstr "Schmal"
+
+#: crates/mestro/ui/settings/widgets.slint:341
+msgid "Matrix"
+msgstr "Matrix"
+
+#: crates/mestro/ui/settings/widgets.slint:345
+msgid "Translucent"
+msgstr "Durchscheinend"
+
+#: crates/mestro/ui/settings/widgets.slint:348
+msgid "Solid"
+msgstr "Deckend"
+
+#: crates/mestro/ui/settings/widgets.slint:351
+msgid "Top"
+msgstr "Oben"
+
+#: crates/mestro/ui/settings/widgets.slint:354
+msgid "Bottom"
+msgstr "Unten"
+
+#: crates/mestro/ui/settings/widgets.slint:357
+msgid "Left"
+msgstr "Links"
+
+#: crates/mestro/ui/settings/widgets.slint:360
+msgid "Right"
+msgstr "Rechts"
+
+#: crates/mestro/ui/settings/widgets.slint:363
+msgid "Center"
+msgstr "Mitte"
+
+#: crates/mestro/ui/settings/widgets.slint:367
+msgid "Cards"
+msgstr "Karten"
+
+#: crates/mestro/ui/settings/widgets.slint:370
+msgid "List"
+msgstr "Liste"
+
+#: crates/mestro/ui/settings/widgets.slint:374
+msgid "Digital"
+msgstr "Digital"
+
+#: crates/mestro/ui/settings/widgets.slint:377
+msgid "Analog"
+msgstr "Analog"
+
+#: crates/mestro/ui/settings/widgets.slint:380
+msgid "Black"
+msgstr "Schwarz"
+
+#: crates/mestro/ui/settings/widgets.slint:383
+msgid "Picture folder"
+msgstr "Bildordner"
+
+#: crates/mestro/ui/settings/nowplaying.slint:59
+msgid "LAYOUT"
+msgstr "LAYOUT"
+
+#: crates/mestro/ui/settings/nowplaying.slint:108
+msgid "Font"
+msgstr "Schrift"
+
+#: crates/mestro/ui/settings/nowplaying.slint:115
+msgid "METER"
+msgstr "PEGELANZEIGE"
+
+#: crates/mestro/ui/settings/widgets.slint:387
+msgid "Library"
+msgstr "Bibliothek"
+
+#: crates/mestro/ui/settings/widgets.slint:390
+msgid "Search"
+msgstr "Suche"
+
+#: crates/mestro/ui/settings/widgets.slint:400
+msgid "Shuffle"
+msgstr "Zufallswiedergabe"
+
+#: crates/mestro/ui/settings/widgets.slint:403
+msgid "Previous"
+msgstr "Zurück"
+
+#: crates/mestro/ui/settings/widgets.slint:406
+msgid "Play/Pause"
+msgstr "Play/Pause"
+
+#: crates/mestro/ui/settings/widgets.slint:409
+msgid "Next"
+msgstr "Weiter"
+
+#: crates/mestro/ui/settings/widgets.slint:412
+msgid "Repeat"
+msgstr "Wiederholen"
+
+#: crates/mestro/ui/settings/widgets.slint:416
+msgid "Codec"
+msgstr "Codec"
+
+#: crates/mestro/ui/settings/widgets.slint:419
+msgid "Sample rate"
+msgstr "Abtastrate"
+
+#: crates/mestro/ui/settings/widgets.slint:422
+msgid "Bit depth"
+msgstr "Bittiefe"
+
+#: crates/mestro/ui/settings/widgets.slint:425
+msgid "Bitrate"
+msgstr "Bitrate"
+
+#: crates/mestro/ui/settings/widgets.slint:428
+msgid "Channels"
+msgstr "Kanäle"
+
+#: crates/mestro/ui/dates.slint:8
+msgid "Monday"
+msgstr "Montag"
+
+#: crates/mestro/ui/dates.slint:11
+msgid "Tuesday"
+msgstr "Dienstag"
+
+#: crates/mestro/ui/dates.slint:14
+msgid "Wednesday"
+msgstr "Mittwoch"
+
+#: crates/mestro/ui/dates.slint:17
+msgid "Thursday"
+msgstr "Donnerstag"
+
+#: crates/mestro/ui/dates.slint:20
+msgid "Friday"
+msgstr "Freitag"
+
+#: crates/mestro/ui/dates.slint:23
+msgid "Saturday"
+msgstr "Samstag"
+
+#: crates/mestro/ui/dates.slint:25
+msgid "Sunday"
+msgstr "Sonntag"
+
+#: crates/mestro/ui/dates.slint:31
+msgid "Mon"
+msgstr "Mo"
+
+#: crates/mestro/ui/dates.slint:34
+msgid "Tue"
+msgstr "Di"
+
+#: crates/mestro/ui/dates.slint:37
+msgid "Wed"
+msgstr "Mi"
+
+#: crates/mestro/ui/dates.slint:40
+msgid "Thu"
+msgstr "Do"
+
+#: crates/mestro/ui/dates.slint:43
+msgid "Fri"
+msgstr "Fr"
+
+#: crates/mestro/ui/dates.slint:46
+msgid "Sat"
+msgstr "Sa"
+
+#: crates/mestro/ui/dates.slint:48
+msgid "Sun"
+msgstr "So"
+
+#: crates/mestro/ui/dates.slint:54
+msgid "January"
+msgstr "Januar"
+
+#: crates/mestro/ui/dates.slint:57
+msgid "February"
+msgstr "Februar"
+
+#: crates/mestro/ui/dates.slint:60
+msgid "March"
+msgstr "März"
+
+#: crates/mestro/ui/dates.slint:63
+msgid "April"
+msgstr "April"
+
+#: crates/mestro/ui/dates.slint:66
+msgid "May"
+msgstr "Mai"
+
+#: crates/mestro/ui/dates.slint:69
+msgid "June"
+msgstr "Juni"
+
+#: crates/mestro/ui/dates.slint:72
+msgid "July"
+msgstr "Juli"
+
+#: crates/mestro/ui/dates.slint:75
+msgid "August"
+msgstr "August"
+
+#: crates/mestro/ui/dates.slint:78
+msgid "September"
+msgstr "September"
+
+#: crates/mestro/ui/dates.slint:81
+msgid "October"
+msgstr "Oktober"
+
+#: crates/mestro/ui/dates.slint:84
+msgid "November"
+msgstr "November"
+
+#: crates/mestro/ui/dates.slint:86
+msgid "December"
+msgstr "Dezember"
+
+#: crates/mestro/ui/dates.slint:91
+msgid "Jan"
+msgstr "Jan"
+
+#: crates/mestro/ui/dates.slint:94
+msgid "Feb"
+msgstr "Feb"
+
+#: crates/mestro/ui/dates.slint:97
+msgid "Mar"
+msgstr "Mär"
+
+#: crates/mestro/ui/dates.slint:100
+msgid "Apr"
+msgstr "Apr"
+
+#: crates/mestro/ui/dates.slint:103
+msgctxt "May (short)"
+msgid "May"
+msgstr "Mai"
+
+#: crates/mestro/ui/dates.slint:106
+msgid "Jun"
+msgstr "Jun"
+
+#: crates/mestro/ui/dates.slint:109
+msgid "Jul"
+msgstr "Jul"
+
+#: crates/mestro/ui/dates.slint:112
+msgid "Aug"
+msgstr "Aug"
+
+#: crates/mestro/ui/dates.slint:115
+msgid "Sep"
+msgstr "Sep"
+
+#: crates/mestro/ui/dates.slint:118
+msgid "Oct"
+msgstr "Okt"
+
+#: crates/mestro/ui/dates.slint:121
+msgid "Nov"
+msgstr "Nov"
+
+#: crates/mestro/ui/dates.slint:123
+msgid "Dec"
+msgstr "Dez"
+
+#: crates/mestro/ui/dates.slint:129
+msgid "Good morning"
+msgstr "Guten Morgen"
+
+#: crates/mestro/ui/dates.slint:132
+msgid "Good afternoon"
+msgstr "Guten Tag"
+
+#: crates/mestro/ui/dates.slint:135
+msgid "Good evening"
+msgstr "Guten Abend"
+
+#: crates/mestro/ui/dates.slint:137
+msgid "Good night"
+msgstr "Gute Nacht"
+
+#: crates/mestro/ui/dates.slint:142
+msgid "{0}, {1}. {2}"
+msgstr "{0}, {1}. {2}"
+
+#: crates/mestro/ui/dates.slint:147
+msgid "{0} {1} {2}"
+msgstr "{0} {1}. {2}"
+
+#: web:app.loading
+msgctxt "web:app.loading"
+msgid "Loading …"
+msgstr "Wird geladen …"
+
+#: web:audio.empty
+msgctxt "web:audio.empty"
+msgid "No audio outputs found."
+msgstr "Keine Audioausgänge gefunden."
+
+#: web:audio.engineLead
+msgctxt "web:audio.engineLead"
+msgid "Squeezelite is the audio player on the device that Music Assistant "
+"streams to. mestro fills in empty fields itself."
+msgstr "Squeezelite ist der Audio-Player im Gerät, an den Music Assistant "
+"streamt. Leere Felder füllt mestro selbst aus."
+
+#: web:audio.engineTitle
+msgctxt "web:audio.engineTitle"
+msgid "Squeezelite"
+msgstr "Squeezelite"
+
+#: web:audio.hint
+msgctxt "web:audio.hint"
+msgid "The player restarts its audio. If the output cannot be opened, the "
+"previous one stays active."
+msgstr "Der Player startet die Wiedergabe neu. Lässt sich der Ausgang nicht "
+"öffnen, bleibt der bisherige aktiv."
+
+#: web:audio.loading
+msgctxt "web:audio.loading"
+msgid "Looking for outputs …"
+msgstr "Ausgänge werden gesucht …"
+
+#: web:audio.output
+msgctxt "web:audio.output"
+msgid "Output"
+msgstr "Ausgang"
+
+#: web:audio.outputTitle
+msgctxt "web:audio.outputTitle"
+msgid "Audio output"
+msgstr "Audioausgang"
+
+#: web:audio.section
+msgctxt "web:audio.section"
+msgid "Output"
+msgstr "Ausgang"
+
+#: web:audio.switching
+msgctxt "web:audio.switching"
+msgid "Switching …"
+msgstr "Wird umgeschaltet …"
+
+#: web:audio.unknown
+msgctxt "web:audio.unknown"
+msgid "Not in the list"
+msgstr "Nicht in der Liste"
+
+#: web:backup.anotherFile
+msgctxt "web:backup.anotherFile"
+msgid "Choose a different file"
+msgstr "Andere Datei wählen"
+
+#: web:backup.check
+msgctxt "web:backup.check"
+msgid "Check"
+msgstr "Prüfen"
+
+#: web:backup.confirm
+msgctxt "web:backup.confirm"
+msgid "Restore and restart"
+msgstr "Wiederherstellen und neu starten"
+
+#: web:backup.connectionLost
+msgctxt "web:backup.connectionLost"
+msgid "The connection to the player was lost."
+msgstr "Die Verbindung zum Player wurde unterbrochen."
+
+#: web:backup.copied
+msgctxt "web:backup.copied"
+msgid "Copied"
+msgstr "Kopiert"
+
+#: web:backup.copy
+msgctxt "web:backup.copy"
+msgid "Copy"
+msgstr "Kopieren"
+
+#: web:backup.copyFallback
+msgctxt "web:backup.copyFallback"
+msgid "The password could not be copied — select it in the field and copy it "
+"by hand."
+msgstr "Das Passwort konnte nicht kopiert werden — markiere es im Feld und "
+"kopiere es von Hand."
+
+#: web:backup.download
+msgctxt "web:backup.download"
+msgid "Download backup"
+msgstr "Backup herunterladen"
+
+#: web:backup.downloadFailed
+msgctxt "web:backup.downloadFailed"
+msgid "Backup failed: {reason}"
+msgstr "Backup fehlgeschlagen: {reason}"
+
+#: web:backup.downloading
+msgctxt "web:backup.downloading"
+msgid "The backup is being created …"
+msgstr "Backup wird erstellt …"
+
+#: web:backup.extensions
+msgctxt "web:backup.extensions"
+msgid "Include extensions"
+msgstr "Erweiterungen einschließen"
+
+#: web:backup.extensionsIn
+msgctxt "web:backup.extensionsIn"
+msgid "Extensions included"
+msgstr "Erweiterungen enthalten"
+
+#: web:backup.hide
+msgctxt "web:backup.hide"
+msgid "Hide"
+msgstr "Verbergen"
+
+#: web:backup.inspecting
+msgctxt "web:backup.inspecting"
+msgid "The backup is being checked …"
+msgstr "Backup wird geprüft …"
+
+#: web:backup.password
+msgctxt "web:backup.password"
+msgid "Password"
+msgstr "Passwort"
+
+#: web:backup.passwordHint
+msgctxt "web:backup.passwordHint"
+msgid "Keep it — without the password the backup cannot be opened."
+msgstr "Bewahre es auf — ohne das Passwort lässt sich das Backup nicht öffnen."
+
+#: web:backup.pickFile
+msgctxt "web:backup.pickFile"
+msgid "Choose backup file…"
+msgstr "Backup-Datei wählen…"
+
+#: web:backup.plainWarning
+msgctxt "web:backup.plainWarning"
+msgid "The file then holds the Music Assistant token, the Wi-Fi password and "
+"the SSH keys in the open. Pairing is not included without a password."
+msgstr "Die Datei enthält dann den Music-Assistant-Token, das WLAN-Passwort "
+"und die SSH-Schlüssel im Klartext. Die Kopplung ist ohne Passwort "
+"nicht enthalten."
+
+#: web:backup.replaceHint
+msgctxt "web:backup.replaceHint"
+msgid "The backup's files replace the player's, everything else stays. The "
+"player restarts afterwards."
+msgstr "Die Dateien aus dem Backup ersetzen die des Players, alles andere "
+"bleibt. Der Player startet danach neu."
+
+#: web:backup.restarting
+msgctxt "web:backup.restarting"
+msgid "The player is restarting."
+msgstr "Der Player startet neu."
+
+#: web:backup.restoreFailed
+msgctxt "web:backup.restoreFailed"
+msgid "Restore failed: {reason}"
+msgstr "Wiederherstellen fehlgeschlagen: {reason}"
+
+#: web:backup.restoreHint
+msgctxt "web:backup.restoreHint"
+msgid "Brings back settings, the Music Assistant connection, Wi-Fi and SSH "
+"keys from a backup file. You see what it holds first; then the player "
+"restarts."
+msgstr "Holt Einstellungen, Music-Assistant-Verbindung, WLAN und SSH-Keys aus "
+"einer Backup-Datei zurück. Du siehst erst, was drin ist; danach "
+"startet der Player neu."
+
+#: web:backup.restoreTitle
+msgctxt "web:backup.restoreTitle"
+msgid "Restore backup"
+msgstr "Backup wiederherstellen"
+
+#: web:backup.restoring
+msgctxt "web:backup.restoring"
+msgid "Restoring … {percent} %"
+msgstr "Wird wiederhergestellt … {percent} %"
+
+#: web:backup.retry
+msgctxt "web:backup.retry"
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: web:backup.section
+msgctxt "web:backup.section"
+msgid "Backup"
+msgstr "Backup"
+
+#: web:backup.show
+msgctxt "web:backup.show"
+msgid "Show"
+msgstr "Anzeigen"
+
+#: web:backup.summaryDate
+msgctxt "web:backup.summaryDate"
+msgid "Created"
+msgstr "Erstellt"
+
+#: web:backup.summaryFiles
+msgctxt "web:backup.summaryFiles"
+msgid "Files"
+msgstr "Dateien"
+
+#: web:backup.summarySize
+msgctxt "web:backup.summarySize"
+msgid "Size"
+msgstr "Größe"
+
+#: web:backup.summaryVersion
+msgctxt "web:backup.summaryVersion"
+msgid "mestro version"
+msgstr "mestro-Version"
+
+#: web:backup.tooLargeHint
+msgctxt "web:backup.tooLargeHint"
+msgid "Too big with the extensions? Uncheck “Include extensions”."
+msgstr "Zu groß mit den Erweiterungen? Nimm den Haken bei „Erweiterungen "
+"einschließen“ raus."
+
+#: web:backup.withoutPassword
+msgctxt "web:backup.withoutPassword"
+msgid "Download without a password"
+msgstr "Ohne Passwort herunterladen"
+
+#: web:backup.wrongPassword
+msgctxt "web:backup.wrongPassword"
+msgid "Wrong password."
+msgstr "Falsches Passwort."
+
+#: web:common.back
+msgctxt "web:common.back"
+msgid "Back"
+msgstr "Zurück"
+
+#: web:common.cancel
+msgctxt "web:common.cancel"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: web:done.close
+msgctxt "web:done.close"
+msgid "You can close this window"
+msgstr "Fenster kann geschlossen werden"
+
+#: web:done.ok
+msgctxt "web:done.ok"
+msgid "Music Assistant · connected"
+msgstr "Music Assistant · verbunden"
+
+#: web:done.pending
+msgctxt "web:done.pending"
+msgid "Music Assistant · connecting …"
+msgstr "Music Assistant · verbinde …"
+
+#: web:done.ready
+msgctxt "web:done.ready"
+msgid "The player is set up and connected."
+msgstr "Der Player ist eingerichtet und verbunden."
+
+#: web:done.title
+msgctxt "web:done.title"
+msgid "Setup complete"
+msgstr "Einrichtung abgeschlossen"
+
+#: web:done.waiting
+msgctxt "web:done.waiting"
+msgid "mestro is connecting to Music Assistant …"
+msgstr "mestro verbindet sich mit Music Assistant …"
+
+#: web:general.likePlayer
+msgctxt "web:general.likePlayer"
+msgid "Like the player"
+msgstr "Wie der Player"
+
+#: web:general.browserLanguage
+msgctxt "web:general.browserLanguage"
+msgid "App language in this browser"
+msgstr "App-Sprache in diesem Browser"
+
+#: web:general.browserLanguageHint
+msgctxt "web:general.browserLanguageHint"
+msgid "Only this browser — the player keeps its language."
+msgstr "Nur dieser Browser — der Player behält seine Sprache."
+
+#: web:info.diag
+msgctxt "web:info.diag"
+msgid "Diagnostics"
+msgstr "Diagnose"
+
+#: web:info.diagDownload
+msgctxt "web:info.diagDownload"
+msgid "Download diagnostics"
+msgstr "Diagnosebericht herunterladen"
+
+#: web:info.diagDownloadFailed
+msgctxt "web:info.diagDownloadFailed"
+msgid "Report failed: {reason}"
+msgstr "Bericht fehlgeschlagen: {reason}"
+
+#: web:info.diagDownloadHelp
+msgctxt "web:info.diagDownloadHelp"
+msgid "For bug reports: version, settings, wifi status and the latest log "
+"lines. Credentials, tokens and the PIN are removed."
+msgstr "Für Fehlermeldungen: Version, Einstellungen, WLAN-Status und die "
+"letzten Logzeilen. Zugangsdaten, Token und PIN sind entfernt."
+
+#: web:info.diagDownloading
+msgctxt "web:info.diagDownloading"
+msgid "Creating report …"
+msgstr "Bericht wird erstellt …"
+
+#: web:info.diagKeepalive
+msgctxt "web:info.diagKeepalive"
+msgid "Keepalive"
+msgstr "Keepalive"
+
+#: web:info.diagNoCommands
+msgctxt "web:info.diagNoCommands"
+msgid "No commands in this session yet."
+msgstr "Noch keine Befehle in dieser Sitzung."
+
+#: web:info.diagReconnects
+msgctxt "web:info.diagReconnects"
+msgid "Reconnects"
+msgstr "Neuverbindungen"
+
+#: web:info.diagSocket
+msgctxt "web:info.diagSocket"
+msgid "Socket"
+msgstr "Socket"
+
+#: web:info.player
+msgctxt "web:info.player"
+msgid "Player"
+msgstr "Player"
+
+#: web:info.section
+msgctxt "web:info.section"
+msgid "About"
+msgstr "Über"
+
+#: web:info.sourceCode
+msgctxt "web:info.sourceCode"
+msgid "Source code"
+msgstr "Quellcode"
+
+#: web:info.version
+msgctxt "web:info.version"
+msgid "Version"
+msgstr "Version"
+
+#: web:intro.configured
+msgctxt "web:intro.configured"
+msgid "This player is already set up. You can start over, e.g. for a different "
+"server or player."
+msgstr "Dieser Player ist bereits eingerichtet. Du kannst die Einrichtung neu "
+"starten, z. B. für einen anderen Server oder Player."
+
+#: web:intro.fresh
+msgctxt "web:intro.fresh"
+msgid "This device is not connected to Music Assistant yet. Set it up from "
+"here — the values are written to the device."
+msgstr "Dieses Gerät hat noch keine Verbindung zu Music Assistant. Richte es "
+"von hier aus ein — die Werte landen direkt auf dem Gerät."
+
+#: web:intro.restart
+msgctxt "web:intro.restart"
+msgid "Start over"
+msgstr "Neu einrichten"
+
+#: web:intro.start
+msgctxt "web:intro.start"
+msgid "Get started"
+msgstr "Los geht’s"
+
+#: web:intro.title
+msgctxt "web:intro.title"
+msgid "Set up mestro"
+msgstr "mestro einrichten"
+
+#: web:login.lead
+msgctxt "web:login.lead"
+msgid "Your MA credentials. mestro creates its own access from them — the "
+"password is not stored."
+msgstr "Deine MA-Zugangsdaten. mestro erstellt daraus einen eigenen Zugang — "
+"das Passwort wird nicht gespeichert."
+
+#: web:login.manualForm
+msgctxt "web:login.manualForm"
+msgid "Enter token manually"
+msgstr "Token manuell eingeben"
+
+#: web:login.manualHide
+msgctxt "web:login.manualHide"
+msgid "Hide token entry"
+msgstr "Token-Eingabe verbergen"
+
+#: web:login.manualHint
+msgctxt "web:login.manualHint"
+msgid "Settings → Profile"
+msgstr "Einstellungen → Profile"
+
+#: web:login.manualLink
+msgctxt "web:login.manualLink"
+msgid "Create a token in Music Assistant"
+msgstr "Token im Music Assistant erstellen"
+
+#: web:login.pass
+msgctxt "web:login.pass"
+msgid "Password"
+msgstr "Passwort"
+
+#: web:login.saveToken
+msgctxt "web:login.saveToken"
+msgid "Save token"
+msgstr "Token speichern"
+
+#: web:login.submit
+msgctxt "web:login.submit"
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: web:login.title
+msgctxt "web:login.title"
+msgid "Sign in to Music Assistant"
+msgstr "Bei Music Assistant anmelden"
+
+#: web:login.token
+msgctxt "web:login.token"
+msgid "Token"
+msgstr "Token"
+
+#: web:login.tokenPlaceholder
+msgctxt "web:login.tokenPlaceholder"
+msgid "from MA → Settings → Profile"
+msgstr "aus MA → Einstellungen → Profile"
+
+#: web:login.user
+msgctxt "web:login.user"
+msgid "Username"
+msgstr "Benutzername"
+
+#: web:ma.auto
+msgctxt "web:ma.auto"
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: web:ma.change
+msgctxt "web:ma.change"
+msgid "Change"
+msgstr "Ändern"
+
+#: web:ma.check
+msgctxt "web:ma.check"
+msgid "Check"
+msgstr "Prüfen"
+
+#: web:ma.connected
+msgctxt "web:ma.connected"
+msgid "Connected"
+msgstr "Verbunden"
+
+#: web:ma.detail.network
+msgctxt "web:ma.detail.network"
+msgid "network unreachable"
+msgstr "Netzwerk nicht erreichbar"
+
+#: web:ma.detail.refused
+msgctxt "web:ma.detail.refused"
+msgid "connection refused"
+msgstr "Verbindung abgelehnt"
+
+#: web:ma.detail.timeout
+msgctxt "web:ma.detail.timeout"
+msgid "connection timed out"
+msgstr "Zeitüberschreitung beim Verbinden"
+
+#: web:ma.disconnect
+msgctxt "web:ma.disconnect"
+msgid "Disconnect"
+msgstr "Verbindung trennen"
+
+#: web:ma.disconnectConfirm
+msgctxt "web:ma.disconnectConfirm"
+msgid "The player forgets server, sign-in and player and returns to the "
+"first-run setup."
+msgstr "Der Player vergisst Server, Anmeldung und Player und startet die "
+"Ersteinrichtung neu."
+
+#: web:ma.disconnected
+msgctxt "web:ma.disconnected"
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+#: web:ma.login
+msgctxt "web:ma.login"
+msgid "Sign-in"
+msgstr "Anmeldung"
+
+#: web:ma.noToken
+msgctxt "web:ma.noToken"
+msgid "Not signed in"
+msgstr "Nicht angemeldet"
+
+#: web:ma.pick
+msgctxt "web:ma.pick"
+msgid "Choose player"
+msgstr "Player wählen"
+
+#: web:ma.player
+msgctxt "web:ma.player"
+msgid "Selected player"
+msgstr "Gewählter Player"
+
+#: web:ma.providerAuth
+msgctxt "web:ma.providerAuth"
+msgid "Music Assistant: "
+msgstr "Music Assistant – Anmeldung: "
+
+#: web:ma.providerPlayerUnavailable
+msgctxt "web:ma.providerPlayerUnavailable"
+msgid "Player “{player}” is unavailable in Music Assistant"
+msgstr "Player „{player}“ ist in Music Assistant nicht erreichbar"
+
+#: web:ma.providerUnreachable
+msgctxt "web:ma.providerUnreachable"
+msgid "Music Assistant unreachable: "
+msgstr "Music Assistant nicht erreichbar: "
+
+#: web:ma.relogin
+msgctxt "web:ma.relogin"
+msgid "Sign in again"
+msgstr "Neu anmelden"
+
+#: web:ma.section
+msgctxt "web:ma.section"
+msgid "Music Assistant"
+msgstr "Music Assistant"
+
+#: web:ma.server
+msgctxt "web:ma.server"
+msgid "Server"
+msgstr "Server"
+
+#: web:ma.signedIn
+msgctxt "web:ma.signedIn"
+msgid "Signed in"
+msgstr "Angemeldet"
+
+#: web:ma.status
+msgctxt "web:ma.status"
+msgid "Status"
+msgstr "Status"
+
+#: web:ma.tokenInstead
+msgctxt "web:ma.tokenInstead"
+msgid "Enter a token instead"
+msgstr "Stattdessen Token eingeben"
+
+#: web:ma.zoneHint
+msgctxt "web:ma.zoneHint"
+msgid "The player forgets the server and starts the setup again."
+msgstr "Der Player vergisst den Server und startet die Einrichtung neu."
+
+#: web:nav.remote
+msgctxt "web:nav.remote"
+msgid "Remote"
+msgstr "Fernbedienung"
+
+#: web:pair.lead
+msgctxt "web:pair.lead"
+msgid "Scan the QR code on the player — or enter the 8-character PIN shown "
+"there."
+msgstr "Scanne den QR-Code auf dem Player — oder gib die 8-stellige PIN von "
+"dort ein."
+
+#: web:pair.limited
+msgctxt "web:pair.limited"
+msgid "Too many attempts — wait a moment and try again."
+msgstr "Zu viele Versuche — kurz warten, dann erneut."
+
+#: web:pair.pin
+msgctxt "web:pair.pin"
+msgid "PIN"
+msgstr "PIN"
+
+#: web:pair.submit
+msgctxt "web:pair.submit"
+msgid "Pair"
+msgstr "Koppeln"
+
+#: web:pair.title
+msgctxt "web:pair.title"
+msgid "Pair your phone"
+msgstr "Handy koppeln"
+
+#: web:pair.unreachable
+msgctxt "web:pair.unreachable"
+msgid "Player unreachable."
+msgstr "Player nicht erreichbar."
+
+#: web:pair.wrong
+msgctxt "web:pair.wrong"
+msgid "Wrong PIN — please try again."
+msgstr "Falsche PIN — bitte erneut versuchen."
+
+#: web:player.empty
+msgctxt "web:player.empty"
+msgid "No players found."
+msgstr "Keine Player gefunden."
+
+#: web:player.lead
+msgctxt "web:player.lead"
+msgid "Which player should this screen control?"
+msgstr "Welchen Player soll dieser Bildschirm steuern?"
+
+#: web:player.loading
+msgctxt "web:player.loading"
+msgid "loading…"
+msgstr "werden geladen…"
+
+#: web:player.title
+msgctxt "web:player.title"
+msgid "Choose a player"
+msgstr "Player wählen"
+
+#: web:remote.brightness
+msgctxt "web:remote.brightness"
+msgid "Brightness"
+msgstr "Helligkeit"
+
+#: web:remote.display
+msgctxt "web:remote.display"
+msgid "Display"
+msgstr "Display"
+
+#: web:remote.maDisconnected
+msgctxt "web:remote.maDisconnected"
+msgid "Player is not connected to Music Assistant"
+msgstr "Player ist nicht mit Music Assistant verbunden"
+
+#: web:remote.maOpen
+msgctxt "web:remote.maOpen"
+msgid "Open Music Assistant"
+msgstr "Music Assistant öffnen"
+
+#: web:remote.nothingPlaying
+msgctxt "web:remote.nothingPlaying"
+msgid "Nothing playing"
+msgstr "Nichts läuft"
+
+#: web:remote.nowPlayingAnnouncement
+msgctxt "web:remote.nowPlayingAnnouncement"
+msgid "Now playing: {title} by {artist}"
+msgstr "Jetzt läuft: {title} von {artist}"
+
+#: web:remote.onDisplay
+msgctxt "web:remote.onDisplay"
+msgid "On the display"
+msgstr "Auf dem Display"
+
+#: web:remote.pause
+msgctxt "web:remote.pause"
+msgid "Pause"
+msgstr "Pause"
+
+#: web:remote.play
+msgctxt "web:remote.play"
+msgid "Play"
+msgstr "Wiedergabe starten"
+
+#: web:remote.playerIsOff
+msgctxt "web:remote.playerIsOff"
+msgid "Player is off"
+msgstr "Player ist aus"
+
+#: web:remote.playerUnavailable
+msgctxt "web:remote.playerUnavailable"
+msgid "Player “{player}” is unavailable in Music Assistant"
+msgstr "Player „{player}“ ist in Music Assistant nicht erreichbar"
+
+#: web:remote.playerUnavailableUnnamed
+msgctxt "web:remote.playerUnavailableUnnamed"
+msgid "The player is unavailable in Music Assistant"
+msgstr "Der Player ist in Music Assistant nicht erreichbar"
+
+#: web:remote.powerOff
+msgctxt "web:remote.powerOff"
+msgid "Turn player off"
+msgstr "Player ausschalten"
+
+#: web:remote.powerOn
+msgctxt "web:remote.powerOn"
+msgid "Turn player on"
+msgstr "Player einschalten"
+
+#: web:remote.reconnecting
+msgctxt "web:remote.reconnecting"
+msgid "Reconnecting …"
+msgstr "Verbinde neu …"
+
+#: web:remote.settings
+msgctxt "web:remote.settings"
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: web:remote.tileNowPlaying
+msgctxt "web:remote.tileNowPlaying"
+msgid "Now playing"
+msgstr "Jetzt läuft"
+
+#: web:remote.tileQueue
+msgctxt "web:remote.tileQueue"
+msgid "Queue"
+msgstr "Warteschlange"
+
+#: web:remote.tileVu
+msgctxt "web:remote.tileVu"
+msgid "VU"
+msgstr "VU"
+
+#: web:remote.viaSource
+msgctxt "web:remote.viaSource"
+msgid "via {source}"
+msgstr "über {source}"
+
+#: web:remote.volume
+msgctxt "web:remote.volume"
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: web:remote.vuNext
+msgctxt "web:remote.vuNext"
+msgid "Next VU skin"
+msgstr "Nächster VU-Skin"
+
+#: web:remote.vuPrev
+msgctxt "web:remote.vuPrev"
+msgid "Previous VU skin"
+msgstr "Vorheriger VU-Skin"
+
+#: web:remote.vuSkin
+msgctxt "web:remote.vuSkin"
+msgid "VU skin"
+msgstr "VU-Skin"
+
+#: web:remote.waitingForSource
+msgctxt "web:remote.waitingForSource"
+msgid "Waiting for {source}"
+msgstr "Warte auf {source}"
+
+#: web:reset.button
+msgctxt "web:reset.button"
+msgid "Factory reset"
+msgstr "Zurücksetzen"
+
+#: web:reset.confirm
+msgctxt "web:reset.confirm"
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: web:reset.confirmHint
+msgctxt "web:reset.confirmHint"
+msgid "Type {word} to continue."
+msgstr "Gib {word} ein, um fortzufahren."
+
+#: web:reset.lost.ma
+msgctxt "web:reset.lost.ma"
+msgid "The Music Assistant connection including its token"
+msgstr "Music-Assistant-Verbindung samt Token"
+
+#: web:reset.lost.pairing
+msgctxt "web:reset.lost.pairing"
+msgid "Pairing — every phone must pair again"
+msgstr "Die Kopplung — alle Handys müssen sich neu koppeln"
+
+#: web:reset.lost.settings
+msgctxt "web:reset.lost.settings"
+msgid "All settings"
+msgstr "Alle Einstellungen"
+
+#: web:reset.running
+msgctxt "web:reset.running"
+msgid "Player is resetting …"
+msgstr "Player wird zurückgesetzt …"
+
+#: web:reset.title
+msgctxt "web:reset.title"
+msgid "Factory reset"
+msgstr "Auf Werkseinstellungen zurücksetzen"
+
+#: web:reset.wifiToo
+msgctxt "web:reset.wifiToo"
+msgid "Also reset Wi-Fi"
+msgstr "Auch WLAN zurücksetzen"
+
+#: web:reset.word
+msgctxt "web:reset.word"
+msgid "RESET"
+msgstr "ZURÜCKSETZEN"
+
+#: web:reset.zone
+msgctxt "web:reset.zone"
+msgid "Danger zone"
+msgstr "Gefahrenzone"
+
+#: web:reset.zoneHint
+msgctxt "web:reset.zoneHint"
+msgid "Clears settings, the Music Assistant connection and pairing. Can't be "
+"undone."
+msgstr "Löscht Einstellungen, Music-Assistant-Verbindung und Kopplung. Nicht "
+"umkehrbar."
+
+#: web:settings.audio.name
+msgctxt "web:settings.audio.name"
+msgid "Name"
+msgstr "Name"
+
+#: web:settings.audio.name.help
+msgctxt "web:settings.audio.name.help"
+msgid "The name the player shows under in Music Assistant. Empty = "
+"mestro-XXXX."
+msgstr "Unter diesem Namen erscheint der Player in Music Assistant. Leer = "
+"mestro-XXXX."
+
+#: web:settings.audio.output
+msgctxt "web:settings.audio.output"
+msgid "Output"
+msgstr "Ausgang"
+
+#: web:settings.audio.output.help
+msgctxt "web:settings.audio.output.help"
+msgid "Empty = a USB DAC, else an I2S HAT."
+msgstr "Leer = ein USB-DAC, sonst ein I2S-HAT."
+
+#: web:settings.audio.server
+msgctxt "web:settings.audio.server"
+msgid "Server"
+msgstr "Server"
+
+#: web:settings.audio.server.help
+msgctxt "web:settings.audio.server.help"
+msgid "The Music Assistant server squeezelite connects to. Empty = the host of "
+"the Music Assistant URL."
+msgstr "Der Music-Assistant-Server, mit dem sich Squeezelite verbindet. Leer = "
+"der Host der Music-Assistant-URL."
+
+#: web:settings.available
+msgctxt "web:settings.available"
+msgid "Available"
+msgstr "Verfügbar"
+
+#: web:settings.background.blurred_cover
+msgctxt "web:settings.background.blurred_cover"
+msgid "Blurred cover backdrop"
+msgstr "Verwischtes Cover im Hintergrund"
+
+#: web:settings.background.blurred_cover.help
+msgctxt "web:settings.background.blurred_cover.help"
+msgid "The blurred album art behind Now Playing."
+msgstr "Das unscharfe Albumcover hinter „Jetzt läuft“."
+
+#: web:settings.chooseSection
+msgctxt "web:settings.chooseSection"
+msgid "Pick a section"
+msgstr "Bereich wählen"
+
+#: web:settings.clock.background.blur
+msgctxt "web:settings.clock.background.blur"
+msgid "Blur"
+msgstr "Weichzeichner"
+
+#: web:settings.clock.background.dim
+msgctxt "web:settings.clock.background.dim"
+msgid "Darken"
+msgstr "Abdunkeln"
+
+#: web:settings.clock.background.dim.help
+msgctxt "web:settings.clock.background.dim.help"
+msgid "Darkens the picture so the clock stays readable."
+msgstr "Dunkelt das Bild ab, damit die Uhr lesbar bleibt."
+
+#: web:settings.clock.background.interval
+msgctxt "web:settings.clock.background.interval"
+msgid "Minutes per image"
+msgstr "Minuten pro Bild"
+
+#: web:settings.clock.background.interval.help
+msgctxt "web:settings.clock.background.interval.help"
+msgid "How often the next picture from the folder shows. 0 keeps one."
+msgstr "Wie oft das nächste Bild aus dem Ordner erscheint. 0 behält eines."
+
+#: web:settings.clock.background.source
+msgctxt "web:settings.clock.background.source"
+msgid "Background source"
+msgstr "Hintergrund"
+
+#: web:settings.clock.background.source.help
+msgctxt "web:settings.clock.background.source.help"
+msgid "What sits behind the clock: black, the current cover, or pictures from "
+"a folder on the player."
+msgstr "Was hinter der Uhr liegt: Schwarz, das aktuelle Cover oder Bilder aus "
+"einem Ordner auf dem Player."
+
+#: web:settings.clock.style
+msgctxt "web:settings.clock.style"
+msgid "Clock style"
+msgstr "Uhr-Stil"
+
+#: web:settings.configPinned
+msgctxt "web:settings.configPinned"
+msgid "Set in the config file"
+msgstr "In der Konfigurationsdatei festgelegt"
+
+#: web:settings.display.brightness
+msgctxt "web:settings.display.brightness"
+msgid "Brightness"
+msgstr "Helligkeit"
+
+#: web:settings.display.standby-brightness
+msgctxt "web:settings.display.standby-brightness"
+msgid "Dim to"
+msgstr "Helligkeit im Standby"
+
+#: web:settings.display.standby-brightness.help
+msgctxt "web:settings.display.standby-brightness.help"
+msgid "While the standby clock shows. 0 turns the panel dark, 100 keeps it at "
+"full brightness."
+msgstr "Gilt, während die Standby-Uhr läuft. 0 lässt das Display ganz dunkel, "
+"100 hält die volle Helligkeit."
+
+#: web:settings.dragReorder
+msgctxt "web:settings.dragReorder"
+msgid "Drag to reorder"
+msgstr "Ziehen zum Sortieren"
+
+#: web:settings.fontPart.album
+msgctxt "web:settings.fontPart.album"
+msgid "Album"
+msgstr "Album"
+
+#: web:settings.fontPart.artist
+msgctxt "web:settings.fontPart.artist"
+msgid "Artist"
+msgstr "Interpret"
+
+#: web:settings.fontPart.quality
+msgctxt "web:settings.fontPart.quality"
+msgid "Quality"
+msgstr "Qualität"
+
+#: web:settings.fontPart.title
+msgctxt "web:settings.fontPart.title"
+msgid "Title"
+msgstr "Titel"
+
+#: web:settings.group.connection
+msgctxt "web:settings.group.connection"
+msgid "Connection"
+msgstr "Verbindung"
+
+#: web:settings.group.device
+msgctxt "web:settings.group.device"
+msgid "Device"
+msgstr "Gerät"
+
+#: web:settings.group.screen
+msgctxt "web:settings.group.screen"
+msgid "Screen"
+msgstr "Bildschirm"
+
+#: web:settings.group.sound
+msgctxt "web:settings.group.sound"
+msgid "Sound"
+msgstr "Klang"
+
+#: web:settings.groupFollows
+msgctxt "web:settings.groupFollows"
+msgid "Inherit follows the toggles above"
+msgstr "Übernehmen folgt den Schaltern oben"
+
+#: web:settings.groupNowPlaying
+msgctxt "web:settings.groupNowPlaying"
+msgid "On Now Playing"
+msgstr "Auf „Jetzt läuft“"
+
+#: web:settings.groupVu
+msgctxt "web:settings.groupVu"
+msgid "On the VU"
+msgstr "Auf dem VU"
+
+#: web:settings.hub.layout
+msgctxt "web:settings.hub.layout"
+msgid "Layout"
+msgstr "Layout"
+
+#: web:settings.hub.layout.help
+msgctxt "web:settings.hub.layout.help"
+msgid "The home screen as big cards or as a plain list."
+msgstr "Die Startseite als große Karten oder als schlichte Liste."
+
+#: web:settings.hub.order
+msgctxt "web:settings.hub.order"
+msgid "Entry order"
+msgstr "Reihenfolge"
+
+#: web:settings.hub.order.help
+msgctxt "web:settings.hub.order.help"
+msgid "The order of the entries on the home screen."
+msgstr "Die Reihenfolge der Einträge auf der Startseite."
+
+#: web:settings.inherit
+msgctxt "web:settings.inherit"
+msgid "Inherit"
+msgstr "Übernehmen"
+
+#: web:settings.loadFailed
+msgctxt "web:settings.loadFailed"
+msgid "Could not load the settings"
+msgstr "Einstellungen konnten nicht geladen werden"
+
+#: web:settings.now-playing.controls
+msgctxt "web:settings.now-playing.controls"
+msgid "Controls"
+msgstr "Steuerknöpfe"
+
+#: web:settings.now-playing.controls.help
+msgctxt "web:settings.now-playing.controls.help"
+msgid "Which buttons show under the track, in this order."
+msgstr "Welche Tasten unter dem Titel stehen, in dieser Reihenfolge."
+
+#: web:settings.now-playing.font.album-size
+msgctxt "web:settings.now-playing.font.album-size"
+msgid "Size"
+msgstr "Größe"
+
+#: web:settings.now-playing.font.album-weight
+msgctxt "web:settings.now-playing.font.album-weight"
+msgid "Weight"
+msgstr "Stärke"
+
+#: web:settings.now-playing.font.artist-size
+msgctxt "web:settings.now-playing.font.artist-size"
+msgid "Size"
+msgstr "Größe"
+
+#: web:settings.now-playing.font.artist-weight
+msgctxt "web:settings.now-playing.font.artist-weight"
+msgid "Weight"
+msgstr "Stärke"
+
+#: web:settings.now-playing.font.quality-size
+msgctxt "web:settings.now-playing.font.quality-size"
+msgid "Size"
+msgstr "Größe"
+
+#: web:settings.now-playing.font.quality-weight
+msgctxt "web:settings.now-playing.font.quality-weight"
+msgid "Weight"
+msgstr "Stärke"
+
+#: web:settings.now-playing.font.title-size
+msgctxt "web:settings.now-playing.font.title-size"
+msgid "Size"
+msgstr "Größe"
+
+#: web:settings.now-playing.font.title-weight
+msgctxt "web:settings.now-playing.font.title-weight"
+msgid "Weight"
+msgstr "Stärke"
+
+#: web:settings.now-playing.inline-vu
+msgctxt "web:settings.now-playing.inline-vu"
+msgid "Meter"
+msgstr "Inline-VU"
+
+#: web:settings.now-playing.inline-vu.help
+msgctxt "web:settings.now-playing.inline-vu.help"
+msgid "A small level meter under the track details. Matrix draws the spectrum "
+"faintly behind the whole screen."
+msgstr "Eine kleine Pegelanzeige unter den Titelinfos. Matrix zeichnet das "
+"Spektrum dezent hinter den ganzen Bildschirm."
+
+#: web:settings.now-playing.layout
+msgctxt "web:settings.now-playing.layout"
+msgid "Layout"
+msgstr "Layout"
+
+#: web:settings.now-playing.layout.help
+msgctxt "web:settings.now-playing.layout.help"
+msgid "Side puts the cover next to the text; Fullbleed fills the screen with "
+"it, the text on top."
+msgstr "„Nebeneinander“ stellt das Cover neben den Text, „Vollflächig“ füllt "
+"den Bildschirm damit und legt den Text darüber."
+
+#: web:settings.now-playing.quality
+msgctxt "web:settings.now-playing.quality"
+msgid "Quality parts"
+msgstr "Qualitätszeile"
+
+#: web:settings.now-playing.quality.help
+msgctxt "web:settings.now-playing.quality.help"
+msgid "Which stream details show: the codec as a badge, the rest as a line "
+"next to it."
+msgstr "Welche Stream-Angaben erscheinen: der Codec als Plakette, der Rest als "
+"Zeile daneben."
+
+#: web:settings.off
+msgctxt "web:settings.off"
+msgid "Off"
+msgstr "Aus"
+
+#: web:settings.on
+msgctxt "web:settings.on"
+msgid "On"
+msgstr "Ein"
+
+#: web:settings.option.amber
+msgctxt "web:settings.option.amber"
+msgid "Amber"
+msgstr "Amber"
+
+#: web:settings.option.analog
+msgctxt "web:settings.option.analog"
+msgid "analog"
+msgstr "Analog"
+
+#: web:settings.option.artist
+msgctxt "web:settings.option.artist"
+msgid "Artist"
+msgstr "Interpret"
+
+#: web:settings.option.bitrate
+msgctxt "web:settings.option.bitrate"
+msgid "Bitrate"
+msgstr "Bitrate"
+
+#: web:settings.option.black
+msgctxt "web:settings.option.black"
+msgid "Black"
+msgstr "Schwarz"
+
+#: web:settings.option.bottom
+msgctxt "web:settings.option.bottom"
+msgid "Bottom"
+msgstr "Unten"
+
+#: web:settings.option.cards
+msgctxt "web:settings.option.cards"
+msgid "Cards"
+msgstr "Karten"
+
+#: web:settings.option.center
+msgctxt "web:settings.option.center"
+msgid "Center"
+msgstr "Mitte"
+
+#: web:settings.option.channels
+msgctxt "web:settings.option.channels"
+msgid "Channels"
+msgstr "Kanäle"
+
+#: web:settings.option.codec
+msgctxt "web:settings.option.codec"
+msgid "Codec"
+msgstr "Codec"
+
+#: web:settings.option.content
+msgctxt "web:settings.option.content"
+msgid "content"
+msgstr "Content"
+
+#: web:settings.option.cover
+msgctxt "web:settings.option.cover"
+msgid "Cover"
+msgstr "Aus Cover"
+
+#: web:settings.option.dark
+msgctxt "web:settings.option.dark"
+msgid "Dark"
+msgstr "Dunkel"
+
+#: web:settings.option.de
+msgctxt "web:settings.option.de"
+msgid "German"
+msgstr "Deutsch"
+
+#: web:settings.option.depth
+msgctxt "web:settings.option.depth"
+msgid "Depth"
+msgstr "Bittiefe"
+
+#: web:settings.option.digital
+msgctxt "web:settings.option.digital"
+msgid "digital"
+msgstr "Digital"
+
+#: web:settings.option.en
+msgctxt "web:settings.option.en"
+msgid "English"
+msgstr "Englisch"
+
+#: web:settings.option.expressive
+msgctxt "web:settings.option.expressive"
+msgid "expressive"
+msgstr "Expressive"
+
+#: web:settings.option.fidelity
+msgctxt "web:settings.option.fidelity"
+msgid "fidelity"
+msgstr "Fidelity"
+
+#: web:settings.option.folder
+msgctxt "web:settings.option.folder"
+msgid "Folder"
+msgstr "Bildordner"
+
+#: web:settings.option.fruit-salad
+msgctxt "web:settings.option.fruit-salad"
+msgid "fruit-salad"
+msgstr "Fruit Salad"
+
+#: web:settings.option.fullbleed
+msgctxt "web:settings.option.fullbleed"
+msgid "Fullbleed"
+msgstr "Vollflächig"
+
+#: web:settings.option.glass
+msgctxt "web:settings.option.glass"
+msgid "Glass"
+msgstr "Glas"
+
+#: web:settings.option.led
+msgctxt "web:settings.option.led"
+msgid "LED"
+msgstr "LED"
+
+#: web:settings.option.left
+msgctxt "web:settings.option.left"
+msgid "Left"
+msgstr "Links"
+
+#: web:settings.option.library
+msgctxt "web:settings.option.library"
+msgid "Library"
+msgstr "Bibliothek"
+
+#: web:settings.option.list
+msgctxt "web:settings.option.list"
+msgid "List"
+msgstr "Liste"
+
+#: web:settings.option.matrix
+msgctxt "web:settings.option.matrix"
+msgid "Matrix"
+msgstr "Matrix"
+
+#: web:settings.option.monochrome
+msgctxt "web:settings.option.monochrome"
+msgid "monochrome"
+msgstr "Monochrom"
+
+#: web:settings.option.neutral
+msgctxt "web:settings.option.neutral"
+msgid "neutral"
+msgstr "Neutral"
+
+#: web:settings.option.next
+msgctxt "web:settings.option.next"
+msgid "Next"
+msgstr "Weiter"
+
+#: web:settings.option.off
+msgctxt "web:settings.option.off"
+msgid "Off"
+msgstr "Aus"
+
+#: web:settings.option.play-pause
+msgctxt "web:settings.option.play-pause"
+msgid "Play/Pause"
+msgstr "Play/Pause"
+
+#: web:settings.option.previous
+msgctxt "web:settings.option.previous"
+msgid "Previous"
+msgstr "Zurück"
+
+#: web:settings.option.quality
+msgctxt "web:settings.option.quality"
+msgid "Quality"
+msgstr "Qualität"
+
+#: web:settings.option.rainbow
+msgctxt "web:settings.option.rainbow"
+msgid "rainbow"
+msgstr "Regenbogen"
+
+#: web:settings.option.rate
+msgctxt "web:settings.option.rate"
+msgid "Rate"
+msgstr "Abtastrate"
+
+#: web:settings.option.repeat
+msgctxt "web:settings.option.repeat"
+msgid "Repeat"
+msgstr "Wiederholen"
+
+#: web:settings.option.right
+msgctxt "web:settings.option.right"
+msgid "Right"
+msgstr "Rechts"
+
+#: web:settings.option.search
+msgctxt "web:settings.option.search"
+msgid "Search"
+msgstr "Suche"
+
+#: web:settings.option.settings
+msgctxt "web:settings.option.settings"
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: web:settings.option.shuffle
+msgctxt "web:settings.option.shuffle"
+msgid "Shuffle"
+msgstr "Zufallswiedergabe"
+
+#: web:settings.option.side
+msgctxt "web:settings.option.side"
+msgid "Side"
+msgstr "Nebeneinander"
+
+#: web:settings.option.solid
+msgctxt "web:settings.option.solid"
+msgid "Solid"
+msgstr "Deckend"
+
+#: web:settings.option.standby
+msgctxt "web:settings.option.standby"
+msgid "Standby"
+msgstr "Standby"
+
+#: web:settings.option.thin
+msgctxt "web:settings.option.thin"
+msgid "Thin"
+msgstr "Dünn"
+
+#: web:settings.option.time
+msgctxt "web:settings.option.time"
+msgid "Time"
+msgstr "Zeit"
+
+#: web:settings.option.title
+msgctxt "web:settings.option.title"
+msgid "Title"
+msgstr "Titel"
+
+#: web:settings.option.tonal-spot
+msgctxt "web:settings.option.tonal-spot"
+msgid "tonal-spot"
+msgstr "Tonal"
+
+#: web:settings.option.top
+msgctxt "web:settings.option.top"
+msgid "Top"
+msgstr "Oben"
+
+#: web:settings.option.translucent
+msgctxt "web:settings.option.translucent"
+msgid "Translucent"
+msgstr "Transluzent"
+
+#: web:settings.option.vibrant
+msgctxt "web:settings.option.vibrant"
+msgid "vibrant"
+msgstr "Vibrant"
+
+#: web:settings.osd.now-playing.queue
+msgctxt "web:settings.osd.now-playing.queue"
+msgid "Queue"
+msgstr "Warteschlange"
+
+#: web:settings.osd.now-playing.track
+msgctxt "web:settings.osd.now-playing.track"
+msgid "Track"
+msgstr "Titel"
+
+#: web:settings.osd.now-playing.transport
+msgctxt "web:settings.osd.now-playing.transport"
+msgid "Transport"
+msgstr "Transport"
+
+#: web:settings.osd.now-playing.volume
+msgctxt "web:settings.osd.now-playing.volume"
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: web:settings.osd.position
+msgctxt "web:settings.osd.position"
+msgid "Toast position"
+msgstr "Position der Hinweise"
+
+#: web:settings.osd.position.help
+msgctxt "web:settings.osd.position.help"
+msgid "Where notices about playback and the queue appear."
+msgstr "Wo Hinweise zu Wiedergabe und Warteschlange erscheinen."
+
+#: web:settings.osd.queue
+msgctxt "web:settings.osd.queue"
+msgid "Queue toasts"
+msgstr "Warteschlangen-Hinweise"
+
+#: web:settings.osd.queue.help
+msgctxt "web:settings.osd.queue.help"
+msgid "A notice when something is added to the queue."
+msgstr "Ein Hinweis, wenn etwas zur Warteschlange hinzukommt."
+
+#: web:settings.osd.style
+msgctxt "web:settings.osd.style"
+msgid "Style"
+msgstr "Stil"
+
+#: web:settings.osd.style.help
+msgctxt "web:settings.osd.style.help"
+msgid "Notices on a translucent or a solid tile."
+msgstr "Hinweise auf einer durchscheinenden oder einer deckenden Kachel."
+
+#: web:settings.osd.toast-duration
+msgctxt "web:settings.osd.toast-duration"
+msgid "Toast duration"
+msgstr "Anzeigedauer"
+
+#: web:settings.osd.track
+msgctxt "web:settings.osd.track"
+msgid "Track toasts"
+msgstr "Titel-Hinweise"
+
+#: web:settings.osd.track.help
+msgctxt "web:settings.osd.track.help"
+msgid "Title and artist when the track changes."
+msgstr "Titel und Interpret, wenn der Titel wechselt."
+
+#: web:settings.osd.transport
+msgctxt "web:settings.osd.transport"
+msgid "Transport toasts"
+msgstr "Transport-Hinweise"
+
+#: web:settings.osd.transport.help
+msgctxt "web:settings.osd.transport.help"
+msgid "A notice on play and pause."
+msgstr "Ein Hinweis bei Wiedergabe und Pause."
+
+#: web:settings.osd.volume
+msgctxt "web:settings.osd.volume"
+msgid "Volume OSD"
+msgstr "Lautstärke-OSD"
+
+#: web:settings.osd.volume-duration
+msgctxt "web:settings.osd.volume-duration"
+msgid "Volume duration"
+msgstr "Anzeigedauer der Lautstärke"
+
+#: web:settings.osd.volume-position
+msgctxt "web:settings.osd.volume-position"
+msgid "Volume position"
+msgstr "Position der Lautstärke"
+
+#: web:settings.osd.volume-position.help
+msgctxt "web:settings.osd.volume-position.help"
+msgid "Where the volume shows when it changes."
+msgstr "Wo die Lautstärke erscheint, wenn sie sich ändert."
+
+#: web:settings.osd.volume.help
+msgctxt "web:settings.osd.volume.help"
+msgid "Shows the volume when it changes."
+msgstr "Zeigt die Lautstärke, wenn sie sich ändert."
+
+#: web:settings.osd.vu.queue
+msgctxt "web:settings.osd.vu.queue"
+msgid "Queue"
+msgstr "Warteschlange"
+
+#: web:settings.osd.vu.track
+msgctxt "web:settings.osd.vu.track"
+msgid "Track"
+msgstr "Titel"
+
+#: web:settings.osd.vu.transport
+msgctxt "web:settings.osd.vu.transport"
+msgid "Transport"
+msgstr "Transport"
+
+#: web:settings.osd.vu.volume
+msgctxt "web:settings.osd.vu.volume"
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: web:settings.page.advanced
+msgctxt "web:settings.page.advanced"
+msgid "Advanced"
+msgstr "Erweitert"
+
+#: web:settings.page.restart
+msgctxt "web:settings.page.restart"
+msgid "Restart & reset"
+msgstr "Neustart & Reset"
+
+#: web:settings.page.system
+msgctxt "web:settings.page.system"
+msgid "System"
+msgstr "System"
+
+#: web:settings.page.update
+msgctxt "web:settings.page.update"
+msgid "Update"
+msgstr "Update"
+
+#: web:settings.remove
+msgctxt "web:settings.remove"
+msgid "Remove"
+msgstr "Entfernen"
+
+#: web:settings.reorderPosition
+msgctxt "web:settings.reorderPosition"
+msgid "Position {position} of {count}"
+msgstr "Position {position} von {count}"
+
+#: web:settings.reset
+msgctxt "web:settings.reset"
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: web:settings.retry
+msgctxt "web:settings.retry"
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: web:settings.saveFailed
+msgctxt "web:settings.saveFailed"
+msgid "Not saved — {reason}"
+msgstr "Nicht gespeichert — {reason}"
+
+#: web:settings.section.audio
+msgctxt "web:settings.section.audio"
+msgid "Audio"
+msgstr "Audio"
+
+#: web:settings.section.display
+msgctxt "web:settings.section.display"
+msgid "Brightness"
+msgstr "Helligkeit"
+
+#: web:settings.section.general
+msgctxt "web:settings.section.general"
+msgid "General"
+msgstr "Allgemein"
+
+#: web:settings.section.home
+msgctxt "web:settings.section.home"
+msgid "Home"
+msgstr "Startseite"
+
+#: web:settings.section.notifications
+msgctxt "web:settings.section.notifications"
+msgid "On-screen notices"
+msgstr "Einblendungen"
+
+#: web:settings.section.now-playing
+msgctxt "web:settings.section.now-playing"
+msgid "Now playing"
+msgstr "Jetzt läuft"
+
+#: web:settings.section.standby
+msgctxt "web:settings.section.standby"
+msgid "Standby"
+msgstr "Standby"
+
+#: web:settings.section.theme
+msgctxt "web:settings.section.theme"
+msgid "Colour & style"
+msgstr "Farbe & Stil"
+
+#: web:settings.section.vu
+msgctxt "web:settings.section.vu"
+msgid "VU meter"
+msgstr "VU-Meter"
+
+#: web:settings.skinOptions
+msgctxt "web:settings.skinOptions"
+msgid "Options for {skin}"
+msgstr "Optionen für {skin}"
+
+#: web:settings.systemSummary
+msgctxt "web:settings.systemSummary"
+msgid "Update, backup, restart"
+msgstr "Update, Backup, Neustart"
+
+#: web:settings.theme.palette
+msgctxt "web:settings.theme.palette"
+msgid "Palette"
+msgstr "Farbpalette"
+
+#: web:settings.theme.palette.help
+msgctxt "web:settings.theme.palette.help"
+msgid "Amber keeps the fixed accent colour; Cover takes it from the album art "
+"of the current track."
+msgstr "Amber behält die feste Akzentfarbe, „Aus Cover“ nimmt sie aus dem "
+"Albumcover des laufenden Titels."
+
+#: web:settings.theme.variant
+msgctxt "web:settings.theme.variant"
+msgid "Variant"
+msgstr "Farbvariante"
+
+#: web:settings.theme.variant.content.help
+msgctxt "web:settings.theme.variant.content.help"
+msgid "Stays close to the cover's own colour."
+msgstr "Bleibt nah an der eigenen Farbe des Covers."
+
+#: web:settings.theme.variant.expressive.help
+msgctxt "web:settings.theme.variant.expressive.help"
+msgid "Playful: the hue moves away from the cover."
+msgstr "Verspielt: Der Farbton entfernt sich vom Cover."
+
+#: web:settings.theme.variant.fidelity.help
+msgctxt "web:settings.theme.variant.fidelity.help"
+msgid "Matches the cover's colour as closely as it can, strong ones too."
+msgstr "Trifft die Farbe des Covers so genau wie möglich, auch kräftige."
+
+#: web:settings.theme.variant.fruit-salad.help
+msgctxt "web:settings.theme.variant.fruit-salad.help"
+msgid "Bold and colourful, with clearly shifted hues."
+msgstr "Bunt und kräftig, mit deutlich verschobenen Farbtönen."
+
+#: web:settings.theme.variant.help
+msgctxt "web:settings.theme.variant.help"
+msgid "How the colour is drawn from the cover."
+msgstr "Wie die Farbe aus dem Cover gewonnen wird."
+
+#: web:settings.theme.variant.monochrome.help
+msgctxt "web:settings.theme.variant.monochrome.help"
+msgid "Grey tones only; the cover sets no colour."
+msgstr "Nur Grautöne, das Cover gibt keine Farbe vor."
+
+#: web:settings.theme.variant.neutral.help
+msgctxt "web:settings.theme.variant.neutral.help"
+msgid "Very muted, almost grey with a hint of the cover."
+msgstr "Sehr gedämpft, fast grau mit einem Hauch Cover."
+
+#: web:settings.theme.variant.rainbow.help
+msgctxt "web:settings.theme.variant.rainbow.help"
+msgid "Colourful; the hue can wander far from the cover."
+msgstr "Farbenfroh, der Farbton darf weit vom Cover wegwandern."
+
+#: web:settings.theme.variant.tonal-spot.help
+msgctxt "web:settings.theme.variant.tonal-spot.help"
+msgid "Calm, slightly muted colours from the cover. The default."
+msgstr "Ruhige, leicht gedämpfte Farben aus dem Cover. Standard."
+
+#: web:settings.theme.variant.vibrant.help
+msgctxt "web:settings.theme.variant.vibrant.help"
+msgid "Saturated, punchy colours from the cover."
+msgstr "Satte, kräftige Farben aus dem Cover."
+
+#: web:settings.timeSection
+msgctxt "web:settings.timeSection"
+msgid "Time"
+msgstr "Zeit"
+
+#: web:setup.title
+msgctxt "web:setup.title"
+msgid "Setup"
+msgstr "Einrichtung"
+
+#: web:settings.title
+msgctxt "web:settings.title"
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: web:settings.ui.auto_open_now_playing
+msgctxt "web:settings.ui.auto_open_now_playing"
+msgid "Auto-open Now Playing"
+msgstr "„Jetzt läuft“ automatisch öffnen"
+
+#: web:settings.ui.auto_open_now_playing.help
+msgctxt "web:settings.ui.auto_open_now_playing.help"
+msgid "Switches to Now Playing by itself as soon as music starts."
+msgstr "Wechselt von selbst zu „Jetzt läuft“, sobald Musik startet."
+
+#: web:settings.ui.language
+msgctxt "web:settings.ui.language"
+msgid "Language"
+msgstr "Sprache"
+
+#: web:settings.ui.language.help
+msgctxt "web:settings.ui.language.help"
+msgid "The panel and the web app follow this language."
+msgstr "Das Panel und die Web-App folgen dieser Sprache."
+
+#: web:settings.ui.osk_layout
+msgctxt "web:settings.ui.osk_layout"
+msgid "Keyboard layout"
+msgstr "Tastaturlayout"
+
+#: web:settings.ui.osk_layout.help
+msgctxt "web:settings.ui.osk_layout.help"
+msgid "The on-screen keyboard for search: German is QWERTZ, English QWERTY."
+msgstr "Die Bildschirmtastatur für die Suche: Deutsch ist QWERTZ, Englisch QWERTY."
+
+#: web:settings.ui.rail
+msgctxt "web:settings.ui.rail"
+msgid "Rail"
+msgstr "Navigationsleiste"
+
+#: web:settings.ui.rail.help
+msgctxt "web:settings.ui.rail.help"
+msgid "The bar at the right edge: dark, or glass the background shows through."
+msgstr "Die Leiste am rechten Rand: dunkel oder als Glas, durch das der "
+"Hintergrund scheint."
+
+#: web:settings.vu.cycle
+msgctxt "web:settings.vu.cycle"
+msgid "Cycle"
+msgstr "Skins und Reihenfolge"
+
+#: web:settings.vu.cycle.help
+msgctxt "web:settings.vu.cycle.help"
+msgid "Which meters you swipe through, in this order."
+msgstr "Durch welche Anzeigen du wischst, in dieser Reihenfolge."
+
+#: web:settings.vu.glow
+msgctxt "web:settings.vu.glow"
+msgid "Glow"
+msgstr "Leuchten"
+
+#: web:settings.vu.gradient
+msgctxt "web:settings.vu.gradient"
+msgid "Gradient"
+msgstr "Farbverlauf"
+
+#: web:settings.vu.info
+msgctxt "web:settings.vu.info"
+msgid "Info lines"
+msgstr "Info-Zeilen"
+
+#: web:settings.vu.meters
+msgctxt "web:settings.vu.meters"
+msgid "LED meters"
+msgstr "LED-Meter"
+
+#: web:settings.vu.rail-autohide
+msgctxt "web:settings.vu.rail-autohide"
+msgid "Rail auto-hide"
+msgstr "Leiste ausblenden"
+
+#: web:settings.vu.rail-autohide.help
+msgctxt "web:settings.vu.rail-autohide.help"
+msgid "Hides the bar at the right edge on the meters after this many seconds; "
+"a tap brings it back. 0 keeps it."
+msgstr "Blendet die Leiste am rechten Rand bei den Anzeigen nach so vielen "
+"Sekunden aus; ein Tippen holt sie zurück. 0 lässt sie stehen."
+
+#: web:settings.weight.300
+msgctxt "web:settings.weight.300"
+msgid "Light"
+msgstr "Leicht"
+
+#: web:settings.weight.400
+msgctxt "web:settings.weight.400"
+msgid "Regular"
+msgstr "Normal"
+
+#: web:settings.weight.500
+msgctxt "web:settings.weight.500"
+msgid "Medium"
+msgstr "Mittel"
+
+#: web:settings.weight.600
+msgctxt "web:settings.weight.600"
+msgid "Semibold"
+msgstr "Halbfett"
+
+#: web:settings.weight.700
+msgctxt "web:settings.weight.700"
+msgid "Bold"
+msgstr "Fett"
+
+#: web:steps.login
+msgctxt "web:steps.login"
+msgid "Sign in"
+msgstr "Zugang"
+
+#: web:steps.player
+msgctxt "web:steps.player"
+msgid "Player"
+msgstr "Player"
+
+#: web:steps.server
+msgctxt "web:steps.server"
+msgid "Music Assistant"
+msgstr "Music Assistant"
+
+#: web:system.restart
+msgctxt "web:system.restart"
+msgid "Restart player"
+msgstr "Player neu starten"
+
+#: web:system.restartConfirm
+msgctxt "web:system.restartConfirm"
+msgid "The player restarts and is briefly unreachable."
+msgstr "Der Player startet neu und ist kurz nicht erreichbar."
+
+#: web:system.restartHint
+msgctxt "web:system.restartHint"
+msgid "Restarts the player software; settings stay as they are."
+msgstr "Startet die Player-Software neu, Einstellungen bleiben erhalten."
+
+#: web:system.restartTitle
+msgctxt "web:system.restartTitle"
+msgid "Restart"
+msgstr "Neustart"
+
+#: web:system.restarting
+msgctxt "web:system.restarting"
+msgid "Player is restarting …"
+msgstr "Player startet neu …"
+
+#: web:timezone.applying
+msgctxt "web:timezone.applying"
+msgid "Player is restarting …"
+msgstr "Player startet neu …"
+
+#: web:timezone.auto
+msgctxt "web:timezone.auto"
+msgid "automatic"
+msgstr "automatisch"
+
+#: web:timezone.hint
+msgctxt "web:timezone.hint"
+msgid "The player restarts to apply the time zone and is briefly unreachable."
+msgstr "Der Player startet neu, um die Zeitzone zu übernehmen, und ist kurz "
+"nicht erreichbar."
+
+#: web:timezone.none
+msgctxt "web:timezone.none"
+msgid "No matching time zone."
+msgstr "Keine passende Zeitzone."
+
+#: web:timezone.row
+msgctxt "web:timezone.row"
+msgid "Time zone"
+msgstr "Zeitzone"
+
+#: web:timezone.search
+msgctxt "web:timezone.search"
+msgid "Search time zones"
+msgstr "Zeitzone suchen"
+
+#: web:timezone.title
+msgctxt "web:timezone.title"
+msgid "Choose time zone"
+msgstr "Zeitzone wählen"
+
+#: web:timezone.unknown
+msgctxt "web:timezone.unknown"
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#: web:update.chooseFile
+msgctxt "web:update.chooseFile"
+msgid "Choose image file…"
+msgstr "Image-Datei wählen…"
+
+#: web:update.current
+msgctxt "web:update.current"
+msgid "Installed version: {version}"
+msgstr "Installierte Version: {version}"
+
+#: web:update.done
+msgctxt "web:update.done"
+msgid "Update installed. New version: {version}"
+msgstr "Update installiert. Neue Version: {version}"
+
+#: web:update.error
+msgctxt "web:update.error"
+msgid "Update failed: {reason}"
+msgstr "Update fehlgeschlagen: {reason}"
+
+#: web:update.keepOpen
+msgctxt "web:update.keepOpen"
+msgid "Please keep this window open and the player powered."
+msgstr "Fenster offen lassen und den Player nicht ausschalten."
+
+#: web:update.lead
+msgctxt "web:update.lead"
+msgid "Pick a new system image (Image file). The player installs it and "
+"restarts; if anything fails the old version stays active."
+msgstr "Wähle ein neues System-Image (Image-Datei). Der Player installiert es "
+"und startet danach neu; bei einem Fehler bleibt die alte Version "
+"aktiv."
+
+#: web:update.notBack
+msgctxt "web:update.notBack"
+msgid "The player did not come back"
+msgstr "Der Player ist nicht zurückgekommen"
+
+#: web:update.notRestarted
+msgctxt "web:update.notRestarted"
+msgid "The player did not restart"
+msgstr "Der Player hat nicht neu gestartet"
+
+#: web:update.rebooting
+msgctxt "web:update.rebooting"
+msgid "The player is restarting and testing the update …"
+msgstr "Der Player startet neu und prüft das Update …"
+
+#: web:update.retry
+msgctxt "web:update.retry"
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: web:update.start
+msgctxt "web:update.start"
+msgid "Upload and install"
+msgstr "Hochladen und installieren"
+
+#: web:update.title
+msgctxt "web:update.title"
+msgid "System update"
+msgstr "System-Update"
+
+#: web:update.uploading
+msgctxt "web:update.uploading"
+msgid "Uploading … {percent} %"
+msgstr "Wird hochgeladen … {percent} %"
+
+#: web:url.checking
+msgctxt "web:url.checking"
+msgid "Checking…"
+msgstr "Prüfe…"
+
+#: web:url.label
+msgctxt "web:url.label"
+msgid "Server URL"
+msgstr "Server-URL"
+
+#: web:url.lead
+msgctxt "web:url.lead"
+msgid "Address of your Music Assistant server."
+msgstr "Adresse deines Music-Assistant-Servers."
+
+#: web:url.next
+msgctxt "web:url.next"
+msgid "Next"
+msgstr "Weiter"
+
+#: web:url.ok
+msgctxt "web:url.ok"
+msgid "reachable · {version} · schema {schema}"
+msgstr "erreichbar · {version} · Schema {schema}"
+
+#: web:url.probing
+msgctxt "web:url.probing"
+msgid "checking…"
+msgstr "wird geprüft…"
+
+#: web:url.title
+msgctxt "web:url.title"
+msgid "Music Assistant"
+msgstr "Music Assistant"
+
+#: web:wifi.busy
+msgctxt "web:wifi.busy"
+msgid "A connection attempt is already in progress."
+msgstr "Es läuft bereits ein Verbindungsversuch."
+
+#: web:wifi.change
+msgctxt "web:wifi.change"
+msgid "Change network"
+msgstr "Netzwerk wechseln"
+
+#: web:wifi.changeWarning
+msgctxt "web:wifi.changeWarning"
+msgid "The player leaves the current network. Your phone must be on the new "
+"network for this app to reconnect."
+msgstr "Der Player verlässt das aktuelle Netzwerk. Dein Handy muss im neuen "
+"Netz sein, damit die App wieder verbindet."
+
+#: web:wifi.connected
+msgctxt "web:wifi.connected"
+msgid "Connected"
+msgstr "Verbunden"
+
+#: web:wifi.done
+msgctxt "web:wifi.done"
+msgid "Done"
+msgstr "Fertig"
+
+#: web:wifi.empty
+msgctxt "web:wifi.empty"
+msgid "No networks found."
+msgstr "Keine Netzwerke gefunden."
+
+#: web:wifi.err.generic
+msgctxt "web:wifi.err.generic"
+msgid "Could not join {ssid}."
+msgstr "Mit {ssid} verbinden fehlgeschlagen."
+
+#: web:wifi.err.notFound
+msgctxt "web:wifi.err.notFound"
+msgid "Network not found."
+msgstr "Netzwerk nicht gefunden."
+
+#: web:wifi.err.password
+msgctxt "web:wifi.err.password"
+msgid "Wrong password — please try again."
+msgstr "Falsches Passwort – bitte erneut versuchen."
+
+#: web:wifi.err.timeout
+msgctxt "web:wifi.err.timeout"
+msgid "Could not connect within 45 s."
+msgstr "Keine Verbindung innerhalb von 45 s."
+
+#: web:wifi.hide
+msgctxt "web:wifi.hide"
+msgid "hide"
+msgstr "verbergen"
+
+#: web:wifi.join
+msgctxt "web:wifi.join"
+msgid "Join"
+msgstr "Verbinden"
+
+#: web:wifi.joined
+msgctxt "web:wifi.joined"
+msgid "Connected to {ssid}."
+msgstr "Verbunden mit {ssid}."
+
+#: web:wifi.joinedChange
+msgctxt "web:wifi.joinedChange"
+msgid "This app reconnects over the new network."
+msgstr "Die App verbindet sich über das neue Netzwerk wieder."
+
+#: web:wifi.joinedPortal
+msgctxt "web:wifi.joinedPortal"
+msgid "Reconnect your phone to your Wi-Fi and scan the new QR code on the "
+"player."
+msgstr "Verbinde dein Handy wieder mit deinem WLAN und scanne den neuen "
+"QR-Code am Player."
+
+#: web:wifi.joining
+msgctxt "web:wifi.joining"
+msgid "Connecting to {ssid} …"
+msgstr "Verbinde mit {ssid} …"
+
+#: web:wifi.joiningHint
+msgctxt "web:wifi.joiningHint"
+msgid "This can take up to 45 seconds."
+msgstr "Das kann bis zu 45 Sekunden dauern."
+
+#: web:wifi.joiningUnconfirmedHint
+msgctxt "web:wifi.joiningUnconfirmedHint"
+msgid "If your phone loses the connection to the hotspot, the join probably "
+"succeeded."
+msgstr "Falls dein Handy die Verbindung zum Hotspot verliert, war das "
+"Verbinden vermutlich erfolgreich."
+
+#: web:wifi.lead
+msgctxt "web:wifi.lead"
+msgid "Pick your Wi-Fi so the player can come online."
+msgstr "Wähle dein WLAN aus, damit der Player online gehen kann."
+
+#: web:wifi.manualHint
+msgctxt "web:wifi.manualHint"
+msgid "Leave empty for open networks."
+msgstr "Leer lassen bei offenen Netzwerken."
+
+#: web:wifi.networks
+msgctxt "web:wifi.networks"
+msgid "Networks"
+msgstr "Netzwerke"
+
+#: web:wifi.other
+msgctxt "web:wifi.other"
+msgid "Other network …"
+msgstr "Anderes Netzwerk …"
+
+#: web:wifi.password
+msgctxt "web:wifi.password"
+msgid "Password"
+msgstr "Passwort"
+
+#: web:wifi.refresh
+msgctxt "web:wifi.refresh"
+msgid "Scan again"
+msgstr "Erneut suchen"
+
+#: web:wifi.scanFailed
+msgctxt "web:wifi.scanFailed"
+msgid "Scan failed: {reason}"
+msgstr "Netzwerksuche fehlgeschlagen: {reason}"
+
+#: web:wifi.scanning
+msgctxt "web:wifi.scanning"
+msgid "Scanning for networks …"
+msgstr "Suche Netzwerke …"
+
+#: web:wifi.setupTitle
+msgctxt "web:wifi.setupTitle"
+msgid "Set up Wi-Fi"
+msgstr "WLAN einrichten"
+
+#: web:wifi.show
+msgctxt "web:wifi.show"
+msgid "show"
+msgstr "zeigen"
+
+#: web:wifi.ssid
+msgctxt "web:wifi.ssid"
+msgid "Network name (SSID)"
+msgstr "Netzwerkname (SSID)"
+
+#: web:wifi.title
+msgctxt "web:wifi.title"
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+#: web:wifi.unavailable
+msgctxt "web:wifi.unavailable"
+msgid "Wi-Fi setup is not available on this player."
+msgstr "WLAN-Einrichtung ist auf diesem Player nicht verfügbar."
+
+#: web:wifi.unreachable
+msgctxt "web:wifi.unreachable"
+msgid "Player unreachable — join the player's Wi-Fi hotspot and open this page "
+"again."
+msgstr "Player nicht erreichbar — verbinde dein Handy mit dem WLAN-Hotspot des "
+"Players und öffne die Seite erneut."
+
+#: web:ssh.section
+msgctxt "web:ssh.section"
+msgid "SSH"
+msgstr "SSH"
+
+#: web:ssh.lead
+msgctxt "web:ssh.lead"
+msgid "For remote access to the player. Keys only — there is no password."
+msgstr "Für den Fernzugriff auf den Player. Nur mit Schlüssel — ein Passwort gibt es nicht."
+
+#: web:ssh.switch
+msgctxt "web:ssh.switch"
+msgid "SSH enabled"
+msgstr "SSH aktiviert"
+
+#: web:ssh.notRunning
+msgctxt "web:ssh.notRunning"
+msgid "SSH is on but the service is not running — restart the player."
+msgstr "SSH ist an, aber der Dienst läuft nicht — den Player neu starten."
+
+#: web:ssh.empty
+msgctxt "web:ssh.empty"
+msgid "No key yet."
+msgstr "Noch kein Schlüssel."
+
+#: web:ssh.unknownLines
+msgctxt "web:ssh.unknownLines"
+msgid "{count} line(s) in the file are not known keys — they stay untouched."
+msgstr "{count} Zeile(n) in der Datei sind keine bekannten Schlüssel — sie bleiben unverändert."
+
+#: web:ssh.addTitle
+msgctxt "web:ssh.addTitle"
+msgid "Add a public key"
+msgstr "Öffentlichen Schlüssel hinzufügen"
+
+#: web:ssh.add
+msgctxt "web:ssh.add"
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: web:ssh.adding
+msgctxt "web:ssh.adding"
+msgid "Adding …"
+msgstr "Wird hinzugefügt …"
+
+#: web:ssh.invalid
+msgctxt "web:ssh.invalid"
+msgid "That does not look like a key line — type, key, optional comment."
+msgstr "Das sieht nicht nach einer Schlüsselzeile aus — Typ, Schlüssel, optionaler Kommentar."
+
+#: web:ssh.remove
+msgctxt "web:ssh.remove"
+msgid "Remove"
+msgstr "Entfernen"
+
+#: web:ssh.removeTitle
+msgctxt "web:ssh.removeTitle"
+msgid "Remove key"
+msgstr "Schlüssel entfernen"
+
+#: web:ssh.removeMessage
+msgctxt "web:ssh.removeMessage"
+msgid "The key {fingerprint} can no longer log in."
+msgstr "Der Schlüssel {fingerprint} kann sich danach nicht mehr anmelden."
+
+#: web:ssh.removeLastMessage
+msgctxt "web:ssh.removeLastMessage"
+msgid "The key {fingerprint} is the last one: SSH switches off until you add a key again."
+msgstr "Der Schlüssel {fingerprint} ist der letzte: SSH wird danach ausgeschaltet, bis du wieder einen hinzufügst."
+
+#: web:ssh.failed
+msgctxt "web:ssh.failed"
+msgid "SSH failed: {reason}"
+msgstr "SSH fehlgeschlagen: {reason}"
+
+#: web:ssh.hint
+msgctxt "web:ssh.hint"
+msgid "To log in: ssh root@{host}"
+msgstr "Zum Anmelden: ssh root@{host}"

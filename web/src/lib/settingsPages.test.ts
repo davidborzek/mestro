@@ -26,7 +26,7 @@ describe("settingsGroups", () => {
         pages: ["now-playing", "vu", "standby", "display", "home", "theme", "notifications"],
       },
       { group: "connection", pages: ["connection", "wifi"] },
-      { group: "device", pages: ["system", "about", "advanced"] },
+      { group: "device", pages: ["general", "system", "about", "advanced"] },
     ]);
   });
 
@@ -37,7 +37,7 @@ describe("settingsGroups", () => {
         pages: ["now-playing", "vu", "standby", "display", "home", "theme", "notifications"],
       },
       { group: "connection", pages: ["connection", "wifi"] },
-      { group: "device", pages: ["system", "about", "advanced"] },
+      { group: "device", pages: ["general", "system", "about", "advanced"] },
     ]);
     expect(ids({ ...ALL, wifi: false })[2]).toEqual({
       group: "connection",
@@ -91,21 +91,20 @@ describe("page structure", () => {
     expect(standby && pageSchemaSections(standby)).toEqual(["standby"]);
   });
 
+  test("General renders the schema section, its own language row and the time zone", () => {
+    const general = SETTINGS_PAGES.find((page) => page.id === "general");
+    expect(general && pageSchemaSections(general)).toEqual(["general"]);
+    expect(general && pageFixedBlocks(general)).toEqual(["browser-language", "timezone"]);
+  });
+
   test("System drops the blocks this build lacks, in order", () => {
     const system = SETTINGS_PAGES.find((page) => page.id === "system");
-    expect(system && pageFixedBlocks(system, ALL)).toEqual([
-      "update",
-      "backup",
-      "timezone",
-      "restart",
-    ]);
+    expect(system && pageFixedBlocks(system, ALL)).toEqual(["update", "backup", "restart"]);
     expect(system && pageFixedBlocks(system, { ...ALL, ota: false })).toEqual([
       "backup",
-      "timezone",
       "restart",
     ]);
     expect(system && pageFixedBlocks(system, { ...ALL, ota: false, backup: false })).toEqual([
-      "timezone",
       "restart",
     ]);
   });

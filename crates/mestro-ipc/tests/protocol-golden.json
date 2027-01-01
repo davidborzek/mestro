@@ -50,36 +50,43 @@
       "value": 2600
     },
     {
-      "action": "reset",
+      "action": "adopt",
       "id": 6,
+      "key": "ui.language",
+      "op": "settings",
+      "value": "de"
+    },
+    {
+      "action": "reset",
+      "id": 7,
       "key": "vu.skin",
       "op": "settings"
     },
     {
       "action": "reset-all",
-      "id": 7,
-      "op": "settings"
-    },
-    {
-      "action": "restart",
       "id": 8,
       "op": "settings"
     },
     {
-      "action": "factory-reset",
+      "action": "restart",
       "id": 9,
+      "op": "settings"
+    },
+    {
+      "action": "factory-reset",
+      "id": 10,
       "op": "settings",
       "wifi": true
     },
     {
       "action": "probe",
-      "id": 10,
+      "id": 11,
       "op": "ma",
       "url": "http://ma.local:8095"
     },
     {
       "action": "login",
-      "id": 11,
+      "id": 12,
       "op": "ma",
       "password": "secret",
       "url": "http://ma.local:8095",
@@ -87,98 +94,98 @@
     },
     {
       "action": "players",
-      "id": 12,
+      "id": 13,
       "op": "ma",
       "url": "http://ma.local:8095"
     },
     {
       "cmd": "play-pause",
-      "id": 13,
+      "id": 14,
       "op": "ctl"
     },
     {
       "action": "volume",
-      "id": 14,
+      "id": 15,
       "op": "player",
       "value": 42
     },
     {
       "action": "scan",
-      "id": 15,
+      "id": 16,
       "op": "wifi"
     },
     {
       "action": "join",
-      "id": 16,
+      "id": 17,
       "op": "wifi",
       "psk": "secret",
       "ssid": "Home"
     },
     {
       "action": "join",
-      "id": 17,
+      "id": 18,
       "op": "wifi",
       "psk": null,
       "ssid": "Open"
     },
     {
       "action": "status",
-      "id": 18,
+      "id": 19,
       "op": "wifi"
     },
     {
       "action": "outputs",
-      "id": 19,
+      "id": 20,
       "op": "audio"
     },
     {
       "action": "set",
-      "id": 20,
+      "id": 21,
       "op": "audio",
       "output": "hw:CARD=S3"
     },
     {
       "action": "zones",
-      "id": 21,
+      "id": 22,
       "op": "timezone"
     },
     {
       "action": "set",
-      "id": 22,
+      "id": 23,
       "op": "timezone",
       "zone": "Europe/Berlin"
     },
     {
       "action": "adopt",
-      "id": 23,
+      "id": 24,
       "op": "timezone",
       "zone": "Asia/Tokyo"
     },
     {
       "action": "status",
-      "id": 24,
+      "id": 25,
       "op": "ssh"
     },
     {
       "action": "add",
-      "id": 25,
+      "id": 26,
       "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMEZIJWG/4W4kWu7AoyvFbhhsYVwn+JmZU7TdetExyIO user@example",
       "op": "ssh"
     },
     {
       "action": "remove",
       "fingerprint": "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4",
-      "id": 26,
-      "op": "ssh"
-    },
-    {
-      "action": "enable",
       "id": 27,
       "op": "ssh"
     },
     {
-      "action": "disable",
+      "action": "enable",
       "id": 28,
+      "op": "ssh"
+    },
+    {
+      "action": "disable",
+      "id": 29,
       "op": "ssh"
     }
   ],

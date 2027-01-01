@@ -234,6 +234,7 @@ Requests carry an `id` (echoed) and a domain-split vocabulary:
 {"id": 20, "op": "ssh", "action": "remove", "fingerprint": "SHA256:…"}
 {"id": 21, "op": "ssh", "action": "enable"}
 {"id": 22, "op": "ssh", "action": "disable"}
+{"id": 23, "op": "settings", "action": "adopt", "key": "ui.language", "value": "de"}
 ```
 
 `settings` `state` reports the merged config (defaults not
@@ -244,6 +245,16 @@ from the config file). `schema` serves the settings schema the
 web settings page renders from: sections mirror the device's
 settings pages, fields carry the dotted key, label, kind and
 range.
+
+`adopt` offers a browser default: it writes only while the key was
+never set (neither in the config file nor by a settings write; a
+default alone is not a choice) — a choice made on the panel or
+in another browser is never overridden. Only `ui.language` may be
+adopted (any other key answers `adopt is only for ui.language`).
+The check and the write run in one turn on the player's UI thread,
+so no other settings write can land in between. The reply is the
+new settings state either way; the web app reads the language from
+it. Like every settings write, `adopt` is **paired-only**.
 
 `hello` reports the app version, the pairing URL, the player
 identity and `capabilities` (the flat `ota` field stays for the
@@ -358,7 +369,7 @@ in progress` and touches nothing.
 
 ### Timezone (feature `timezone`)
 
-The picker behind Settings → System → Time zone. Paired only (the
+The picker behind Settings → General → Time zone. Paired only (the
 pairing check comes first, on the hotspot too). `hello` reports
 `capabilities.timezone`: true only when the build has the feature
 **and** the zoneinfo database exists (a build setting,

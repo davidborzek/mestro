@@ -18,7 +18,9 @@ pub fn tick_now() -> ClockValues {
 /// standby faces and their validity
 pub fn show(ui: &Mestro, values: &ClockValues) {
     ui.set_clock_label(values.time_label.as_str().into());
-    ui.set_clock_date(values.date_label.as_str().into());
+    ui.set_clock_day(values.day);
+    ui.set_clock_weekday(values.weekday);
+    ui.set_clock_month(values.month);
     ui.set_clock_minute(values.minute);
     ui.set_clock_hour(values.hour);
     ui.set_clock_valid(values.valid);

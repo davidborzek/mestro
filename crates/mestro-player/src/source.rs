@@ -306,8 +306,17 @@ pub enum SourceEvent {
 /// in-process (60s poll) while transport errors are transient
 /// (5s); a provider without credentials just returns a short
 /// backoff for everything.
+///
+/// `message` is the English text the web app re-localizes by its
+/// known lead-ins; `kind` + `detail` are the same failure as data
+/// for the panel's translated banner ("" = an unstructured
+/// message the panel shows as it is).
 pub struct Retry {
     pub message: String,
+    /// "unreachable" / "auth" — the sentence the panel renders
+    pub kind: &'static str,
+    /// the technical detail behind it (an io error, an auth text)
+    pub detail: String,
     pub backoff: std::time::Duration,
     /// a later attempt can succeed (network, server restart) — the
     /// banner waits out a grace window; false shows it at once

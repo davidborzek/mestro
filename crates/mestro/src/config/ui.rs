@@ -27,6 +27,10 @@ pub struct Ui {
     /// one of the resolve() keys in ui/osk.slint
     /// ("de" = qwertz + numbers-de, "en" = qwerty + numbers-en)
     pub osk_layout: String,
+    /// the UI language: "en" (default) or "de". The setup wizard
+    /// may adopt the phone's language while neither the config
+    /// file nor a settings write has set it
+    pub language: String,
 }
 
 impl Default for Ui {
@@ -34,7 +38,8 @@ impl Default for Ui {
         Self {
             auto_open_now_playing: true,
             rail: RailStyle::Dark,
-            osk_layout: "de".to_string(),
+            osk_layout: "en".to_string(),
+            language: "en".to_string(),
         }
     }
 }

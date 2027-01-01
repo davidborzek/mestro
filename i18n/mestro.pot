@@ -1,0 +1,1097 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"POT-Creation-Date: 2027-01-01 16:50+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: crates/mestro/ui/boot.slint:51
+msgid "Waiting for network …"
+msgstr ""
+
+#: crates/mestro/ui/boot.slint:51
+msgid "Connecting to Music Assistant …"
+msgstr ""
+
+#: crates/mestro/ui/config-error.slint:41
+msgid "The configuration has errors"
+msgstr ""
+
+#: crates/mestro/ui/config-error.slint:50
+msgid ""
+"These settings were ignored, so the connection to Music Assistant is "
+"missing. Fix the file and restart, or set the device up again."
+msgstr ""
+
+#: crates/mestro/ui/config-error.slint:103
+msgid "Set up again"
+msgstr ""
+
+#: crates/mestro/ui/config-error.slint:129 crates/mestro/ui/firstrun.slint:174
+msgid "Restart"
+msgstr ""
+
+#: crates/mestro/ui/connection.slint:43
+#: crates/mestro/ui/connection.slint:43
+msgid "Music Assistant unreachable: {}"
+msgstr ""
+
+#: crates/mestro/ui/connection.slint:45
+#: crates/mestro/ui/connection.slint:45
+msgid "Music Assistant: {}"
+msgstr ""
+
+#: crates/mestro/ui/connection.slint:47
+#: crates/mestro/ui/connection.slint:47
+msgid "Player “{}” is unavailable in Music Assistant"
+msgstr ""
+
+#: crates/mestro/ui/connection.slint:57
+msgid "Connection ›"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:8
+msgid "Monday"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:11
+msgid "Tuesday"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:14
+msgid "Wednesday"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:17
+msgid "Thursday"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:20
+msgid "Friday"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:23
+msgid "Saturday"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:25
+msgid "Sunday"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:31
+msgid "Mon"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:34
+msgid "Tue"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:37
+msgid "Wed"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:40
+msgid "Thu"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:43
+msgid "Fri"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:46
+msgid "Sat"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:48
+msgid "Sun"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:54
+msgid "January"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:57
+msgid "February"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:60
+msgid "March"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:63
+msgid "April"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:66
+msgid "May"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:69
+msgid "June"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:72
+msgid "July"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:75
+msgid "August"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:78
+msgid "September"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:81
+msgid "October"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:84
+msgid "November"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:86
+msgid "December"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:91
+msgid "Jan"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:94
+msgid "Feb"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:97
+msgid "Mar"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:100
+msgid "Apr"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:103
+msgctxt "May (short)"
+msgid "May"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:106
+msgid "Jun"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:109
+msgid "Jul"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:112
+msgid "Aug"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:115
+msgid "Sep"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:118
+msgid "Oct"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:121
+msgid "Nov"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:123
+msgid "Dec"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:129
+msgid "Good morning"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:132
+msgid "Good afternoon"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:135
+msgid "Good evening"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:137
+msgid "Good night"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:142
+msgid "{0}, {1}. {2}"
+msgstr ""
+
+#: crates/mestro/ui/dates.slint:147
+msgid "{0} {1} {2}"
+msgstr ""
+
+#: crates/mestro/ui/firstrun.slint:87
+msgid "Welcome to mestro"
+msgstr ""
+
+#: crates/mestro/ui/firstrun.slint:94
+msgid "Set up the connection from your phone — scan the code or open:"
+msgstr ""
+
+#: crates/mestro/ui/firstrun.slint:108
+msgid ""
+"Remote setup is disabled ([remote].enabled = false) — configure the "
+"connection through config.toml."
+msgstr ""
+
+#: crates/mestro/ui/firstrun.slint:142
+msgid "Waiting for setup …"
+msgstr ""
+
+#: crates/mestro/ui/firstrun.slint:159
+msgid "Configuration detected — connecting …"
+msgstr ""
+
+#: crates/mestro/ui/hotspot.slint:77
+msgid "Set up Wi-Fi"
+msgstr ""
+
+#: crates/mestro/ui/hotspot.slint:77
+msgid "Wi-Fi unreachable"
+msgstr ""
+
+#. resolve, the portal opens by itself
+#: crates/mestro/ui/hotspot.slint:86
+msgid ""
+"Connect your phone to the Wi-Fi \"{}\" — the setup opens by itself. "
+"Otherwise in the browser:"
+msgstr ""
+
+#: crates/mestro/ui/hotspot.slint:102
+msgid "Retries \"{}\" every 2 minutes."
+msgstr ""
+
+#: crates/mestro/ui/hub.slint:49 crates/mestro/ui/hub.slint:108
+msgid "LIBRARY"
+msgstr ""
+
+#: crates/mestro/ui/hub.slint:50 crates/mestro/ui/hub.slint:109
+msgid "SEARCH"
+msgstr ""
+
+#: crates/mestro/ui/hub.slint:51 crates/mestro/ui/hub.slint:110
+msgid "SETTINGS"
+msgstr ""
+
+#: crates/mestro/ui/hub.slint:52 crates/mestro/ui/hub.slint:111
+#: crates/mestro/ui/hub.slint:52 crates/mestro/ui/hub.slint:111
+msgid "STANDBY"
+msgstr ""
+
+#: crates/mestro/ui/library/parts.slint:59
+msgid "nothing here"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:37
+msgid "Play now"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:40
+msgid "Shuffle play"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:43
+msgid "Play next"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:46
+msgid "Add to queue"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:49
+msgid "Remove from queue"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:52
+msgid "Go to artist"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:52
+msgid "Go to artist · {}"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:54
+msgid "Go to album"
+msgstr ""
+
+#: crates/mestro/ui/library/sheet.slint:54
+msgid "Go to album · {}"
+msgstr ""
+
+#: crates/mestro/ui/mestro.slint:41
+msgid "Mestro"
+msgstr ""
+
+#: crates/mestro/ui/mestro.slint:697
+msgid "lyrics — coming later"
+msgstr ""
+
+#: crates/mestro/ui/mestro.slint:908
+#: crates/mestro/ui/mestro.slint:908
+msgid "Nothing playing"
+msgstr ""
+
+#: crates/mestro/ui/nowplaying/metadata.slint:78
+msgid "Waiting for {}"
+msgstr ""
+
+#: crates/mestro/ui/nowplaying/metadata.slint:110
+msgid "via {}"
+msgstr ""
+
+#. re-renders even a toast that is up right now
+#: crates/mestro/ui/osd.slint:59
+msgid "Playing"
+msgstr ""
+
+#: crates/mestro/ui/osd.slint:60
+msgid "Paused"
+msgstr ""
+
+#: crates/mestro/ui/osd.slint:61 crates/mestro/ui/osd.slint:63
+msgid "{} — {}"
+msgstr ""
+
+#: crates/mestro/ui/osd.slint:62
+msgid "{} — {} (+{})"
+msgstr ""
+
+#: crates/mestro/ui/osd.slint:64
+msgid "Could not save settings"
+msgstr ""
+
+#: crates/mestro/ui/osd.slint:65
+msgid "Config: 1 setting ignored — see Settings"
+msgstr ""
+
+#: crates/mestro/ui/osd.slint:66
+msgid "Config: {} settings ignored — see Settings"
+msgstr ""
+
+#: crates/mestro/ui/queue.slint:83 crates/mestro/ui/settings/osd.slint:227
+#: crates/mestro/ui/queue.slint:83 crates/mestro/ui/settings/osd.slint:227
+msgid "Queue"
+msgstr ""
+
+#: crates/mestro/ui/queue.slint:153
+msgid "queue is empty"
+msgstr ""
+
+#: crates/mestro/ui/queue.slint:338
+msgid "Clear the queue?"
+msgstr ""
+
+#: crates/mestro/ui/queue.slint:370
+msgid "Clear queue"
+msgstr ""
+
+#: crates/mestro/ui/queue.slint:403 crates/mestro/ui/settings.slint:879
+#: crates/mestro/ui/queue.slint:403 crates/mestro/ui/settings.slint:879
+msgid "Cancel"
+msgstr ""
+
+#: crates/mestro/ui/search.slint:85
+msgid "Search…"
+msgstr ""
+
+#: crates/mestro/ui/settings/about.slint:26
+msgid "Music Assistant kiosk"
+msgstr ""
+
+#: crates/mestro/ui/settings/about.slint:61
+msgid "Restart mestro"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:92
+msgid "STANDBY CLOCK"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:126
+msgid "BACKGROUND"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:130
+msgid "Source"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:137
+msgid "Background"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:149
+msgid "Darken"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:164
+msgid "Blur"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:176
+msgid "Minutes per image"
+msgstr ""
+
+#: crates/mestro/ui/settings/clock.slint:191
+msgid "Images: jpg/png in /data/backgrounds on the data partition."
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:27
+msgid "not set"
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:92
+msgid "MUSIC ASSISTANT"
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:120
+msgid "Connected"
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:138
+msgid "Server"
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:143
+msgid "Player"
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:148
+msgid "Login"
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:149
+msgid "Signed in"
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:153
+msgid "Change the connection with Remote setup on your phone."
+msgstr ""
+
+#: crates/mestro/ui/settings/connection.slint:167
+msgid "Clear connection"
+msgstr ""
+
+#: crates/mestro/ui/settings/display.slint:18
+msgid "BACKLIGHT"
+msgstr ""
+
+#: crates/mestro/ui/settings/display.slint:22
+msgid "Brightness"
+msgstr ""
+
+#: crates/mestro/ui/settings/display.slint:41
+msgid "Dim to"
+msgstr ""
+
+#: crates/mestro/ui/settings/display.slint:56
+msgid ""
+"While the standby clock shows. 0 turns the panel dark, 100 keeps it at full "
+"brightness."
+msgstr ""
+
+#: crates/mestro/ui/settings/general.slint:20
+msgid "GENERAL"
+msgstr ""
+
+#: crates/mestro/ui/settings/general.slint:24
+#: crates/mestro/ui/settings/general.slint:24
+msgid "Language"
+msgstr ""
+
+#: crates/mestro/ui/settings/general.slint:45
+#: crates/mestro/ui/settings/general.slint:45
+msgid "Keyboard layout"
+msgstr ""
+
+#: crates/mestro/ui/settings/hub.slint:24
+msgid "HUB"
+msgstr ""
+
+#: crates/mestro/ui/settings/hub.slint:28
+#: crates/mestro/ui/settings/hub.slint:28
+#: crates/mestro/ui/settings/hub.slint:28
+msgid "Layout"
+msgstr ""
+
+#: crates/mestro/ui/settings/hub.slint:35
+msgid "Hub layout"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:59
+msgid "LAYOUT"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:82
+msgid "BUTTONS"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:86
+msgid "Controls"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:93
+msgid "QUALITY LINE"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:97
+msgid "Quality parts"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:104
+msgid "FONTS"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:108
+msgid "Font"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:115
+msgid "METER"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:119
+#: crates/mestro/ui/settings/nowplaying.slint:119
+msgid "Meter"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:143
+msgid "TITLE"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:147
+#: crates/mestro/ui/settings/nowplaying.slint:147
+#: crates/mestro/ui/settings/nowplaying.slint:147
+#: crates/mestro/ui/settings/nowplaying.slint:147
+msgid "Size"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:163
+#: crates/mestro/ui/settings/nowplaying.slint:163
+#: crates/mestro/ui/settings/nowplaying.slint:163
+#: crates/mestro/ui/settings/nowplaying.slint:163
+msgid "Weight"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:180
+msgid "ARTIST"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:217
+msgid "ALBUM"
+msgstr ""
+
+#: crates/mestro/ui/settings/nowplaying.slint:254
+msgid "QUALITY"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:42
+msgid "LOOK & PLACE"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:46
+msgid "Style"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:53
+msgid "OSD style"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:65
+#: crates/mestro/ui/settings/osd.slint:65
+msgid "Toast position"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:84
+#: crates/mestro/ui/settings/osd.slint:84
+msgid "Volume position"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:103
+msgid "HOW LONG"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:107
+msgid "Toast duration"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:124
+msgid "Volume duration"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:141
+msgid "WHAT SHOWS"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:145
+msgid "Transport toasts"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:158
+msgid "Track toasts"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:171
+msgid "Queue toasts"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:184
+msgid "Volume OSD"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:197
+msgid "ON NOW PLAYING"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:201
+#: crates/mestro/ui/settings/osd.slint:201
+msgid "Transport"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:214
+#: crates/mestro/ui/settings/osd.slint:214
+msgid "Track"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:240
+#: crates/mestro/ui/settings/osd.slint:240
+msgid "Volume"
+msgstr ""
+
+#: crates/mestro/ui/settings/osd.slint:253
+msgid "ON THE VU"
+msgstr ""
+
+#: crates/mestro/ui/settings/remote-setup.slint:84
+msgid "Pair your phone"
+msgstr ""
+
+#: crates/mestro/ui/settings/remote-setup.slint:91
+msgid "Set up and control mestro from your phone"
+msgstr ""
+
+#: crates/mestro/ui/settings/remote-setup.slint:139
+msgid "Open the camera and scan the code"
+msgstr ""
+
+#: crates/mestro/ui/settings/remote-setup.slint:144
+msgid "Sign in to Music Assistant"
+msgstr ""
+
+#: crates/mestro/ui/settings/remote-setup.slint:149
+msgid "Pick the player — done"
+msgstr ""
+
+#: crates/mestro/ui/settings/remote-setup.slint:168
+msgid "or open"
+msgstr ""
+
+#: crates/mestro/ui/settings/remote-setup.slint:175
+msgid "starting…"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:303
+msgid "1 setting in the config was ignored"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:303
+msgid "{} settings in the config were ignored"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:354
+msgid "Changes here override the config file"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:383
+msgid "Reset all to config.toml"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:394
+#: crates/mestro/ui/settings.slint:394
+msgid "Settings"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:449
+msgid "Remote setup"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:456
+msgid "Pair your phone — scan the QR code"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:477
+msgid "General"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:478
+msgid "Language and keyboard"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:486
+msgid "Now Playing"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:487
+msgid "Layout, buttons, quality line, fonts"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:495
+msgid "Theme & UI"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:496
+msgid "Colors, rail, backdrop"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:504
+#: crates/mestro/ui/settings.slint:504
+msgid "Standby"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:505
+msgid "Clock and background"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:513
+msgid "Display"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:514
+msgid "Backlight and dimming"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:521
+msgid "Hub"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:522
+msgid "Home screen layout and order"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:530
+msgid "OSD & Toast"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:531
+msgid "Pop-ups and where they appear"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:539
+msgid "VU"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:540
+msgid "Meters and their order"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:548
+msgid "Connection"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:549
+msgid "Music Assistant status"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:557
+msgid "About"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:558
+msgid "Version and restart"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:839
+msgid "Reset all settings?"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:860
+msgid "Yes — take config.toml values"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:892
+msgid "Clear the connection?"
+msgstr ""
+
+#: crates/mestro/ui/settings.slint:913
+msgid "Yes — clear server, token and player"
+msgstr ""
+
+#: crates/mestro/ui/settings/theme.slint:42
+msgid "THEME"
+msgstr ""
+
+#: crates/mestro/ui/settings/theme.slint:46
+#: crates/mestro/ui/settings/theme.slint:46
+msgid "Palette"
+msgstr ""
+
+#: crates/mestro/ui/settings/theme.slint:65
+#: crates/mestro/ui/settings/theme.slint:65
+msgid "Variant"
+msgstr ""
+
+#: crates/mestro/ui/settings/theme.slint:94
+msgid "UI"
+msgstr ""
+
+#: crates/mestro/ui/settings/theme.slint:98
+#: crates/mestro/ui/settings/theme.slint:98
+msgid "Rail"
+msgstr ""
+
+#: crates/mestro/ui/settings/theme.slint:117
+msgid "Auto-open Now Playing"
+msgstr ""
+
+#: crates/mestro/ui/settings/theme.slint:130
+msgid "Blurred cover backdrop"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:68
+msgid "VUS"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:75
+msgid "Rail auto-hide"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:197
+msgid " OPTIONS"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:223
+msgid "GLOW"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:236
+msgid "Warm glow"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:236
+msgid "Glow"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:248
+#: crates/mestro/ui/settings/vu.slint:248
+msgid "{}"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:298
+msgid "INFO LINES"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:398
+msgid "ANALYZER"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:401
+msgid "LED meters"
+msgstr ""
+
+#: crates/mestro/ui/settings/vu.slint:413
+msgid "Gradient"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:280
+msgid "Amber"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:283
+msgid "From cover"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:286
+msgid "Tonal"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:289
+msgid "Content"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:292
+msgid "Expressive"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:295
+msgid "Fidelity"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:298
+msgid "Fruit salad"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:301
+msgid "Monochrome"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:304
+msgid "Neutral"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:307
+msgid "Rainbow"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:310
+msgid "Vibrant"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:313
+msgid "Dark"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:316
+msgid "Glass"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:326
+msgid "Side by side"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:329
+msgid "Full bleed"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:332
+msgid "Off"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:338
+msgid "Thin"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:341
+msgid "Matrix"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:345
+msgid "Translucent"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:348
+msgid "Solid"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:351
+msgid "Top"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:354
+msgid "Bottom"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:357
+msgid "Left"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:360
+msgid "Right"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:363
+msgid "Center"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:367
+msgid "Cards"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:370
+msgid "List"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:374
+msgid "Digital"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:377
+msgid "Analog"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:380
+msgid "Black"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:383
+msgid "Picture folder"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:387
+msgid "Library"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:390
+msgid "Search"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:400
+msgid "Shuffle"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:403
+msgid "Previous"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:406
+msgid "Play/Pause"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:409
+msgid "Next"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:412
+msgid "Repeat"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:416
+msgid "Codec"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:419
+msgid "Sample rate"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:422
+msgid "Bit depth"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:425
+msgid "Bitrate"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:428
+msgid "Channels"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:628
+msgid "IN ORDER"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:695
+msgid "Customized"
+msgstr ""
+
+#: crates/mestro/ui/settings/widgets.slint:710
+msgid "INACTIVE — TAP TO ADD"
+msgstr ""
+
+#: crates/mestro/ui/vu/overview.slint:32
+msgid "VU STYLES"
+msgstr ""
+
+#: crates/mestro/ui/vu/overview.slint:41
+msgid "views"
+msgstr ""
