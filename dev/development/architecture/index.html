@@ -290,6 +290,8 @@
       
         
       
+        
+      
     
     
     
@@ -705,6 +707,8 @@
       
         
       
+        
+      
     
     
     
@@ -935,6 +939,33 @@
     
   
   Updating mestro
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/ssh-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSH access
 
     
   </span>
@@ -1499,7 +1530,7 @@
   <span class="md-ellipsis">
     
   
-  SSH access
+  SSH in depth
 
     
   </span>
@@ -2484,13 +2515,16 @@ before the later stages can happen.</p>
 </span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95" href="#__codelineno-0-95"></a>                    - [timezone] (feature `timezone`): zone
 </span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96" href="#__codelineno-0-96"></a>                      validation, the zone list, `TZ` into mestro's
 </span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97" href="#__codelineno-0-97"></a>                      env file
-</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98" href="#__codelineno-0-98"></a>                    - [reset] (feature `wifi-setup`): the factory
-</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99" href="#__codelineno-0-99"></a>                      reset of the device state (settings overlay,
-</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100" href="#__codelineno-0-100"></a>                      pairing PIN); the wifi credentials half stays
-</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101" href="#__codelineno-0-101"></a>                      with the lane in `wifi::reset` — it knows the
-</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102" href="#__codelineno-0-102"></a>                      wpa conf and its sidecars, the state half
-</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103" href="#__codelineno-0-103"></a>                      knows the state files, and the settings op
-</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104" href="#__codelineno-0-104"></a>                      calls both
+</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98" href="#__codelineno-0-98"></a>                    - [ssh] (feature `ssh`): the authorized-keys
+</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99" href="#__codelineno-0-99"></a>                      list, the off marker and dropbear's ctl
+</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100" href="#__codelineno-0-100"></a>                      command — what the web app's SSH card edits
+</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101" href="#__codelineno-0-101"></a>                    - [reset] (feature `wifi-setup`): the factory
+</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102" href="#__codelineno-0-102"></a>                      reset of the device state (settings overlay,
+</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103" href="#__codelineno-0-103"></a>                      pairing PIN); the wifi credentials half stays
+</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104" href="#__codelineno-0-104"></a>                      with the lane in `wifi::reset` — it knows the
+</span><span id="__span-0-105"><a id="__codelineno-0-105" name="__codelineno-0-105" href="#__codelineno-0-105"></a>                      wpa conf and its sidecars, the state half
+</span><span id="__span-0-106"><a id="__codelineno-0-106" name="__codelineno-0-106" href="#__codelineno-0-106"></a>                      knows the state files, and the settings op
+</span><span id="__span-0-107"><a id="__codelineno-0-107" name="__codelineno-0-107" href="#__codelineno-0-107"></a>                      calls both
 </span></code></pre></div>
 <p>Why one OS crate rather than one crate per device capability: a
 device capability is not a domain boundary — the omicron
@@ -2506,16 +2540,16 @@ private MA parser, which is a later stage. The slint-facing
 throttling of backlight writes (<code>Display</code>) stays with the UI.</p>
 <p>Feature flags are unchanged in shape: <code>desktop</code>/<code>linuxkms</code> on the
 binary, and the capability features <code>wifi-setup</code>,
-<code>audio-output</code> and <code>timezone</code> live on <code>mestro-os</code> and
-<code>mestro-remote</code> (the endpoint's own gates: the ota upload, the
-audio picker, the timezone picker, the capability hello
-reports) — the binary
+<code>audio-output</code>, <code>timezone</code>, <code>ssh</code> and <code>backup</code> live on <code>mestro-os</code>
+and <code>mestro-remote</code> (the endpoint's own gates: the ota upload, the
+audio picker, the timezone picker, the SSH settings, the backup
+endpoints, the capability hello reports) — the binary
 forwards each (<code>wifi-setup = ["mestro-os/wifi-setup", "mestro-remote/wifi-setup"]</code>, …) and
 its own features carry the same names. Without them mestro-os
 compiles the base, the display backends, the wifi contract and
 the visexport ring — exactly what the desktop build needs; the
-OS crate's own test/clippy runs are <code>-p mestro-os --features wifi-setup,audio-output,timezone</code>, the web crate's are
-<code>-p mestro-remote --features ota,wifi-setup,audio-output,timezone</code>.
+OS crate's own test/clippy runs are <code>-p mestro-os --features wifi-setup,audio-output,timezone,ssh,backup</code>, the web crate's are
+<code>-p mestro-remote --features ota,wifi-setup,audio-output,timezone,ssh,backup</code>.
 <code>mestro-update</code> adds two of its own: <code>cli</code> (default — the
 <code>mestro-update</code> binary; mestro-remote opts out and uses the
 library) and <code>rpi</code> (the Raspberry Pi firmware boot backend; its

@@ -290,6 +290,8 @@
       
         
       
+        
+      
     
     
     
@@ -705,6 +707,8 @@
       
         
       
+        
+      
     
     
     
@@ -935,6 +939,33 @@
     
   
   Updating mestro
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/ssh-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSH access
 
     
   </span>
@@ -1499,7 +1530,7 @@
   <span class="md-ellipsis">
     
   
-  SSH access
+  SSH in depth
 
     
   </span>
@@ -2643,6 +2674,36 @@ call sites read the constants.</p>
 <td>mestro-os (<code>backup</code>)</td>
 <td>the data partition's mount point: the root of the backup archive's relative names (<code>authorized_keys</code>, the user's <code>*.env</code>, <code>dropbear/</code>, <code>tce/</code>)</td>
 </tr>
+<tr>
+<td><code>MESTRO_SSH_KEYS</code></td>
+<td><code>/data/authorized_keys</code></td>
+<td>mestro-os (<code>ssh</code>)</td>
+<td>the authorized keys on the data partition — the one source of truth the web app edits, the FAT partition keeps hand-editable and the backup carries — must match the file S02data copies and S50dropbear checks</td>
+</tr>
+<tr>
+<td><code>MESTRO_SSH_ROOT_KEYS</code></td>
+<td><code>/root/.ssh/authorized_keys</code></td>
+<td>mestro-os (<code>ssh</code>)</td>
+<td>dropbear's copy of the keys (S02data's destination): every web change is mirrored here so the running daemon picks a new key up per login</td>
+</tr>
+<tr>
+<td><code>MESTRO_SSH_OFF_MARKER</code></td>
+<td><code>/data/state/mestro/ssh-off</code></td>
+<td>mestro-os (<code>ssh</code>)</td>
+<td>the marker that keeps SSH off; S02data and S50dropbear skip while it exists — the same literal the image's init scripts name</td>
+</tr>
+<tr>
+<td><code>MESTRO_SSH_PIDFILE</code></td>
+<td><code>/var/run/dropbear.pid</code></td>
+<td>mestro-os (<code>ssh</code>)</td>
+<td>dropbear's pid file, read to learn whether SSH runs — must match S50dropbear's <code>PIDFILE</code></td>
+</tr>
+<tr>
+<td><code>MESTRO_SSH_CTL</code></td>
+<td><code>/etc/init.d/S50dropbear</code></td>
+<td>mestro-os (<code>ssh</code>)</td>
+<td>the command that starts and stops dropbear, with <code>start</code>/<code>stop</code> appended as its one argument (split on whitespace, no shell); the SSH settings act only while its program exists</td>
+</tr>
 </tbody>
 </table>
 <h2 id="formatting">Formatting<a class="headerlink" href="#formatting" title="Permanent link">&para;</a></h2>
@@ -2702,8 +2763,8 @@ the previous renders.</p>
   renderer, a window under a compositor, for development.
   <code>cargo build -p mestro</code> / <code>cargo run -p mestro</code> (the workspace has
   a second binary, <code>mestro-update</code>).</li>
-<li><strong>player</strong> (the Pi image): <code>--no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone</code>, straight on
-  DRM with femtovg.</li>
+<li><strong>player</strong> (the Pi image): <code>--no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone,ssh,backup</code>,
+  straight on DRM with femtovg.</li>
 </ul>
 <table>
 <thead>
@@ -2740,6 +2801,10 @@ the previous renders.</p>
 <tr>
 <td><code>timezone</code></td>
 <td>the web app's time zone picker (a desktop follows the OS zone)</td>
+</tr>
+<tr>
+<td><code>ssh</code></td>
+<td>the web app's SSH settings: the authorized-keys list of the data partition plus dropbear's on/off (image only; the file and switch logic lives in mestro-os's feature of the same name)</td>
 </tr>
 <tr>
 <td><code>backup</code></td>

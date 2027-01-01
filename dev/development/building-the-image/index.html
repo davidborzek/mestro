@@ -290,6 +290,8 @@
       
         
       
+        
+      
     
     
     
@@ -705,6 +707,8 @@
       
         
       
+        
+      
     
     
     
@@ -935,6 +939,33 @@
     
   
   Updating mestro
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/ssh-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSH access
 
     
   </span>
@@ -1499,7 +1530,7 @@
   <span class="md-ellipsis">
     
   
-  SSH access
+  SSH in depth
 
     
   </span>
@@ -2447,14 +2478,14 @@ on bumps) and links it against the sysroot it just built. The
 crate set is vendored into the build tree at package-extract time
 (same as Buildroot's own cargo packages; the crate cache lives on
 the /cache volume). The kiosk features are pinned in the package:
-<code>linuxkms,ota,rpi,wifi-setup,audio-output,timezone</code>.</p>
+<code>linuxkms,ota,rpi,wifi-setup,audio-output,timezone,ssh</code>.</p>
 <p>The fonts ship as their own packages (<code>image/package/font-inter</code>,
 <code>font-material-symbols</code>), pinned upstream and hash-checked,
 installing exactly the two files <code>board/mestro/common/fonts.conf</code>
 lists.</p>
 <h2 id="quick-tests-on-a-running-kiosk">Quick tests on a running kiosk<a class="headerlink" href="#quick-tests-on-a-running-kiosk" title="Permanent link">&para;</a></h2>
 <p>Skip the image:
-<code>nix develop .#pi -c cargo build --profile pi -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone</code>
+<code>nix develop .#pi -c cargo build --profile pi -p mestro --no-default-features --features linuxkms,ota,rpi,wifi-setup,audio-output,timezone,ssh</code>
 links against the container-built toolchain in <code>output/host</code>
 (build the image once first) and produces a binary for the exact
 libs the image ships — swap <code>/usr/bin/mestro</code> live (the root is a

@@ -33,7 +33,7 @@
     
     
       
-        <title>SSH access - mestro</title>
+        <title>SSH in depth - mestro</title>
       
     
     
@@ -129,7 +129,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              SSH access
+              SSH in depth
             
           </span>
         </div>
@@ -274,6 +274,8 @@
       
         
           
+        
+      
         
       
         
@@ -705,6 +707,8 @@
       
         
       
+        
+      
     
     
     
@@ -935,6 +939,33 @@
     
   
   Updating mestro
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../using/ssh-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSH access
 
     
   </span>
@@ -1510,7 +1541,7 @@
   <span class="md-ellipsis">
     
   
-  SSH access
+  SSH in depth
 
     
   </span>
@@ -2248,16 +2279,54 @@
   
 
 
-<h1 id="ssh-access">SSH access<a class="headerlink" href="#ssh-access" title="Permanent link">&para;</a></h1>
-<p>Over SSH — opt-in and key-only. No key ships in the image, root
-has no password, there is no console login, and dropbear refuses
-passwords (<code>-s</code>). To enable it, put your public key at
-<code>authorized_keys</code> on the <code>MESTRODATA</code> partition (FAT, editable from
-any PC, before or after the first boot); it becomes
-<code>/root/.ssh/authorized_keys</code> at boot (<code>S02data</code>). Without that file
-the daemon does not start and port 22 stays closed
-(<code>S50dropbear</code>). The host keys live on the data partition too, so
-<code>known_hosts</code> survives upgrades.</p>
+<h1 id="ssh-in-depth">SSH in depth<a class="headerlink" href="#ssh-in-depth" title="Permanent link">&para;</a></h1>
+<p>The user side — adding a key, switching it on: <a href="../../../using/ssh-access/">SSH access</a>.
+This page is how it works on the device.</p>
+<p>SSH is opt-in and key-only. No key ships in the image, root has
+no password, there is no console login, and dropbear refuses
+passwords (<code>-s</code>). There are two ways to switch it on:</p>
+<ul>
+<li><strong>From the phone app</strong>: Settings → Device → Advanced → SSH.
+  The first key switches it on; the switch turns the daemon off
+  and on.
+  The card needs the <code>ssh</code> build feature (on by default in the
+  image) and pairing — a paired phone is already effectively root.</li>
+<li><strong>By hand</strong>: put your public key at <code>authorized_keys</code> on the
+  <code>MESTRODATA</code> partition (FAT, editable from any PC, before or
+  after the first boot).</li>
+</ul>
+<p>Both edit the same file — <code>/data/authorized_keys</code> is the one
+source of truth. The web app validates what it accepts (type
+allow-list, the blob's embedded type must match, no options or
+control characters) and deduplicates by key. Lines it cannot parse
+(hand-written options, for example) are never touched or
+rewritten, and the app reports how many are there.</p>
+<p>What the parts do:</p>
+<ul>
+<li><strong>S02data</strong> copies <code>/data/authorized_keys</code> to
+  <code>/root/.ssh/authorized_keys</code> (dir 0700, file 0600) at boot. The
+  web app mirrors every change there at once — dropbear reads the
+  file per login, so a new key applies without a restart.</li>
+<li><strong>S50dropbear</strong> starts only when a key exists, and never while
+  the off marker exists. Without a key the daemon does not start
+  and port 22 stays closed.</li>
+<li><strong>The off marker</strong> <code>/data/state/mestro/ssh-off</code> is the switch:
+  the web app's <em>SSH enabled</em> toggle writes and removes it
+  (<code>mestro_os::ssh::OFF_MARKER</code>, a build setting — the init
+  scripts name the same literal). Off keeps the keys; on needs at
+  least one key, and removing the last key while SSH is on stops
+  the daemon again. Adding a key while SSH is on starts the daemon
+  when it is not running (a fresh device, or after the last key
+  went) — the same rule the image applies at boot.</li>
+</ul>
+<p>mestro starts and stops dropbear through <code>/etc/init.d/S50dropbear</code>
+with <code>start</code>/<code>stop</code> (also a build setting, <code>MESTRO_SSH_CTL</code>).
+Everything it writes goes through the atomic-write discipline
+(tmp file in the same directory, fsync, rename).</p>
+<p>The host keys live on the data partition too
+(<code>/data/dropbear</code>, linked to <code>/etc/dropbear</code>), so <code>known_hosts</code>
+survives upgrades. The off marker and the keys ride in every
+backup, so a restore brings the switch and the keys back.</p>
 
 
 

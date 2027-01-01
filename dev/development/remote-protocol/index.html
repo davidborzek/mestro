@@ -290,6 +290,8 @@
       
         
       
+        
+      
     
     
     
@@ -705,6 +707,8 @@
       
         
       
+        
+      
     
     
     
@@ -935,6 +939,33 @@
     
   
   Updating mestro
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using/ssh-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSH access
 
     
   </span>
@@ -1499,7 +1530,7 @@
   <span class="md-ellipsis">
     
   
-  SSH access
+  SSH in depth
 
     
   </span>
@@ -1783,6 +1814,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Timezone (feature <code>timezone</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ssh-feature-ssh" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SSH (feature <code>ssh</code>)
       </span>
     </span>
   </a>
@@ -2413,6 +2455,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ssh-feature-ssh" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SSH (feature <code>ssh</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#backup-and-restore-feature-backup" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2798,7 +2851,7 @@ keeps the regular behavior.</p>
 </tr>
 <tr>
 <td>paired</td>
-<td>read the effective config <strong>redacted</strong>, write/reset any setting, reset-all, restart, run MA probe/login/players, drive the transport (<code>ctl</code>, incl. <code>vu-select</code>) and volume, mirror the player views, upload a system image (<code>ota</code>), switch the audio output (<code>audio</code>), set the timezone (<code>timezone</code>, restarts the player), download the diagnostics report</td>
+<td>read the effective config <strong>redacted</strong>, write/reset any setting, reset-all, restart, run MA probe/login/players, drive the transport (<code>ctl</code>, incl. <code>vu-select</code>) and volume, mirror the player views, upload a system image (<code>ota</code>), switch the audio output (<code>audio</code>), set the timezone (<code>timezone</code>, restarts the player), manage the SSH keys and switch (<code>ssh</code>), download the diagnostics report</td>
 </tr>
 <tr>
 <td>unpaired, from the setup hotspot (peer inside the hotspot subnet, hotspot confirmed up)</td>
@@ -2835,6 +2888,11 @@ public protocol parser rejects.</p>
 </span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>{"id": 15, "op": "timezone", "action": "zones"}
 </span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>{"id": 16, "op": "timezone", "action": "set", "zone": "Europe/Berlin"}
 </span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>{"id": 17, "op": "timezone", "action": "adopt", "zone": "Europe/Berlin"}
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>{"id": 18, "op": "ssh", "action": "status"}
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>{"id": 19, "op": "ssh", "action": "add", "key": "ssh-ed25519 AAAA… user@example"}
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>{"id": 20, "op": "ssh", "action": "remove", "fingerprint": "SHA256:…"}
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>{"id": 21, "op": "ssh", "action": "enable"}
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>{"id": 22, "op": "ssh", "action": "disable"}
 </span></code></pre></div>
 <p><code>settings</code> <code>state</code> reports the merged config (defaults not
 folded in) plus <code>effective</code> — the same config with the defaults
@@ -2854,7 +2912,7 @@ old wizard bundle):</p>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>  "name": "Wohnzimmer",    // the configured MA player name, else the hostname
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>  "remote_url": "…", "ota": true,
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>  "capabilities": {"ota": true, "display": true, "wifi": true, "factory_reset": true,
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>                   "audio_output": true, "timezone": true}
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>                   "audio_output": true, "timezone": true, "ssh": true}
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>}}
 </span></code></pre></div>
 <p><code>id</code> is the MAC of the first physical network interface (by
@@ -2974,6 +3032,62 @@ is written.</p>
   script sources the file on every start, so the zone also survives
   reboots.</li>
 </ul>
+<h3 id="ssh-feature-ssh">SSH (feature <code>ssh</code>)<a class="headerlink" href="#ssh-feature-ssh" title="Permanent link">&para;</a></h3>
+<p>The card behind Settings → Device → Advanced → SSH. Paired only
+(like every device op, on the hotspot too) — a paired phone is
+already effectively root. <code>hello</code> reports <code>capabilities.ssh</code>:
+true only when the build has the feature <strong>and</strong> the ctl command
+exists (a build setting, <a href="../contributing/#building-for-another-image">contributing</a> "Building
+for another image"); without it every op answers <code>ssh not available</code>
+and nothing is touched.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>// → {"id": 18, "op": "ssh", "action": "status"}
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{"id": 18, "ok": true, "data": {
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  "enabled": true,          // the off marker is absent; on needs ≥1 key
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  "running": true,          // dropbear's pid file names a live pid
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  "keys": [
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    {"fingerprint": "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4",
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>     "type": "ssh-ed25519", "comment": "user@example"}
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  ],
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  "unknown_lines": 0        // lines in the file that are not keys — kept as written
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>}}
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>// → {"id": 19, "op": "ssh", "action": "add", "key": "ssh-ed25519 AAAA… user@example"}
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>{"id": 19, "ok": true, "data": {"fingerprint": "SHA256:…", "type": "ssh-ed25519", "comment": "user@example"}}
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>// → {"id": 20, "op": "ssh", "action": "remove", "fingerprint": "SHA256:BL+1…"}
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>{"id": 20, "ok": true, "data": {"removed": "SHA256:BL+1…"}}
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>// → {"id": 21, "op": "ssh", "action": "enable"}
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>{"id": 21, "ok": true, "data": {"enabled": true}}
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>// → {"id": 22, "op": "ssh", "action": "disable"}
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>{"id": 22, "ok": true, "data": {"enabled": false}}
+</span></code></pre></div>
+<p>The authorized-keys file on the data partition
+(<code>/data/authorized_keys</code>) stays the one source of truth: the web
+app edits it, the FAT partition keeps being hand-editable, and
+the backup carries it (plus the off marker,
+<code>state/mestro/ssh-off</code>). A changed file is written atomically and
+mirrored to <code>/root/.ssh/authorized_keys</code> (mode 0600, dir 0700) —
+dropbear reads it per login, so a new key applies live.</p>
+<p><code>add</code> takes one public-key line and validates it strictly: the
+type must be one of <code>ssh-ed25519</code>, <code>ecdsa-sha2-nistp256/384/521</code>,
+<code>ssh-rsa</code>, <code>sk-ssh-ed25519@openssh.com</code>,
+<code>sk-ecdsa-sha2-nistp256@openssh.com</code>; the base64 blob must decode
+canonically and its embedded type string must match the declared
+type; no options (<code>command=</code>, <code>from=</code> … — their first token is
+never a bare type), no control characters, no CR/LF inside, lines
+at most 16 KiB; the comment is optional. A duplicate blob is
+refused with its fingerprint, whatever its comment. Lines in the
+file that do not parse (hand-written options) are never touched
+or rewritten — <code>status</code> counts them as <code>unknown_lines</code>. While
+SSH is on (no off marker) and dropbear is not running, a
+successful <code>add</code> starts it; a failed start does not fail the add
+(the key is saved, <code>status.running</code> tells).</p>
+<p><code>remove</code> takes the fingerprint <code>status</code> reports (<code>ssh-keygen -lf</code>
+format). Removing the last key while SSH is on stops the daemon —
+an empty list can keep nobody out, and the image would not start
+it at the next boot either.</p>
+<p><code>enable</code> needs at least one key, then removes the off marker and
+starts dropbear through the build-setting ctl command (<code>start</code>).
+<code>disable</code> writes the marker — S02data and S50dropbear honour it
+at the next boot — and stops the daemon (<code>stop</code>); the keys stay.</p>
 <h3 id="backup-and-restore-feature-backup">Backup and restore (feature <code>backup</code>)<a class="headerlink" href="#backup-and-restore-feature-backup" title="Permanent link">&para;</a></h3>
 <p>One file holds everything a player needs to come back — a new
 card, a re-flash, a damaged data partition. All three endpoints
@@ -3023,9 +3137,9 @@ The age scrypt budget is fixed at both ends (log₂ N = 18, about
 and the files mestro writes always open on the same device.</p>
 <p><code>/backup/inspect</code> answers with what the archive holds and writes
 nothing — the confirm step of the web app:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{"restarting": false, "created": "2026-06-01T12:00:00+02:00",
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a> "mestro": "0.1.0 (abc1234)", "device": "02000000000a",
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a> "extensions": true, "files": 14, "bytes": 238}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{"restarting": false, "created": "2026-06-01T12:00:00+02:00",
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a> "mestro": "0.1.0 (abc1234)", "device": "02000000000a",
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a> "extensions": true, "files": 14, "bytes": 238}
 </span></code></pre></div>
 <p><code>/backup/restore</code> writes each file atomically (key files mode
 0600 — the data partition is FAT and ignores the mode), resolves
@@ -3125,8 +3239,9 @@ still reads and writes the same archive:</p>
   <code>mestro.env</code> included</li>
 <li><code>config/mestro/&lt;name&gt;.toml</code> — the config dir</li>
 <li><code>state/mestro/settings.toml</code>, <code>state/mestro/squeezelite.env</code>,
-  <code>state/mestro/mestro.env</code> — the settings overlay and the env
-  files mestro writes</li>
+  <code>state/mestro/mestro.env</code>, <code>state/mestro/ssh-off</code> — the settings
+  overlay, the env files mestro writes and the SSH off marker (a
+  restore applies the switch: a player switched off stays off)</li>
 <li><code>state/mestro/web-pin</code> — <strong>only in an encrypted backup</strong>: every
   paired phone's cookie derives from this PIN, and a file holding
   it must never sit around unencrypted — a plain archive that
@@ -3154,18 +3269,18 @@ The reply is <code>application/json</code> with
 and <code>Cache-Control: no-store</code>. It is a JSON file, not an archive:
 a <code>.tar.gz</code> would need a new direct dependency (flate2 is only in
 the tree through the UI stack).</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  "report": "mestro-diagnostics", "format": 1,
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>  "generated": "2026-11-21T10:00:00+01:00",
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  "version": "0.1.0 (abc1234)",
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>  "hello": { … },          // as an unpaired caller sees it: no pairing URL
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>  "state": { … },          // settings state: config + effective, redacted
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>  "wifi": { "state": "sta", "ssid": "Home", … },  // status only, never a PSK
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>  "files": { "/proc/version": [ … ], "/proc/asound/cards": [ … ] },
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>  "logs": { "/tmp/mestro.log": [ last N lines ], "/tmp/mestro.log.old": [ … ], "/tmp/ota.log": [ … ] },
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>  "upgrade_status": { "command": "/usr/sbin/mestro-update status", "output": [ … ] },
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>  "skipped": { "missing": [ … ], "refused": [ … ] }
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>{
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  "report": "mestro-diagnostics", "format": 1,
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>  "generated": "2026-11-21T10:00:00+01:00",
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>  "version": "0.1.0 (abc1234)",
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>  "hello": { … },          // as an unpaired caller sees it: no pairing URL
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>  "state": { … },          // settings state: config + effective, redacted
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>  "wifi": { "state": "sta", "ssid": "Home", … },  // status only, never a PSK
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>  "files": { "/proc/version": [ … ], "/proc/asound/cards": [ … ] },
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>  "logs": { "/tmp/mestro.log": [ last N lines ], "/tmp/mestro.log.old": [ … ], "/tmp/ota.log": [ … ] },
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>  "upgrade_status": { "command": "/usr/sbin/mestro-update status", "output": [ … ] },
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>  "skipped": { "missing": [ … ], "refused": [ … ] }
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>}
 </span></code></pre></div>
 <p>What is collected is fixed per image (build settings, <a href="../contributing/#building-for-another-image">contributing</a>
 "Building for another image"): the last 200 lines of mestro's and
@@ -3212,37 +3327,37 @@ the player; the <code>ctl</code> socket cannot write settings) every paired
 socket also receives
 <code>{"event":"settings"}</code> — no payload, clients refetch the
 settings state.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>{
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  "connected": true,            // player ↔ Music Assistant
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>  "ma_url": "http://ma.local:8095",  // the MA web UI, "" = unknown
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>  "player": {
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    "name": "wohnzimmer",      // configured/auto-picked player
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    "powered": true, "playing": true, "loading": false,
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    "has_media": true, "volume": 42,
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    "available": true,         // false = Music Assistant lists the player but cannot reach it
-</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>    "unavailable_name": "",    // while unavailable: the matched player's own name
-</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    "source": "",            // "" = Music Assistant's queue, else the external
-</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>                               // source playing: "AirPlay Receiver", "Spotify Connect", ...
-</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>    "source_caps": {           // what the source can do (all true on the queue)
-</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>      "play_pause": true, "seek": true, "next_previous": true,
-</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>      "shuffle": true, "repeat": true
-</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>    },
-</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>    "title": "…", "artist": "…",
-</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>    "cover": "/cover?v=3",     // "" = none
-</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>    "accent": "#f3bd6e"        // from the cover palette, "" = default
-</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>  },
-</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>  "view": {
-</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>    "now_playing": false, "queue": false, "vu": false, "standby": true,
-</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>    "vu_index": 2,             // the active VU skin, 0-based
-</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>    "vu_count": 10,
-</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>    "vu_skins": ["night", "cream", "round", "wall", "wall-light",
-</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>                 "arc", "orbit", "modern", "spectrum", "bars"]  // cycle order = vu_index order
-</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>  },
-</span><span id="__span-12-27"><a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a>  "display": {
-</span><span id="__span-12-28"><a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>    "supported": true,         // a backlight exists (capabilities.display)
-</span><span id="__span-12-29"><a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a>    "brightness": 80           // 1..100, writes: settings set display.brightness
-</span><span id="__span-12-30"><a id="__codelineno-12-30" name="__codelineno-12-30" href="#__codelineno-12-30"></a>  }
-</span><span id="__span-12-31"><a id="__codelineno-12-31" name="__codelineno-12-31" href="#__codelineno-12-31"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>{
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>  "connected": true,            // player ↔ Music Assistant
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>  "ma_url": "http://ma.local:8095",  // the MA web UI, "" = unknown
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>  "player": {
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    "name": "wohnzimmer",      // configured/auto-picked player
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    "powered": true, "playing": true, "loading": false,
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    "has_media": true, "volume": 42,
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>    "available": true,         // false = Music Assistant lists the player but cannot reach it
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>    "unavailable_name": "",    // while unavailable: the matched player's own name
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>    "source": "",            // "" = Music Assistant's queue, else the external
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>                               // source playing: "AirPlay Receiver", "Spotify Connect", ...
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>    "source_caps": {           // what the source can do (all true on the queue)
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>      "play_pause": true, "seek": true, "next_previous": true,
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>      "shuffle": true, "repeat": true
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>    },
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>    "title": "…", "artist": "…",
+</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>    "cover": "/cover?v=3",     // "" = none
+</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>    "accent": "#f3bd6e"        // from the cover palette, "" = default
+</span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>  },
+</span><span id="__span-13-20"><a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>  "view": {
+</span><span id="__span-13-21"><a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>    "now_playing": false, "queue": false, "vu": false, "standby": true,
+</span><span id="__span-13-22"><a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>    "vu_index": 2,             // the active VU skin, 0-based
+</span><span id="__span-13-23"><a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>    "vu_count": 10,
+</span><span id="__span-13-24"><a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>    "vu_skins": ["night", "cream", "round", "wall", "wall-light",
+</span><span id="__span-13-25"><a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>                 "arc", "orbit", "modern", "spectrum", "bars"]  // cycle order = vu_index order
+</span><span id="__span-13-26"><a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>  },
+</span><span id="__span-13-27"><a id="__codelineno-13-27" name="__codelineno-13-27" href="#__codelineno-13-27"></a>  "display": {
+</span><span id="__span-13-28"><a id="__codelineno-13-28" name="__codelineno-13-28" href="#__codelineno-13-28"></a>    "supported": true,         // a backlight exists (capabilities.display)
+</span><span id="__span-13-29"><a id="__codelineno-13-29" name="__codelineno-13-29" href="#__codelineno-13-29"></a>    "brightness": 80           // 1..100, writes: settings set display.brightness
+</span><span id="__span-13-30"><a id="__codelineno-13-30" name="__codelineno-13-30" href="#__codelineno-13-30"></a>  }
+</span><span id="__span-13-31"><a id="__codelineno-13-31" name="__codelineno-13-31" href="#__codelineno-13-31"></a>}
 </span></code></pre></div>
 <p><code>player.source</code> names an <strong>external source</strong> (AirPlay, Spotify
 Connect, ...) the player plays instead of Music Assistant's queue —
