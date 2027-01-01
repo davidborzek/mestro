@@ -8,7 +8,7 @@ import {
   type PageFacts,
 } from "./settingsPages";
 
-const ALL: PageFacts = { audioOutput: true, wifi: true, ota: true, backup: true };
+const ALL: PageFacts = { audioOutput: true, wifi: true, ota: true, backup: true, ssh: true };
 const allVisible = () => true;
 
 const ids = (facts: PageFacts = ALL, schemaVisible: (section: string) => boolean = allVisible) =>
@@ -26,7 +26,7 @@ describe("settingsGroups", () => {
         pages: ["now-playing", "vu", "standby", "display", "home", "theme", "notifications"],
       },
       { group: "connection", pages: ["connection", "wifi"] },
-      { group: "device", pages: ["general", "system", "about", "advanced"] },
+      { group: "device", pages: ["general", "system", "about"] },
     ]);
   });
 
@@ -37,7 +37,7 @@ describe("settingsGroups", () => {
         pages: ["now-playing", "vu", "standby", "display", "home", "theme", "notifications"],
       },
       { group: "connection", pages: ["connection", "wifi"] },
-      { group: "device", pages: ["general", "system", "about", "advanced"] },
+      { group: "device", pages: ["general", "system", "about"] },
     ]);
     expect(ids({ ...ALL, wifi: false })[2]).toEqual({
       group: "connection",
@@ -99,19 +99,20 @@ describe("page structure", () => {
 
   test("System drops the blocks this build lacks, in order", () => {
     const system = SETTINGS_PAGES.find((page) => page.id === "system");
-    expect(system && pageFixedBlocks(system, ALL)).toEqual(["update", "backup", "restart"]);
+    expect(system && pageFixedBlocks(system, ALL)).toEqual(["update", "backup", "ssh", "restart"]);
     expect(system && pageFixedBlocks(system, { ...ALL, ota: false })).toEqual([
       "backup",
+      "ssh",
       "restart",
     ]);
-    expect(system && pageFixedBlocks(system, { ...ALL, ota: false, backup: false })).toEqual([
-      "restart",
-    ]);
+    expect(
+      system && pageFixedBlocks(system, { ...ALL, ota: false, backup: false, ssh: false }),
+    ).toEqual(["restart"]);
   });
 
-  test("the fixed pages carry their component kind alone", () => {
+  test("About shows what the player is, then its diagnostics", () => {
     const about = SETTINGS_PAGES.find((page) => page.id === "about");
-    expect(about && pageFixedBlocks(about)).toEqual(["about"]);
+    expect(about && pageFixedBlocks(about)).toEqual(["about", "diagnostics"]);
     expect(about && pageSchemaSections(about)).toEqual([]);
   });
 });

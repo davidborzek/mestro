@@ -7,7 +7,7 @@ SSH is opt-in and key-only. No key ships in the image, root has
 no password, there is no console login, and dropbear refuses
 passwords (`-s`). There are two ways to switch it on:
 
-- **From the phone app**: Settings → Device → Advanced → SSH.
+- **From the phone app**: Settings → Device → System → SSH.
   The first key switches it on; the switch turns the daemon off
   and on.
   The card needs the `ssh` build feature (on by default in the

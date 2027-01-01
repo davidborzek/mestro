@@ -6,7 +6,7 @@ never takes a password — only the keys you add.
 
 ## Switch it on
 
-On your phone: *Settings → Device → Advanced → SSH*.
+On your phone: *Settings → Device → System → SSH*.
 
 1. Paste your public key into the field and tap *Add*. It is the
    one-line text in a file like `~/.ssh/id_ed25519.pub` on your
