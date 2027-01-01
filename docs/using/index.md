@@ -9,6 +9,7 @@ What the player does once it is set up.
 - [Sound output](sound-output.md) — USB DACs and HATs, picking the output.
 - [Remote control](remote-control.md) — USB remotes and keyboards, Home Assistant, the phone app.
 - [Updating mestro](updating-mestro.md) — download the update file, install it from the phone.
+- [SSH access](ssh-access.md) — log into the player from a computer with your key.
 
 Most settings live on the device under *Settings*, or in the
 phone app — the two edit the same thing.

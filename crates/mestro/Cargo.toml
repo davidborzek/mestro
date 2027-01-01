@@ -99,6 +99,9 @@ timezone = ["mestro-os/timezone", "mestro-remote/timezone"]
 # of the data partition as an age-encrypted (or plain) tar and
 # restores an uploaded one after full validation (image only)
 backup = ["mestro-os/backup", "mestro-remote/backup"]
+# the web app's SSH settings: the authorized-keys list on the data
+# partition and dropbear's on/off (image only)
+ssh = ["mestro-os/ssh", "mestro-remote/ssh"]
 
 # developer tools, not shipped (cargo run --example <name>)
 [[example]]

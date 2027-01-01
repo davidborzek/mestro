@@ -153,6 +153,33 @@
       "id": 23,
       "op": "timezone",
       "zone": "Asia/Tokyo"
+    },
+    {
+      "action": "status",
+      "id": 24,
+      "op": "ssh"
+    },
+    {
+      "action": "add",
+      "id": 25,
+      "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMEZIJWG/4W4kWu7AoyvFbhhsYVwn+JmZU7TdetExyIO user@example",
+      "op": "ssh"
+    },
+    {
+      "action": "remove",
+      "fingerprint": "SHA256:BL+1kCc0oNDlL5ZGxeOeo88sEG17JgXiR3AmAys70+4",
+      "id": 26,
+      "op": "ssh"
+    },
+    {
+      "action": "enable",
+      "id": 27,
+      "op": "ssh"
+    },
+    {
+      "action": "disable",
+      "id": 28,
+      "op": "ssh"
     }
   ],
   "responses": [

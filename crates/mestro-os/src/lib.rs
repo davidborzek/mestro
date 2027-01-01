@@ -20,6 +20,8 @@ pub mod paths;
 pub mod pin;
 #[cfg(feature = "wifi-setup")]
 pub mod reset;
+#[cfg(feature = "ssh")]
+pub mod ssh;
 #[cfg(feature = "timezone")]
 pub mod timezone;
 pub mod wifi;

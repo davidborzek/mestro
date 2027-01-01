@@ -16,6 +16,12 @@ const IMAGE_VARS: &[&str] = &[
     "MESTRO_ENV_FILE",
     "MESTRO_ZONEINFO_DIR",
     "MESTRO_LOCALTIME",
+    // ssh
+    "MESTRO_SSH_KEYS",
+    "MESTRO_SSH_ROOT_KEYS",
+    "MESTRO_SSH_OFF_MARKER",
+    "MESTRO_SSH_PIDFILE",
+    "MESTRO_SSH_CTL",
     // logs
     "MESTRO_LOG_DIR",
     "MESTRO_STATUS_COMMAND",

@@ -18,6 +18,9 @@
 //! - `backup` (feature `backup`): the archive download and the
 //!   inspect/restore uploads (the archive logic lives in
 //!   `mestro_os::backup`)
+//! - `ssh` (feature `ssh`): the authorized-keys list and
+//!   dropbear's on/off (the file and switch logic lives in
+//!   `mestro_os::ssh`)
 //! - assets/pair/http/ws/auth/wifi: transport plumbing
 
 pub(crate) mod assets;
@@ -35,6 +38,7 @@ mod ota;
 pub(crate) mod pair;
 pub mod player;
 
+pub(crate) mod ssh;
 pub mod timezone;
 pub(crate) mod wifi;
 pub(crate) mod ws;
@@ -441,6 +445,7 @@ pub(crate) fn hello_data(info: &WebInfo, paired: bool) -> serde_json::Value {
             "factory_reset": cfg!(feature = "wifi-setup"),
             "audio_output": audio::capable(),
             "timezone": timezone::capable(),
+            "ssh": ssh::capable(),
             "backup": cfg!(feature = "backup"),
         },
     })
@@ -476,6 +481,14 @@ pub(crate) async fn dispatch(
                 return http::json(&Response::err(id, "pairing required"));
             }
             audio::handle(id, action, ui).await
+        }
+        // paired-only; no UI state — runs right here on the
+        // blocking pool (the file writes and the init script)
+        Request::Ssh { action } => {
+            if !paired {
+                return http::json(&Response::err(id, "pairing required"));
+            }
+            ssh::handle(id, action).await
         }
         Request::Ma { action } => {
             if !paired {
@@ -715,6 +728,7 @@ mod tests {
             reply["data"]["capabilities"]["backup"],
             cfg!(feature = "backup")
         );
+        assert_eq!(reply["data"]["capabilities"]["ssh"], ssh::capable());
     }
 
     #[test]
@@ -1650,6 +1664,46 @@ mod tests {
                     "{op}: {reply}"
                 );
             }
+        }
+    }
+
+    // ── the ssh ops: paired-only, capability-gated ──
+
+    #[test]
+    fn ssh_ops_refuse_unpaired_callers_even_on_the_hotspot() {
+        let info = hotspot_info();
+        for op in [
+            r#"{"id":1,"op":"ssh","action":"status"}"#,
+            r#"{"id":2,"op":"ssh","action":"add","key":"ssh-ed25519 AAAA user@example"}"#,
+            r#"{"id":3,"op":"ssh","action":"remove","fingerprint":"SHA256:x"}"#,
+            r#"{"id":4,"op":"ssh","action":"enable"}"#,
+            r#"{"id":5,"op":"ssh","action":"disable"}"#,
+        ] {
+            for ingress in [Ingress::Ap, Ingress::Lan] {
+                let reply = dispatch_blocking(op, &info, ingress, false);
+                let value: serde_json::Value = serde_json::from_str(&reply).unwrap();
+                assert_eq!(value["ok"], false, "{op}: {reply}");
+                assert!(
+                    value["error"]
+                        .as_str()
+                        .unwrap()
+                        .contains("pairing required"),
+                    "{op}: {reply}"
+                );
+            }
+        }
+    }
+
+    #[cfg(not(feature = "ssh"))]
+    #[test]
+    fn ssh_ops_answer_not_available_without_the_feature() {
+        let info = info();
+        for op in [
+            r#"{"id":1,"op":"ssh","action":"status"}"#,
+            r#"{"id":2,"op":"ssh","action":"enable"}"#,
+        ] {
+            let reply = dispatch_blocking(op, &info, Ingress::Lan, true);
+            assert!(reply.contains("not available"), "{reply}");
         }
     }
 

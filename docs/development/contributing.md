@@ -94,6 +94,11 @@ call sites read the constants.
 | `MESTRO_WPA_CONF` | `/data/wpa_supplicant.conf` | mestro-os (`wifi::paths`) | the persistent STA conf; must match what the boot scripts start wpa_supplicant with |
 | `MESTRO_WPA_TEMPLATE` | `/etc/mestro-defaults/wpa_supplicant.conf` | mestro-os (`wifi::paths`) | the image's seeded default conf the factory reset restores (setup lane); a missing template means the credentials are removed instead |
 | `MESTRO_DATA_DIR` | `/data` | mestro-os (`backup`) | the data partition's mount point: the root of the backup archive's relative names (`authorized_keys`, the user's `*.env`, `dropbear/`, `tce/`) |
+| `MESTRO_SSH_KEYS` | `/data/authorized_keys` | mestro-os (`ssh`) | the authorized keys on the data partition — the one source of truth the web app edits, the FAT partition keeps hand-editable and the backup carries — must match the file S02data copies and S50dropbear checks |
+| `MESTRO_SSH_ROOT_KEYS` | `/root/.ssh/authorized_keys` | mestro-os (`ssh`) | dropbear's copy of the keys (S02data's destination): every web change is mirrored here so the running daemon picks a new key up per login |
+| `MESTRO_SSH_OFF_MARKER` | `/data/state/mestro/ssh-off` | mestro-os (`ssh`) | the marker that keeps SSH off; S02data and S50dropbear skip while it exists — the same literal the image's init scripts name |
+| `MESTRO_SSH_PIDFILE` | `/var/run/dropbear.pid` | mestro-os (`ssh`) | dropbear's pid file, read to learn whether SSH runs — must match S50dropbear's `PIDFILE` |
+| `MESTRO_SSH_CTL` | `/etc/init.d/S50dropbear` | mestro-os (`ssh`) | the command that starts and stops dropbear, with `start`/`stop` appended as its one argument (split on whitespace, no shell); the SSH settings act only while its program exists |
 
 ## Formatting
 
@@ -157,8 +162,8 @@ The `mestro` crate builds two ways:
   `cargo build -p mestro` / `cargo run -p mestro` (the workspace has
   a second binary, `mestro-update`).
 - **player** (the Pi image): `--no-default-features --features
-  linuxkms,ota,rpi,wifi-setup,audio-output,timezone`, straight on
-  DRM with femtovg.
+  linuxkms,ota,rpi,wifi-setup,audio-output,timezone,ssh,backup`,
+  straight on DRM with femtovg.
 
 | feature | what it adds |
 |---|---|
@@ -169,6 +174,7 @@ The `mestro` crate builds two ways:
 | `wifi-setup` | the setup hotspot, the wpa_supplicant client, the captive portal and the factory reset's wifi half |
 | `audio-output` | the web app's audio output picker and squeezelite's env file |
 | `timezone` | the web app's time zone picker (a desktop follows the OS zone) |
+| `ssh` | the web app's SSH settings: the authorized-keys list of the data partition plus dropbear's on/off (image only; the file and switch logic lives in mestro-os's feature of the same name) |
 | `backup` | the web app's backup & restore: `GET /backup` downloads the allow-listed files of the data partition as an age-encrypted (or plain) tar, `POST /backup/restore` writes one after full validation (image only; the archive logic lives in mestro-os's feature of the same name) |
 
 The feature comments in `crates/mestro/Cargo.toml` are the source of

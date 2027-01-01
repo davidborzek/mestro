@@ -50,8 +50,10 @@ start)
 	fi
 	# SSH access is opt-in: a public key on the data partition is
 	# the only one (no key ships in the image) and S50dropbear only
-	# starts when it exists
-	if [ -f "$DATA_DIR/authorized_keys" ]; then
+	# starts when it exists. The off marker (mestro's SSH switch,
+	# path = mestro-os/src/ssh.rs OFF_MARKER) keeps both this copy
+	# and the daemon off while SSH is switched off.
+	if [ ! -e "$DATA_DIR/state/mestro/ssh-off" ] && [ -f "$DATA_DIR/authorized_keys" ]; then
 		mkdir -p /root/.ssh
 		cp "$DATA_DIR/authorized_keys" /root/.ssh/authorized_keys
 		chmod 700 /root/.ssh

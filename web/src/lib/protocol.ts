@@ -73,6 +73,34 @@ export type TimezoneZonesData = {
 
 export type TimezoneSetData = { zone: string; taken: boolean; restarting: boolean };
 
+// the SSH settings (device feature `ssh`, paired only): the
+// authorized-keys list and dropbear's on/off switch. `add` takes
+// one public-key line, `remove` the fingerprint `status` reports
+export type SshOp =
+  | { action: "status" }
+  | { action: "add"; key: string }
+  | { action: "remove"; fingerprint: string }
+  | { action: "enable" }
+  | { action: "disable" };
+
+export type SshKeyInfo = {
+  // OpenSSH format, `SHA256:` + base64 without padding — the
+  // remove op's handle
+  fingerprint: string;
+  type: string;
+  // "" = none
+  comment: string;
+};
+
+export type SshStatusData = {
+  enabled: boolean;
+  running: boolean;
+  keys: SshKeyInfo[];
+  // lines in the file the device cannot parse (hand-written);
+  // kept there, reported so the UI can say so
+  unknown_lines: number;
+};
+
 export type Request =
   | { op: "hello" }
   | ({ op: "settings" } & SettingsOp)
@@ -81,7 +109,8 @@ export type Request =
   | ({ op: "player" } & PlayerOp)
   | ({ op: "wifi" } & WifiOp)
   | ({ op: "audio" } & AudioOp)
-  | ({ op: "timezone" } & TimezoneOp);
+  | ({ op: "timezone" } & TimezoneOp)
+  | ({ op: "ssh" } & SshOp);
 
 // the server's reply — Rust's `Envelope` is the request shape,
 // this one is the response (kept apart on purpose)
@@ -217,6 +246,7 @@ export type HelloData = {
     factory_reset?: boolean;
     audio_output?: boolean;
     timezone?: boolean;
+    ssh?: boolean;
     backup?: boolean;
   };
 };

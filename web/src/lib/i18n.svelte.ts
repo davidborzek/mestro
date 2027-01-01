@@ -247,6 +247,27 @@ const strings = {
     "backup.restoreFailed": "Wiederherstellen fehlgeschlagen: {reason}",
     "backup.anotherFile": "Andere Datei wählen",
 
+    "ssh.section": "SSH",
+    "ssh.lead":
+      "Für den Fernzugriff auf den Player. Nur mit Schlüssel — ein Passwort gibt es nicht.",
+    "ssh.switch": "SSH aktiviert",
+    "ssh.notRunning": "SSH ist an, aber der Dienst läuft nicht — den Player neu starten.",
+    "ssh.empty": "Noch kein Schlüssel.",
+    "ssh.unknownLines":
+      "{count} Zeile(n) in der Datei sind keine bekannten Schlüssel — sie bleiben unverändert.",
+    "ssh.addTitle": "Öffentlichen Schlüssel hinzufügen",
+    "ssh.add": "Hinzufügen",
+    "ssh.adding": "Wird hinzugefügt …",
+    "ssh.invalid":
+      "Das sieht nicht nach einer Schlüsselzeile aus — Typ, Schlüssel, optionaler Kommentar.",
+    "ssh.remove": "Entfernen",
+    "ssh.removeTitle": "Schlüssel entfernen",
+    "ssh.removeMessage": "Der Schlüssel {fingerprint} kann sich danach nicht mehr anmelden.",
+    "ssh.removeLastMessage":
+      "Der Schlüssel {fingerprint} ist der letzte: SSH wird danach ausgeschaltet, bis du wieder einen hinzufügst.",
+    "ssh.failed": "SSH fehlgeschlagen: {reason}",
+    "ssh.hint": "Zum Anmelden: ssh root@{host}",
+
     "ma.section": "Music Assistant",
     "ma.status": "Status",
     "ma.connected": "Verbunden",
@@ -545,6 +566,24 @@ const strings = {
     "backup.connectionLost": "The connection to the player was lost.",
     "backup.restoreFailed": "Restore failed: {reason}",
     "backup.anotherFile": "Choose a different file",
+
+    "ssh.section": "SSH",
+    "ssh.lead": "For remote access to the player. Keys only — there is no password.",
+    "ssh.switch": "SSH enabled",
+    "ssh.notRunning": "SSH is on but the service is not running — restart the player.",
+    "ssh.empty": "No key yet.",
+    "ssh.unknownLines": "{count} line(s) in the file are not known keys — they stay untouched.",
+    "ssh.addTitle": "Add a public key",
+    "ssh.add": "Add",
+    "ssh.adding": "Adding …",
+    "ssh.invalid": "That does not look like a key line — type, key, optional comment.",
+    "ssh.remove": "Remove",
+    "ssh.removeTitle": "Remove key",
+    "ssh.removeMessage": "The key {fingerprint} can no longer log in.",
+    "ssh.removeLastMessage":
+      "The key {fingerprint} is the last one: SSH switches off until you add a key again.",
+    "ssh.failed": "SSH failed: {reason}",
+    "ssh.hint": "To log in: ssh root@{host}",
 
     "ma.section": "Music Assistant",
     "ma.status": "Status",

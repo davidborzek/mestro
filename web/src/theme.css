@@ -114,6 +114,24 @@ input:focus {
   outline: none;
   border-color: var(--accent-live);
 }
+/* a multi-line field: the input's look, grows with its rows */
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-8);
+  padding: var(--sp-2) var(--sp-3);
+  width: 100%;
+  resize: vertical;
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--accent-live);
+}
+textarea::placeholder {
+  color: var(--mute);
+}
 input[type="file"] {
   height: auto;
   padding: var(--sp-2);
