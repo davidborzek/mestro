@@ -113,11 +113,14 @@ check/test/build, `cargo deny check` and `cargo machete`. CI runs
 on plain GitHub-hosted toolchains, every tool pinned to the exact
 dev-shell version (`rust-toolchain.toml` and the `*-VERSION`/
 `*-SHA256` env pins in the workflow, plus the bun version in
-`setup-bun`). Those tools come from nixpkgs in the dev shell, so
+`setup-bun` and in the image build container, `image/Dockerfile`).
+Those tools come from nixpkgs in the dev shell, so
 they move only with a nixpkgs or `flake.lock` update: update the
 CI pins (version and SHA256) by hand in that same PR so the
 pre-commit hook and CI keep formatting identically. Renovate leaves
-the CI tool pins alone and never automerges nix updates. Crate, web
+the CI tool pins alone and never automerges nix updates. Its lock
+file maintenance skips `web/bun.lock`: Renovate's own bun may write
+a lockfile format our pinned bun cannot read. Crate, web
 and action updates arrive as Renovate PRs (`renovate.json`); the
 slint crates move as one grouped PR with the matching slint-lsp.
 
