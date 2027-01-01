@@ -8,8 +8,10 @@
 
 FROM debian:trixie
 
-ARG BUN_VERSION=1.3.13
-ARG BUN_SHA256=79c0771fa8b92c33aae41e15a0e0d307ea99d0e2f00317c71c6c53237a78e25a
+# keep in sync with the dev shell (flake.nix) and the CI bun-version:
+# an older bun here cannot read the lockfile the others write
+ARG BUN_VERSION=1.4.5
+ARG BUN_SHA256=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
 		bc \

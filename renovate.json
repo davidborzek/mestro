@@ -129,6 +129,12 @@
       "description": "nixpkgs and flake.lock move the dev-shell tools; the CI pins follow by hand in the same PR, so never automerge",
       "matchManagers": ["nix"],
       "automerge": false
+    },
+    {
+      "description": "no lock file maintenance for web/bun.lock: Renovate's own bun may write a lockfile format the pinned bun (dev shell, CI, image container) cannot read",
+      "matchManagers": ["bun"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "enabled": false
     }
   ]
 }
