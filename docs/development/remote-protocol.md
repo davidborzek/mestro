@@ -44,12 +44,24 @@ cookie.
 | status | when |
 |---|---|
 | 200 | written, verified, trial armed; the reboot follows the reply |
-| 400 | not a mestro image (magic), bad `X-Sha256`, upload interrupted |
+| 400 | not a mestro image (magic), bad `X-Sha256`, bad `X-Signature`, upload interrupted |
 | 408 | upload stalled |
 | 409 | another update runs, or this boot is an undecided trial |
 | 411 / 413 | no `Content-Length` / outside the accepted size range |
+| 422 | the signature is missing, untrusted or invalid, or the trusted comment targets another board |
 | 500 | the installer failed (sha256 mismatch, read-back mismatch, I/O) |
 | 507 | the boot partition cannot hold the image |
+
+**The signature.** Every image is minisign-signed
+([signed updates](image/updates.md#signed-updates)); the upload carries
+its `.minisig` in the `X-Signature` request header — base64 of the
+whole `.minisig` text, which is small (~300 bytes; no multipart). The
+signature is parsed before the body streams, so a missing, malformed
+or untrusted signature answers `422` with the verifier's message and
+nothing is written; the image's own verification happens while the
+body streams and its failure answers `422` the same way. Unsigned
+uploads are refused unless the player's build allows them
+(`MESTRO_OTA_ALLOW_UNSIGNED`, for self-built images).
 
 507 comes in two shapes. With the `Content-Length` known (always, for
 this endpoint) the free space of the boot partition is checked before

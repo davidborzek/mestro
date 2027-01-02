@@ -24,6 +24,7 @@ mod lock;
 
 #[cfg(feature = "rpi")]
 pub mod rpi;
+pub mod signature;
 pub mod trial;
 
 use std::fmt::Write as _;
@@ -54,6 +55,14 @@ pub trait BootControl {
 
     /// is this boot a trial (the boot chain's one-shot flag)
     fn trial_boot(&self) -> bool;
+
+    /// the board this boot chain runs on, as the signature's
+    /// trusted comment names it — None when no single board
+    /// belongs to this chain (the anti-cross-board check is
+    /// skipped then)
+    fn board(&self) -> Option<&str> {
+        None
+    }
 
     /// prepare the update: pick the inactive slot, drop whatever is
     /// stale on it and open the store the image streams into.

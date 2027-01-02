@@ -12,8 +12,9 @@ publish = false
 #
 # the system-image upload (POST /ota): the A/B update in process
 # (mestro_update). The boot control it updates through is the
-# binary's choice (its `rpi` feature) — this crate names no board
-ota = ["dep:mestro-update"]
+# binary's choice (its `rpi` feature) — this crate names no board.
+# base64ct decodes the X-Signature header (the .minisig text)
+ota = ["dep:mestro-update", "dep:base64ct"]
 # the capability hello reports (the factory reset itself is the
 # binary's settings glue over mestro-os)
 wifi-setup = []
@@ -63,9 +64,10 @@ sha2.workspace = true
 chrono = "0.4.46"
 # the mDNS announcement of the endpoint
 mdns-sd = "0.22.1"
-# the backup passphrase's transport encoding: X-Password is
-# base64(UTF-8) — HTTP headers carry ASCII only. Already in the
-# lock via age; the no-alloc decode API is enough
+# the backup passphrase's and the OTA signature's transport
+# encoding: X-Password and X-Signature are base64(UTF-8) — HTTP
+# headers carry ASCII only. Already in the lock via age; the
+# no-alloc decode API is enough
 base64ct = { version = "1", default-features = false, optional = true }
 tracing.workspace = true
 

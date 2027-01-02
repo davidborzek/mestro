@@ -21,6 +21,7 @@
 //! boot chain on a temp dir and a reboot that only touches a file).
 
 use super::http;
+use base64ct::{Base64, Encoding as _};
 use mestro_update::{self as update, BootControl};
 use parking_lot::Mutex;
 use serde_json::json;
@@ -111,14 +112,18 @@ type SharedBackend = Arc<Mutex<Box<dyn BootControl + Send>>>;
 type Notify = Arc<dyn Fn(OtaPhase) + Send + Sync>;
 
 /// the OTA endpoint: the boot control it updates through, how
-/// long it waits for the client, and where the cross-process
-/// update lock lives
+/// long it waits for the client, where the cross-process update
+/// lock lives — and the update-signature side: the trusted keys
+/// and whether an unsigned image may install (a build setting,
+/// `MESTRO_OTA_ALLOW_UNSIGNED`)
 pub(crate) struct Ota {
     backend: SharedBackend,
     reboot: RebootFn,
     lock_path: PathBuf,
     reboot_delay: Duration,
     read_timeout: Duration,
+    keyring: update::signature::Keyring,
+    allow_unsigned: bool,
 }
 
 impl Ota {
@@ -133,12 +138,22 @@ impl Ota {
             let backend = backend.clone();
             Arc::new(move || backend.lock().reboot(true)) as RebootFn
         };
+        // a broken keyring is a broken build: OTA answers
+        // unavailable rather than install an unverifiable image
+        let keyring = update::signature::embedded_keyring()
+            .map_err(|e| {
+                tracing::error!("cannot load the trusted update keys: {e}");
+                e
+            })
+            .ok()?;
         Some(Self {
             backend,
             reboot,
             lock_path: PathBuf::from("/run/mestro-update.lock"),
             reboot_delay: Duration::from_secs(2),
             read_timeout: Duration::from_secs(30),
+            keyring,
+            allow_unsigned: update::signature::ALLOW_UNSIGNED,
         })
     }
 }
@@ -170,6 +185,9 @@ struct Job {
     first: Vec<u8>,
     total: u64,
     sha256: Option<String>,
+    /// the parsed signature of the upload (None: this build allows
+    /// unsigned images)
+    signature: Option<update::signature::Verifier>,
     backend: SharedBackend,
     reboot: RebootFn,
     reboot_delay: Duration,
@@ -185,7 +203,8 @@ pub(super) async fn handle(
     ota: &Ota,
     notify: impl Fn(OtaPhase) + Send + Sync + 'static,
 ) -> Result<(), String> {
-    let (total, sha256) = match check_request(request) {
+    let (total, sha256, signature) = match check_request(request, &ota.keyring, ota.allow_unsigned)
+    {
         Ok(checked) => checked,
         Err(failure) => return reject(&mut stream, failure).await,
     };
@@ -246,6 +265,7 @@ pub(super) async fn handle(
         first,
         total,
         sha256,
+        signature,
         backend: ota.backend.clone(),
         reboot: ota.reboot.clone(),
         reboot_delay: ota.reboot_delay,
@@ -271,6 +291,7 @@ fn run_update(job: Job) -> Result<(), String> {
         first,
         total,
         sha256,
+        signature,
         backend,
         reboot,
         reboot_delay,
@@ -289,7 +310,13 @@ fn run_update(job: Job) -> Result<(), String> {
     };
     let outcome = {
         let mut backend = backend.lock();
-        let outcome = install_from(&mut **backend, &mut body, total, sha256.as_deref());
+        let outcome = install_from(
+            &mut **backend,
+            &mut body,
+            total,
+            sha256.as_deref(),
+            signature,
+        );
         backend.release();
         outcome
     };
@@ -337,6 +364,7 @@ fn install_from(
     body: &mut Body<'_>,
     total: u64,
     sha256: Option<&str>,
+    signature: Option<update::signature::Verifier>,
 ) -> Result<update::Installed, update::Error> {
     backend.mount()?;
     // this boot may be a trial whose decision is still pending —
@@ -348,7 +376,7 @@ fn install_from(
     // the upload's Content-Length is known: a full boot partition
     // refuses here, before the old slot is touched
     let mut target = backend.begin_update(Some(total))?;
-    update::install(backend, &mut target, body, sha256)
+    update::install(backend, &mut target, body, sha256, signature)
 }
 
 /// the body as a blocking `Read` for the installer: the bytes the
@@ -450,6 +478,10 @@ fn install_failure(e: update::Error, unread_body: bool) -> Failure {
         e @ (update::Error::NoSpace { .. } | update::Error::StorageFull) => {
             ("507 Insufficient Storage", e.to_string())
         }
+        // the signature: the image is not what was signed, its key
+        // is not trusted, or it is for another board — the client's
+        // file is the problem, not the server
+        e @ update::Error::Signature(_) => ("422 Unprocessable Entity", e.to_string()),
         e => ("500 Internal Server Error", e.to_string()),
     };
     Failure {
@@ -493,8 +525,13 @@ fn drain(stream: &mut StdTcpStream) {
     }
 }
 
-/// the body length and the optional expected digest, or the refusal
-fn check_request(request: &[u8]) -> Result<(u64, Option<String>), Failure> {
+/// the body length, the optional expected digest and the parsed
+/// signature — or the refusal
+fn check_request(
+    request: &[u8],
+    keyring: &update::signature::Keyring,
+    allow_unsigned: bool,
+) -> Result<(u64, Option<String>, Option<update::signature::Verifier>), Failure> {
     let total = http::content_length(request)
         .ok_or_else(|| Failure::new("411 Length Required", "Content-Length required"))?;
     if !(MIN_IMAGE_BYTES..=MAX_IMAGE_BYTES).contains(&total) {
@@ -516,7 +553,41 @@ fn check_request(request: &[u8]) -> Result<(u64, Option<String>), Failure> {
             ))
         }
     };
-    Ok((total, sha256))
+    // the signature: the whole .minisig text, base64 (it is a
+    // small file, about 300 bytes — no multipart needed). Parsed
+    // here, so a bad signature fails the upload before the image
+    // streams
+    let signature = match http::header(request, "x-signature") {
+        None => None,
+        Some(encoded) => {
+            let text = String::from_utf8(Base64::decode_vec(encoded).map_err(|_| {
+                Failure::new(
+                    "400 Bad Request",
+                    "X-Signature must be the .minisig file's text, base64",
+                )
+            })?)
+            .map_err(|_| {
+                Failure::new(
+                    "400 Bad Request",
+                    "X-Signature must be the .minisig file's text, base64",
+                )
+            })?;
+            Some(
+                update::signature::Verifier::new(keyring, &text)
+                    .map_err(|e| Failure::new("422 Unprocessable Entity", e.to_string()))?,
+            )
+        }
+    };
+    // an unsigned image installs only on a build that allows one
+    // (MESTRO_OTA_ALLOW_UNSIGNED, for self-built images)
+    if signature.is_none() && !allow_unsigned {
+        return Err(Failure::new(
+            "422 Unprocessable Entity",
+            "the image needs its signature: send the .minisig file, base64, \
+             in the X-Signature header",
+        ));
+    }
+    Ok((total, sha256, signature))
 }
 
 /// refuse before the update starts: reply, then read out what the
@@ -699,6 +770,9 @@ mod tests {
         fn trial_boot(&self) -> bool {
             self.quirks.undecided_trial_behind_mount
         }
+        fn board(&self) -> Option<&str> {
+            Some("pi4")
+        }
         fn begin_update(&mut self, image_len: Option<u64>) -> Result<UpdateTarget, update::Error> {
             assert!(!self.quirks.panics_at_begin, "the boot chain died");
             let mut probe = self.probe.lock();
@@ -757,6 +831,18 @@ mod tests {
             Self::with(Quirks::default())
         }
 
+        /// the test rig's keyring and policy: the throwaway key the
+        /// OTA vectors are signed with, and unsigned uploads
+        /// allowed — the entry point's own tests turn that off. The
+        /// vectors live with the signature module that owns the
+        /// format (mestro-update's test fixtures)
+        fn keyring() -> update::signature::Keyring {
+            update::signature::Keyring::from_texts(&[include_str!(
+                "../../../mestro-update/tests/fixtures/minisign/test.pub"
+            )])
+            .unwrap()
+        }
+
         fn with(quirks: Quirks) -> Self {
             let dir = tempfile::tempdir().unwrap();
             let probe = Arc::new(Mutex::new(Probe::default()));
@@ -774,8 +860,17 @@ mod tests {
                 lock_path: dir.path().join("mestro-update.lock"),
                 reboot_delay: Duration::from_millis(10),
                 read_timeout: Duration::from_secs(30),
+                keyring: Self::keyring(),
+                allow_unsigned: true,
             });
             Self { dir, probe, ota }
+        }
+
+        /// a rig that refuses unsigned uploads, like a release build
+        fn requiring_signatures() -> Self {
+            let mut rig = Self::with(Quirks::default());
+            Arc::get_mut(&mut rig.ota).unwrap().allow_unsigned = false;
+            rig
         }
 
         fn lock_path(&self) -> PathBuf {
@@ -1005,6 +1100,118 @@ mod tests {
             let mut client = connect(server.addr, &head, &image(4096)).await;
             assert_eq!(response(&mut client).await.0, 400);
             assert!(!rig.probe.lock().mounted);
+        });
+    }
+
+    /// the signed-upload vectors: real minisign signatures over
+    /// exactly `image(5 * MIB)` (see the fixtures' README in
+    /// mestro-update), so the endpoint can be tested head to toe
+    fn signature_header(fixture: &str) -> String {
+        let text = match fixture {
+            "signed" => {
+                include_str!("../../../mestro-update/tests/fixtures/minisign/ota-upload.minisig")
+            }
+            "other-key" => include_str!(
+                "../../../mestro-update/tests/fixtures/minisign/ota-upload.other.minisig",
+            ),
+            _ => unreachable!("no such fixture"),
+        };
+        Base64::encode_string(text.as_bytes())
+    }
+
+    #[test]
+    fn a_signed_upload_installs_and_reboots_into_the_trial() {
+        run(async {
+            // a build that requires signatures: the header carries the
+            // .minisig, the stream verifies against it while it lands
+            let rig = Rig::requiring_signatures();
+            let server = start(rig.ota.clone()).await;
+            let body = image(5 * MIB);
+            let head = request_head(
+                Some(body.len()),
+                &format!("X-Signature: {}\r\n", signature_header("signed")),
+            );
+            let mut client = connect(server.addr, &head, &body).await;
+            let (status, _) = response(&mut client).await;
+            assert_eq!(status, 200);
+            assert_eq!(rig.probe.lock().armed, ["slot-b"]);
+            wait_until(|| rig.probe.lock().rebooted).await;
+        });
+    }
+
+    #[test]
+    fn a_missing_signature_is_a_422_before_anything_starts() {
+        run(async {
+            let rig = Rig::requiring_signatures();
+            let server = start(rig.ota.clone()).await;
+            let body = image(5 * MIB);
+            let head = request_head(Some(body.len()), "");
+            let mut client = connect(server.addr, &head, &body).await;
+            let (status, reply) = response(&mut client).await;
+            assert_eq!(status, 422);
+            assert!(reply.contains("signature"), "{reply}");
+            assert!(!rig.probe.lock().mounted, "the update ran");
+        });
+    }
+
+    #[test]
+    fn a_signature_from_an_untrusted_key_is_a_422_before_anything_starts() {
+        run(async {
+            // the vector is signed by a key the keyring does not
+            // trust: the refusal answers before the image streams
+            let rig = Rig::requiring_signatures();
+            let server = start(rig.ota.clone()).await;
+            let body = image(5 * MIB);
+            let head = request_head(
+                Some(body.len()),
+                &format!("X-Signature: {}\r\n", signature_header("other-key")),
+            );
+            let mut client = connect(server.addr, &head, &body).await;
+            let (status, reply) = response(&mut client).await;
+            assert_eq!(status, 422);
+            assert!(reply.contains("untrusted key"), "{reply}");
+            assert!(!rig.probe.lock().mounted, "the update ran");
+        });
+    }
+
+    #[test]
+    fn an_invalid_signature_header_is_a_400() {
+        run(async {
+            let rig = Rig::requiring_signatures();
+            let server = start(rig.ota.clone()).await;
+            let body = image(5 * MIB);
+            let head = request_head(Some(body.len()), "X-Signature: ???\r\n");
+            let mut client = connect(server.addr, &head, &body).await;
+            let (status, reply) = response(&mut client).await;
+            assert_eq!(status, 400);
+            assert!(reply.contains("base64"), "{reply}");
+            assert!(!rig.probe.lock().mounted);
+        });
+    }
+
+    #[test]
+    fn a_signed_upload_that_does_not_match_the_image_is_a_422() {
+        run(async {
+            // the signature is over the fixture image; this upload
+            // differs in one byte — the refusal comes after the
+            // stream, with the slot discarded and nothing armed
+            let rig = Rig::requiring_signatures();
+            let server = start(rig.ota.clone()).await;
+            let mut body = image(5 * MIB);
+            let last = body.len() - 1;
+            body[last] ^= 1;
+            let head = request_head(
+                Some(body.len()),
+                &format!("X-Signature: {}\r\n", signature_header("signed")),
+            );
+            let mut client = connect(server.addr, &head, &body).await;
+            let (status, reply) = response(&mut client).await;
+            assert_eq!(status, 422);
+            assert!(reply.contains("does not match"), "{reply}");
+            let probe = rig.probe.lock();
+            assert_eq!(probe.discarded, ["slot-b"], "the bad image is removed");
+            assert!(probe.armed.is_empty());
+            assert!(!probe.rebooted);
         });
     }
 

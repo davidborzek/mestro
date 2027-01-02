@@ -99,6 +99,8 @@ call sites read the constants.
 | `MESTRO_SSH_OFF_MARKER` | `/data/state/mestro/ssh-off` | mestro-os (`ssh`) | the marker that keeps SSH off; S02data and S50dropbear skip while it exists — the same literal the image's init scripts name |
 | `MESTRO_SSH_PIDFILE` | `/var/run/dropbear.pid` | mestro-os (`ssh`) | dropbear's pid file, read to learn whether SSH runs — must match S50dropbear's `PIDFILE` |
 | `MESTRO_SSH_CTL` | `/etc/init.d/S50dropbear` | mestro-os (`ssh`) | the command that starts and stops dropbear, with `start`/`stop` appended as its one argument (split on whitespace, no shell); the SSH settings act only while its program exists |
+| `MESTRO_OTA_KEYS` | `crates/mestro-update/keys/` | mestro-update (`signature`, `build.rs`) | the directory of `*.pub` minisign public keys embedded as the trusted keyring; every update image installs only with a valid signature from one of them (release images are signed in CI — [signed updates](image/updates.md#signed-updates)) |
+| `MESTRO_OTA_ALLOW_UNSIGNED` | off | mestro-update (`signature`) | `1` lets that build install an unsigned image — the self-builder's escape hatch; release builds keep refusing |
 
 ## Formatting
 

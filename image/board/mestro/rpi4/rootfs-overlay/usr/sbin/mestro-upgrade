@@ -19,7 +19,7 @@ case "$1" in
 	;;
 esac
 [ -n "$1" ] || {
-	echo "usage: mestro-upgrade [--reboot] <new-Image | -> [sha256] | --commit | --abandon | --status" >&2
+	echo "usage: mestro-upgrade [--reboot] <new-Image | -> [sha256] [--signature <file.minisig>] | --commit | --abandon | --status" >&2
 	exit 2
 }
 exec /usr/sbin/mestro-update install "$@"

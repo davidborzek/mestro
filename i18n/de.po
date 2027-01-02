@@ -2972,6 +2972,11 @@ msgctxt "web:update.chooseFile"
 msgid "Choose image file…"
 msgstr "Image-Datei wählen…"
 
+#: web:update.chooseSignature
+msgctxt "web:update.chooseSignature"
+msgid "Choose signature file…"
+msgstr "Signatur-Datei wählen…"
+
 #: web:update.current
 msgctxt "web:update.current"
 msgid "Installed version: {version}"
@@ -2994,11 +2999,19 @@ msgstr "Fenster offen lassen und den Player nicht ausschalten."
 
 #: web:update.lead
 msgctxt "web:update.lead"
-msgid "Pick a new system image (Image file). The player installs it and "
-"restarts; if anything fails the old version stays active."
-msgstr "Wähle ein neues System-Image (Image-Datei). Der Player installiert es "
-"und startet danach neu; bei einem Fehler bleibt die alte Version "
-"aktiv."
+msgid "Pick a new system image (Image file) and its signature "
+"(.minisig file — both are on the releases page). The player "
+"installs the update and restarts; if anything fails the old "
+"version stays active."
+msgstr "Wähle ein neues System-Image (Image-Datei) und seine Signatur "
+"(.minisig-Datei — beide liegen auf der Releases-Seite). Der "
+"Player installiert das Update und startet danach neu; bei "
+"einem Fehler bleibt die alte Version aktiv."
+
+#: web:update.needSignature
+msgctxt "web:update.needSignature"
+msgid "The matching .minisig file belongs to the image."
+msgstr "Zur Image-Datei gehört die passende .minisig-Datei."
 
 #: web:update.notBack
 msgctxt "web:update.notBack"

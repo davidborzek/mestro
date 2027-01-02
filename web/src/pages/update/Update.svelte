@@ -8,12 +8,19 @@
 
   let phase = $state<Phase>("idle");
   let file = $state<File | null>(null);
+  // the image's minisign signature — releases ship the .minisig
+  // next to the Image, and the player installs only signed images
+  let signature = $state<File | null>(null);
   let percent = $state(0);
   let reason = $state("");
   let newVersion = $state("");
 
   function pick(event: Event) {
     file = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  function pickSignature(event: Event) {
+    signature = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
 
   // image files run into megabytes — keep the unit readable
@@ -23,19 +30,37 @@
     return `${bytes} B`;
   }
 
+  // the .minisig text as base64 of its UTF-8 bytes: btoa alone
+  // takes Latin-1, and a comment may carry any character
+  function signatureHeader(text: string): string {
+    let binary = "";
+    for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  }
+
   function fail(message: string) {
     reason = message;
     phase = "error";
   }
 
   // XHR, not fetch: only XHR reports upload progress
-  function upload() {
-    if (!file) return;
+  async function upload() {
+    if (!file || !signature) return;
     phase = "uploading";
     percent = 0;
+    // the .minisig is small (~300 bytes): its whole text rides
+    // base64 in a header, no multipart needed
+    let header: string;
+    try {
+      header = signatureHeader(await signature.text());
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+      return;
+    }
     const xhr = new XMLHttpRequest();
     // the pairing cookie rides along automatically
     xhr.open("POST", "/ota");
+    xhr.setRequestHeader("X-Signature", header);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) percent = Math.floor((e.loaded * 100) / e.total);
     };
@@ -106,10 +131,28 @@
         </span>
       {/if}
     </label>
+    <label class="picker">
+      <input
+        class="file"
+        type="file"
+        accept=".minisig"
+        onchange={pickSignature}
+        aria-label={t("update.chooseSignature")}
+      />
+      <span class="choose"><Icon name="check" size={20} /> {t("update.chooseSignature")}</span>
+      {#if signature}
+        <span class="picked">
+          <strong class="name">{signature.name}</strong>
+          <span class="size">{formatSize(signature.size)}</span>
+        </span>
+      {:else if file}
+        <span class="picked"><span class="size">{t("update.needSignature")}</span></span>
+      {/if}
+    </label>
     {#if phase === "error"}
       <div class="err"><Icon name="alert" size={16} /> {t("update.error", { reason })}</div>
     {/if}
-    <button class="primary" disabled={!file} onclick={upload}>
+    <button class="primary" disabled={!file || !signature} onclick={upload}>
       {phase === "error" ? t("update.retry") : t("update.start")}
     </button>
   {:else if phase === "uploading"}

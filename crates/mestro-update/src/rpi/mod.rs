@@ -38,6 +38,11 @@ const TRYBOOT_FLAG: &str = "/proc/device-tree/chosen/bootloader/tryboot";
 /// where its tryboot flag lives
 const BOOTLOADER_TREE: &str = "/proc/device-tree/chosen/bootloader";
 
+/// the board this backend updates: the signature's trusted comment
+/// names it (`mestro <version> pi4`), so an image signed for
+/// another board is refused even though its signature is valid
+pub const BOARD: &str = "pi4";
+
 /// slot file names on the boot partition
 const SLOT_A: &str = "Image.a";
 const SLOT_B: &str = "Image.b";
@@ -277,6 +282,10 @@ impl BootControl for RpiFirmware {
             .and_then(|mut file| file.read_exact(&mut flag))
             .is_ok()
             && u32::from_be_bytes(flag) == 1
+    }
+
+    fn board(&self) -> Option<&str> {
+        Some(BOARD)
     }
 
     fn begin_update(&mut self, image_len: Option<u64>) -> Result<UpdateTarget, Error> {
@@ -731,8 +740,14 @@ mod tests {
         let (_dir, mut firmware) = rig(&[("config.txt", b"kernel=Image.a\n")]);
         fs::create_dir_all(&firmware.drop_caches).unwrap();
         let mut target = firmware.begin_update(None).unwrap();
-        let err =
-            crate::install(&mut firmware, &mut target, &mut &b"an image"[..], None).unwrap_err();
+        let err = crate::install(
+            &mut firmware,
+            &mut target,
+            &mut &b"an image"[..],
+            None,
+            None,
+        )
+        .unwrap_err();
         assert!(matches!(err, crate::Error::Io(_)), "{err}");
         assert!(
             !firmware.slot_path(&target.slot).exists(),

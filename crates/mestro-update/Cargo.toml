@@ -25,6 +25,15 @@ required-features = ["cli"]
 [dependencies]
 # hashing the streamed image (sha256, in the sha256sum format)
 sha2.workspace = true
+# the update signature's prehash: BLAKE2b-512 of the streamed
+# image, as minisign's prehashed ("ED") signatures sign it
+blake2 = "0.11.0"
+# Ed25519 verification of the minisign signature and its trusted
+# comment. Already in the lockfile through rustls — no new crate
+ring = { version = "0.17.14", default-features = false, features = ["alloc"] }
+# base64 of the minisign key and signature lines; already in the
+# lockfile via age (mestro-os uses it the same way)
+base64ct = { version = "1", default-features = false, features = ["alloc"] }
 # the image's log locations (ota.log, the trial-boot snapshots) —
 # the trial command reports and snapshots where the image keeps
 # its logs; no default feature is needed, only paths

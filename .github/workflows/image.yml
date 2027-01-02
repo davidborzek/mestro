@@ -151,11 +151,64 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: write
+    env:
+      # minisign, pinned like the CI tools in ci.yml: the upstream
+      # release tarball's SHA256 (the nixpkgs version the dev shell
+      # uses — the same binary that made the parser's test vectors;
+      # apt's minisign would drift, and 2.x defaults to SLH-DSA keys)
+      MINISIGN_VERSION: "2.0.1"
+      MINISIGN_SHA256: "a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d"
     steps:
+      # the committed public keys come from the tag: the release
+      # verifies the signature against them, so a secret key and
+      # crates/mestro-update/keys/release.pub that diverged fail the release here
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mestro-pi4-image
           path: dist
+      - name: Sign the image
+        env:
+          MESTRO_SIGNING_KEY: ${{ secrets.MESTRO_SIGNING_KEY }}
+          MESTRO_SIGNING_PASSWORD: ${{ secrets.MESTRO_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # minisign reads the key's password only from a terminal:
+          # expect drives one (GitHub masks the password in the log,
+          # even where the pty echoes it)
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends expect
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/minisign.tar.gz" \
+            "https://github.com/jedisct1/minisign/releases/download/${MINISIGN_VERSION}/minisign-${MINISIGN_VERSION}-linux.tar.gz"
+          printf '%s  %s\n' "$MINISIGN_SHA256" "$RUNNER_TEMP/minisign.tar.gz" | sha256sum --check --status
+          # the release tarball carries macOS AppleDouble noise (.*) —
+          # extract only the Linux x86_64 binary
+          tar -xzf "$RUNNER_TEMP/minisign.tar.gz" -C "$RUNNER_TEMP" \
+            --wildcards 'minisign-linux/x86_64/minisign'
+          sudo install -m 0755 "$RUNNER_TEMP/minisign-linux/x86_64/minisign" /usr/local/bin/minisign
+
+          image="$(ls dist/mestro-*-pi4.Image)"
+          version="${GITHUB_REF_NAME#v}"
+          # the secret key never touches the log or the repository: a
+          # temp file (0600 — mktemp's mode), removed on the way out
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$MESTRO_SIGNING_KEY" > "$key"
+          # a quoted heredoc: the shell expands nothing, Tcl reads the
+          # password from the environment and the paths as arguments
+          # — no secret is ever spliced into the script
+          expect - "$key" "$image" "mestro $version pi4" >"/dev/null" <<'EOF'
+          set timeout 10
+          lassign $argv key image comment
+          spawn minisign -S -s $key -x $image.minisig -m $image -t $comment
+          expect "Password" { send -- "$env(MESTRO_SIGNING_PASSWORD)\r" }
+          expect eof
+          EOF
+          rm -f "$key"
+
+          # the committed public key must be the secret's other half,
+          # and the trusted comment must name this release and the
+          # board — a player refuses anything else
+          minisign -Vm "$image" -x "$image.minisig" -p crates/mestro-update/keys/release.pub -Q | grep -Fx "mestro $version pi4"
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

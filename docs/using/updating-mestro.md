@@ -4,12 +4,15 @@ Updates install from your phone — no re-flashing, and nothing
 you set up is lost: your settings, WiFi and pictures stay as
 they are.
 
-1. Download the update file from the
+1. Download the update files from the
    [releases page](https://github.com/davidborzek/mestro/releases):
-   the one named `mestro-<version>-pi4.Image`. Not the
-   `.img.xz` — that one is for flashing a fresh card.
+   the one named `mestro-<version>-pi4.Image` **and the
+   `.minisig` file with the same name plus `.minisig` — both
+   belong together** (the player installs only images whose
+   signature checks out). Not the `.img.xz` — that one is for
+   flashing a fresh card.
 2. On your phone: *Settings → Device → System*.
-3. Pick the file and tap *Upload and install*. Keep the window
+3. Pick both files and tap *Upload and install*. Keep the window
    open and the player powered.
 4. The player installs the update and restarts. Then it **tests**
    the new version: it has to come up, join the network and
