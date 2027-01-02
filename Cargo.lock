@@ -640,6 +640,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2d47281998f4d2ec3a63acf067df95af90e24463102b0e318f2bc3a979722cf"
 
 [[package]]
+name = "blake2"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b5d4d889834ee8ecfc0f8426ad30faf7cdcb10f741a8e6d7224d95325479f6f"
+dependencies = [
+ "digest",
+]
+
+[[package]]
 name = "block-buffer"
 version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3473,9 +3482,12 @@ dependencies = [
 name = "mestro-update"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "base64ct",
+ "blake2",
  "clap",
  "libc",
  "mestro-os",
+ "ring",
  "rustix 1.1.7",
  "sha2",
  "tempfile",

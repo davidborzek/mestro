@@ -285,7 +285,13 @@ timezone trio (`MESTRO_ENV_FILE`, `MESTRO_ZONEINFO_DIR`,
 `MESTRO_SSH_PIDFILE`, `MESTRO_SSH_CTL`), the log locations
 (`MESTRO_LOG_DIR`, `MESTRO_STATUS_COMMAND`) and the data
 partition's mount point (`MESTRO_DATA_DIR`, the backup archive's
-root). Defaults and
+root). `mestro-update`'s own `build.rs` owns the update-signature
+pair: `MESTRO_OTA_KEYS` (a directory of `*.pub` minisign public
+keys, embedded as the keyring every installed image is verified
+against; default: `crates/mestro-update/keys/`) and
+`MESTRO_OTA_ALLOW_UNSIGNED` (`1` lets that build install unsigned
+images — for self-built ones; off by default) — see
+[signed updates](image/updates.md#signed-updates). Defaults and
 meaning: [contributing](contributing.md#building-for-another-image),
 "Building for another image".
 | flag | effect |

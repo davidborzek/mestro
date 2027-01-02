@@ -1,7 +1,8 @@
 # Updates (OTA, A/B, trial boot)
 
 From the web app: Settings → About → System update, pick the
-`Image` file. The upload streams straight into the inactive slot.
+`Image` file **and its `.minisig` signature**. The upload streams
+straight into the inactive slot.
 
 
 
@@ -42,9 +43,13 @@ underway during an undecided trial: the commit's wait only ever
 bridges another decision, not a running upload.
 
 ```sh
-# stream it from the build machine (nothing is buffered in RAM)
-cat output/images/Image | \
-	ssh root@<pi> "mestro-update install --reboot - $(sha256sum output/images/Image | cut -d' ' -f1)"
+# stream it from the build machine (nothing is buffered in RAM).
+# The image needs its signature: copy the .minisig over first (for a
+# release download it from the release page), a local build with
+# MESTRO_OTA_ALLOW_UNSIGNED=1 installs without one
+scp mestro-<version>-pi4.Image.minisig root@<pi>:/tmp/ && \
+	cat output/images/Image | \
+		ssh root@<pi> "mestro-update install --reboot - --signature /tmp/mestro-<version>-pi4.Image.minisig $(sha256sum output/images/Image | cut -d' ' -f1)"
 ```
 
 The trial uses the firmware's one-shot `tryboot`: that boot reads
@@ -89,3 +94,83 @@ read-only (that marks the FAT clean; a plain unmount would only drop
 the inner of its two mounts, kinit's outer one stays), then unmounts
 `/boot`. A card that is already marked dirty stays so until a
 `fsck.fat`: Linux never clears an existing dirty flag.
+
+## Signed updates
+
+Every image a player installs is signed. The format is minisign's
+prehashed Ed25519 ("ED"): the `.minisig` file carries a signature
+over the BLAKE2b-512 of the image and, separately, a signature over
+that signature plus the *trusted comment* — which names the image's
+version and target board, `mestro <version> pi4`. Anyone can verify
+a release with the stock tool:
+
+```sh
+minisign -Vm mestro-<version>-pi4.Image -p release.pub
+```
+
+**How it is enforced:** the image streams into the slot exactly as
+before, and the signature's prehash is fed in the same loop as the
+sha256 — nothing extra is read back, nothing buffered. The verdict
+lands *before* the trial boot is armed: a failed check removes the
+new slot file and changes nothing else (the web answers `422`, the
+CLI prints the reason). Two checks run: the image signature against
+the embedded keyring, and the trusted comment against the board the
+updater runs on — a properly signed image for another board is
+refused too. A legacy non-prehashed (`Ed`) signature is refused with
+its own message.
+
+**The keys** live in `crates/mestro-update/keys/` (see its
+`README.md` — the key ids, and that the secrets are the
+repository's Actions secrets) and are embedded at build time: `release.pub` signs
+the releases, `reserve.pub` is the rotation key — trusted from day
+one, so a rotation is just "sign with the reserve now, drop
+`release.pub` from the directory once no installed player should
+accept it". The secret halves are GitHub Actions secrets
+(`MESTRO_SIGNING_KEY`, `MESTRO_SIGNING_PASSWORD` — a password
+without quotes or backslashes; minisign reads it only from a
+terminal, so the workflow drives one) and exist nowhere
+else; the release workflow signs `dist/mestro-*-pi4.Image` with
+`-t "mestro <version> pi4"` (version = the tag without the `v`)
+and then *verifies against the committed `crates/mestro-update/keys/release.pub` in the
+same job* — a secret key and a committed public key that diverged
+fail the release. Branch and PR builds never sign; their images
+stay unsigned dev artifacts.
+
+**How a signature reaches the install:**
+
+- over SSH, `mestro-update install <Image> --signature <Image.minisig>`
+  — or the `<Image>.minisig` next to the image is picked up on its
+  own
+- over the web app, the `.minisig`'s whole text rides base64 in the
+  `X-Signature` request header of `POST /ota` (it is ~300 bytes —
+  no multipart). The upload is parsed *before* the image streams:
+  a missing, malformed or untrusted signature answers before
+  anything is written ([web protocol](../remote-protocol.md))
+
+**What the signature does not cover yet:** it proves an image
+came from this project and names its board, but not that it is
+newer — a validly signed older release installs too (the trial
+boot and rollback still apply). A monotonic number in the signed
+comment, refused when lower than the running one, is the planned
+next step (Android's rollback index is the model; among embedded
+peers only Android/ChromeOS enforce this on the device).
+
+**Self-built images** are unsigned, and a build refuses them by
+default. Set `MESTRO_OTA_ALLOW_UNSIGNED=1` at build time to install
+them anyway — the one escape hatch, and only in your own build:
+
+```sh
+MESTRO_OTA_ALLOW_UNSIGNED=1 cargo build -p mestro --features ota,rpi …
+```
+
+To sign your own images with your own key instead, put your
+`*.pub` in a directory and build with `MESTRO_OTA_KEYS=/path/to/it`
+(both are build settings,
+[configuration](../configuration.md)); then sign with the matching
+secret key (minisign 2.x generates an Ed25519 key with `-E` — its
+default is the newer SLH-DSA, which this updater does not read):
+
+```sh
+minisign -G -E -p my.pub -s my.key
+minisign -S -s my.key -m my-pi4.Image -t "mestro 0.0.0-dev pi4"
+```

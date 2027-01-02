@@ -41,6 +41,10 @@ enum Commands {
         file: String,
         /// the expected sha256 of the image
         sha256: Option<String>,
+        /// the image's minisign signature (.minisig); default:
+        /// <file>.minisig next to the image
+        #[arg(long)]
+        signature: Option<String>,
     },
     /// make the trial slot permanent (the trial guard, once the
     /// trial boot came up healthy)
@@ -96,11 +100,18 @@ fn run(command: Commands, backend: &mut dyn BootControl) -> i32 {
             reboot,
             file,
             sha256,
+            signature,
         } => {
             let Some(_lock) = write_lock(Duration::ZERO) else {
                 return 1;
             };
-            install(backend, reboot, &file, sha256.as_deref())
+            install(
+                backend,
+                reboot,
+                &file,
+                sha256.as_deref(),
+                signature.as_deref(),
+            )
         }
         Commands::Commit => {
             let Some(_lock) = write_lock(DECISION_LOCK_BOUND) else {
@@ -166,11 +177,30 @@ fn install(
     reboot_after: bool,
     file: &str,
     expected_sha256: Option<&str>,
+    signature: Option<&str>,
 ) -> i32 {
     // the source is checked before anything is mounted
     let mut source = match Source::open(file) {
         Ok(source) => source,
         Err(()) => return 2,
+    };
+    // the signature: --signature names it, otherwise a <file>.minisig
+    // next to the image (stdin has no sidecar). Parsed before
+    // anything is mounted — a bad signature stops the update with
+    // nothing touched
+    let signature = match read_signature(file, signature) {
+        Ok(signature) => signature,
+        Err(code) => return code,
+    };
+    let verifier = match signature {
+        Some(text) => match parse_signature(text) {
+            Ok(verifier) => Some(verifier),
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        },
+        None => None,
     };
     let mut out = std::io::stdout();
     if let Err(e) = backend.mount() {
@@ -194,8 +224,29 @@ fn install(
         backend.release();
         return 1;
     }
+    // an unsigned image installs only on a build that allows one
+    // (MESTRO_OTA_ALLOW_UNSIGNED, for self-built images); after
+    // the trial check, so the more urgent refusal wins
+    let verifier = match (verifier, update::signature::ALLOW_UNSIGNED) {
+        (Some(verifier), _) => Some(verifier),
+        (None, true) => None,
+        (None, false) => {
+            eprintln!(
+                "the image has no signature: releases ship a .minisig — pass --signature, or name it <image>.minisig"
+            );
+            backend.release();
+            return 1;
+        }
+    };
     let image_len = source.len;
-    let result = install_image(&mut out, backend, &mut source, image_len, expected_sha256);
+    let result = install_image(
+        &mut out,
+        backend,
+        &mut source,
+        image_len,
+        expected_sha256,
+        verifier,
+    );
     backend.release();
     match result {
         Ok(()) if reboot_after => {
@@ -211,6 +262,38 @@ fn install(
             1
         }
     }
+}
+
+/// the .minisig text: --signature names it, otherwise a
+/// `<file>.minisig` next to the image is picked when it exists
+/// (stdin has no sidecar). Err: the exit code — an explicitly
+/// named signature that cannot be read is a usage error, like a
+/// missing image
+fn read_signature(file: &str, signature: Option<&str>) -> Result<Option<String>, i32> {
+    let path: String = match signature {
+        Some(path) => path.to_string(),
+        None if file != "-" => {
+            let sidecar = format!("{file}.minisig");
+            if !Path::new(&sidecar).is_file() {
+                return Ok(None);
+            }
+            sidecar
+        }
+        None => return Ok(None),
+    };
+    match std::fs::read_to_string(&path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) => {
+            eprintln!("cannot read {path}: {e}");
+            Err(2)
+        }
+    }
+}
+
+/// the parsed signature, against the keys this build trusts
+fn parse_signature(text: String) -> Result<update::signature::Verifier, update::signature::Error> {
+    let keyring = update::signature::embedded_keyring()?;
+    update::signature::Verifier::new(&keyring, &text)
 }
 
 /// where the image comes from: a file, or stdin
@@ -261,6 +344,7 @@ fn install_image(
     image: &mut dyn Read,
     image_len: Option<u64>,
     expected_sha256: Option<&str>,
+    signature: Option<update::signature::Verifier>,
 ) -> Result<(), Error> {
     let mut target = backend.begin_update(image_len)?;
     writeln!(
@@ -268,7 +352,7 @@ fn install_image(
         "writing {} (running: {}) …",
         target.slot, target.running
     )?;
-    let installed = update::install(backend, &mut target, image, expected_sha256)?;
+    let installed = update::install(backend, &mut target, image, expected_sha256, signature)?;
     if expected_sha256.is_none() {
         writeln!(out, "no sha256 given; written: {}", installed.sha256)?;
     }
@@ -828,6 +912,9 @@ mod tests {
         fn trial_boot(&self) -> bool {
             self.undecided_trial
         }
+        fn board(&self) -> Option<&str> {
+            Some("pi4")
+        }
         fn begin_update(&mut self, _image_len: Option<u64>) -> Result<UpdateTarget, Error> {
             Ok(UpdateTarget {
                 slot: self.slot.clone(),
@@ -870,7 +957,15 @@ mod tests {
         let mut backend = FakeBoot::new();
         let mut out = Vec::new();
         let sha = sha_of(b"image");
-        install_image(&mut out, &mut backend, &mut &b"image"[..], None, Some(&sha)).unwrap();
+        install_image(
+            &mut out,
+            &mut backend,
+            &mut &b"image"[..],
+            None,
+            Some(&sha),
+            None,
+        )
+        .unwrap();
         assert_eq!(
             String::from_utf8(out).unwrap(),
             format!("writing Image.b (running: Image.a) …\nready: Image.b ({sha})\n")
@@ -881,7 +976,7 @@ mod tests {
     fn install_without_a_sha_prints_the_written_hash() {
         let mut backend = FakeBoot::new();
         let mut out = Vec::new();
-        install_image(&mut out, &mut backend, &mut &b"image"[..], None, None).unwrap();
+        install_image(&mut out, &mut backend, &mut &b"image"[..], None, None, None).unwrap();
         let sha = sha_of(b"image");
         assert_eq!(
             String::from_utf8(out).unwrap(),
@@ -895,8 +990,15 @@ mod tests {
     fn a_failed_install_prints_nothing_but_the_writing_line() {
         let mut backend = FakeBoot::new();
         let mut out = Vec::new();
-        let err =
-            install_image(&mut out, &mut backend, &mut &b"image"[..], None, Some("0")).unwrap_err();
+        let err = install_image(
+            &mut out,
+            &mut backend,
+            &mut &b"image"[..],
+            None,
+            Some("0"),
+            None,
+        )
+        .unwrap_err();
         assert_eq!(
             err.to_string(),
             format!("sha256 mismatch: got {}, want 0", sha_of(b"image"))
@@ -920,13 +1022,72 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let image = dir.path().join("image");
         std::fs::write(&image, b"an image").unwrap();
-        let code = install(&mut backend, false, image.to_str().unwrap(), None);
+        let code = install(&mut backend, false, image.to_str().unwrap(), None, None);
         assert_eq!(code, 1);
         assert!(backend.mounted, "the trial check ran on the mounted store");
         assert!(
             backend.card.lock().unwrap().is_empty(),
             "nothing was written"
         );
+    }
+
+    #[test]
+    fn an_unsigned_install_is_refused() {
+        // this build refuses unsigned images
+        // (MESTRO_OTA_ALLOW_UNSIGNED unset): the trial check ran,
+        // nothing was written
+        let mut backend = FakeBoot::new();
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("image");
+        std::fs::write(&image, b"an image").unwrap();
+        let code = install(&mut backend, false, image.to_str().unwrap(), None, None);
+        assert_eq!(code, 1);
+        assert!(backend.mounted, "the refusal comes after the trial check");
+        assert!(
+            backend.card.lock().unwrap().is_empty(),
+            "nothing was written"
+        );
+        assert!(backend.rebooted.is_none());
+    }
+
+    #[test]
+    fn a_signature_next_to_the_image_is_picked_up() {
+        // <image>.minisig is found without --signature — and parsed
+        // before anything is mounted: the fixture vector is signed
+        // by a throwaway key no build trusts (the full verify path is
+        // the library's test, with an injectable keyring), so the
+        // refusal must be the untrusted key, not the missing
+        // signature
+        let mut backend = FakeBoot::new();
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("image");
+        std::fs::write(&image, include_str!("../tests/fixtures/minisign/image.bin")).unwrap();
+        std::fs::write(
+            dir.path().join("image.minisig"),
+            include_str!("../tests/fixtures/minisign/image.bin.minisig"),
+        )
+        .unwrap();
+        let code = install(&mut backend, false, image.to_str().unwrap(), None, None);
+        assert_eq!(code, 1);
+        assert!(!backend.mounted, "the signature is parsed before the mount");
+        assert!(backend.card.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_explicitly_named_signature_has_to_exist() {
+        let mut backend = FakeBoot::new();
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("image");
+        std::fs::write(&image, b"an image").unwrap();
+        let code = install(
+            &mut backend,
+            false,
+            image.to_str().unwrap(),
+            None,
+            dir.path().join("no-such.minisig").to_str(),
+        );
+        assert_eq!(code, 2);
+        assert!(!backend.mounted);
     }
 
     #[test]

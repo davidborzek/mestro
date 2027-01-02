@@ -1,7 +1,10 @@
-//! Writing a new image into the prepared slot, verified twice before
-//! anything is booted: against the expected sha256, and against what
-//! the store reads back behind the cache.
+//! Writing a new image into the prepared slot, verified before
+//! anything is booted: against the expected sha256, against what
+//! the store reads back behind the cache, and — when one is
+//! given — against the minisign signature, whose verdict lands
+//! before the trial boot is armed.
 
+use crate::signature;
 use sha2::{Digest, Sha256};
 use std::fmt;
 use std::io::{self, Read, Write};
@@ -29,6 +32,9 @@ pub enum Error {
     /// the boot partition ran full while the image was streamed in
     /// (the length was not known up front)
     StorageFull,
+    /// the minisign signature: refused or failed to verify; the
+    /// text is the verifier's own
+    Signature(signature::Error),
     /// the slot store could not be read or written
     Io(io::Error),
 }
@@ -54,6 +60,7 @@ impl fmt::Display for Error {
                 free / MIB
             ),
             Self::StorageFull => write!(f, "the boot partition ran full while writing the image"),
+            Self::Signature(e) => write!(f, "{e}"),
             Self::Io(e) => write!(f, "{e}"),
         }
     }
@@ -63,6 +70,7 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Io(e) => Some(e),
+            Self::Signature(e) => Some(e),
             _ => None,
         }
     }
@@ -83,19 +91,26 @@ pub struct Installed {
 }
 
 /// stream the image into the prepared slot while hashing it, then
-/// arm the trial boot of it. The write must survive two checks —
-/// the expected sha256, and the store's own read-back, which sees
-/// the medium, not a cache: a write that never reached the card is
-/// caught, not booted. Every failure on the way — a stream that
-/// ends in an error included — discards the slot, so a
-/// half-written image never gets a trial
+/// arm the trial boot of it. The write must survive checks — the
+/// expected sha256, the minisign signature (fed the same bytes in
+/// the same loop, checked before anything is armed), and the
+/// store's own read-back, which sees the medium, not a cache: a
+/// write that never reached the card is caught, not booted. Every
+/// failure on the way — a stream that ends in an error included —
+/// discards the slot, so a half-written image never gets a trial.
+/// `signature` is the image's minisign verifier; None skips the
+/// check (the entry points — the CLI, the web OTA — refuse an
+/// unsigned image unless the build allows one,
+/// `signature::ALLOW_UNSIGNED`)
 pub fn install(
     backend: &mut dyn BootControl,
     target: &mut UpdateTarget,
     image: &mut dyn Read,
     expected_sha256: Option<&str>,
+    signature: Option<signature::Verifier>,
 ) -> Result<Installed, Error> {
-    let written = match stream_hashing(&mut target.sink, image) {
+    let mut verifier = signature;
+    let written = match stream_hashing(&mut target.sink, image, &mut verifier) {
         Ok(written) => written,
         Err(e) => {
             backend.discard(target);
@@ -109,6 +124,29 @@ pub fn install(
                 got: written,
                 want: expected.to_string(),
             });
+        }
+    }
+    if let Some(verifier) = verifier {
+        match verifier.finish() {
+            Ok(verified) => {
+                // the trusted comment names the board this image is
+                // for; a signed image for another board installs
+                // nowhere here. Owned up front: the discard below
+                // takes the backend mutably
+                if let Some(board) = backend.board().map(String::from) {
+                    if !signature::comment_matches_board(&verified.trusted_comment, &board) {
+                        backend.discard(target);
+                        return Err(Error::Signature(signature::Error::WrongBoard {
+                            comment: verified.trusted_comment,
+                            board,
+                        }));
+                    }
+                }
+            }
+            Err(e) => {
+                backend.discard(target);
+                return Err(Error::Signature(e));
+            }
         }
     }
     let on_store = match backend.read_back(target) {
@@ -129,8 +167,13 @@ pub fn install(
     })
 }
 
-/// stream into the store while hashing: the sha256 that was written
-fn stream_hashing(store: &mut dyn Write, image: &mut dyn Read) -> Result<String, Error> {
+/// stream into the store while hashing: the sha256 that was
+/// written, and the signature's prehash of the same bytes
+fn stream_hashing(
+    store: &mut dyn Write,
+    image: &mut dyn Read,
+    signature: &mut Option<signature::Verifier>,
+) -> Result<String, Error> {
     let mut hasher = Sha256::new();
     let mut chunk = vec![0u8; 64 * 1024];
     loop {
@@ -139,6 +182,9 @@ fn stream_hashing(store: &mut dyn Write, image: &mut dyn Read) -> Result<String,
             return Ok(sha256_hex(&hasher.finalize()));
         }
         hasher.update(&chunk[..n]);
+        if let Some(verifier) = signature.as_mut() {
+            verifier.update(&chunk[..n]);
+        }
         store.write_all(&chunk[..n]).map_err(|e| match e.kind() {
             io::ErrorKind::StorageFull => Error::StorageFull,
             _ => Error::Io(e),
@@ -210,6 +256,9 @@ mod tests {
         fn trial_boot(&self) -> bool {
             false
         }
+        fn board(&self) -> Option<&str> {
+            Some("pi4")
+        }
         fn begin_update(&mut self, _image_len: Option<u64>) -> Result<UpdateTarget, Error> {
             Ok(UpdateTarget {
                 slot: "slot-b".into(),
@@ -263,7 +312,8 @@ mod tests {
         let mut target = backend.begin_update(None).unwrap();
         let image = image();
         let sha = sha_of(&image);
-        let installed = install(&mut backend, &mut target, &mut &image[..], Some(&sha)).unwrap();
+        let installed =
+            install(&mut backend, &mut target, &mut &image[..], Some(&sha), None).unwrap();
         assert_eq!(
             installed,
             Installed {
@@ -276,12 +326,87 @@ mod tests {
         assert!(backend.discarded.is_empty());
     }
 
+    /// the signature fixtures of [`signature`]'s tests: a real
+    /// minisign key and image (tests/fixtures/minisign, with the
+    /// vectors' README)
+    const KEY: &str = include_str!("../tests/fixtures/minisign/test.pub");
+    const SIG: &str = include_str!("../tests/fixtures/minisign/image.bin.minisig");
+    const OTHER_BOARD_SIG: &str =
+        include_str!("../tests/fixtures/minisign/image.bin.otherboard.minisig");
+    const SIGNED_IMAGE: &str = include_str!("../tests/fixtures/minisign/image.bin");
+
+    fn verifier(sig: &str) -> signature::Verifier {
+        let keyring = signature::Keyring::from_texts(&[KEY]).unwrap();
+        signature::Verifier::new(&keyring, sig).unwrap()
+    }
+
+    #[test]
+    fn a_signed_image_is_verified_before_the_trial_is_armed() {
+        let mut backend = FakeBoot::new();
+        let mut target = backend.begin_update(None).unwrap();
+        let mut image = SIGNED_IMAGE.as_bytes();
+        let installed = install(
+            &mut backend,
+            &mut target,
+            &mut image,
+            None,
+            Some(verifier(SIG)),
+        )
+        .unwrap();
+        assert_eq!(installed.slot, "slot-b");
+        assert_eq!(backend.armed, ["slot-b"]);
+        assert!(backend.discarded.is_empty(), "a verified image boots");
+    }
+
+    #[test]
+    fn a_signed_image_that_was_tampered_with_discards_the_slot() {
+        // the signature is over the fixture image; this is not it
+        let mut backend = FakeBoot::new();
+        let mut target = backend.begin_update(None).unwrap();
+        let image = SIGNED_IMAGE.replace("signature tests", "SIGNATURE tests");
+        let err = install(
+            &mut backend,
+            &mut target,
+            &mut image.as_bytes(),
+            None,
+            Some(verifier(SIG)),
+        )
+        .unwrap_err();
+        assert_eq!(err.to_string(), "the image does not match its signature");
+        assert_eq!(backend.discarded, ["slot-b"]);
+        assert!(backend.armed.is_empty(), "no trial of a bad signature");
+    }
+
+    #[test]
+    fn a_signed_image_for_another_board_discards_the_slot() {
+        // the signature is valid, the trusted comment names another
+        // board: the anti-cross-board guard, not the crypto, refuses
+        let mut backend = FakeBoot::new();
+        let mut target = backend.begin_update(None).unwrap();
+        let mut image = SIGNED_IMAGE.as_bytes();
+        let err = install(
+            &mut backend,
+            &mut target,
+            &mut image,
+            None,
+            Some(verifier(OTHER_BOARD_SIG)),
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("another board"), "{err}");
+        assert!(err.to_string().contains("cm4"), "{err}");
+        assert_eq!(backend.discarded, ["slot-b"]);
+        assert!(
+            backend.armed.is_empty(),
+            "no trial of another board's image"
+        );
+    }
+
     #[test]
     fn a_sha_mismatch_discards_the_slot_and_arms_nothing() {
         let mut backend = FakeBoot::new();
         let mut target = backend.begin_update(None).unwrap();
         let image = image();
-        let err = install(&mut backend, &mut target, &mut &image[..], Some("0")).unwrap_err();
+        let err = install(&mut backend, &mut target, &mut &image[..], Some("0"), None).unwrap_err();
         assert_eq!(
             err.to_string(),
             format!("sha256 mismatch: got {}, want 0", sha_of(&image))
@@ -298,7 +423,7 @@ mod tests {
         };
         let mut target = backend.begin_update(None).unwrap();
         let image = image();
-        let err = install(&mut backend, &mut target, &mut &image[..], None).unwrap_err();
+        let err = install(&mut backend, &mut target, &mut &image[..], None, None).unwrap_err();
         assert_eq!(err.to_string(), "corrupted write on the boot partition");
         assert_eq!(backend.discarded, ["slot-b"]);
         assert!(backend.armed.is_empty(), "no trial of a bad write");
@@ -309,7 +434,7 @@ mod tests {
         let mut backend = FakeBoot::new();
         let mut target = backend.begin_update(None).unwrap();
         let image = image();
-        let installed = install(&mut backend, &mut target, &mut &image[..], None).unwrap();
+        let installed = install(&mut backend, &mut target, &mut &image[..], None, None).unwrap();
         assert_eq!(installed.sha256, sha_of(&image));
         assert_eq!(backend.armed, ["slot-b"]);
     }
@@ -329,7 +454,7 @@ mod tests {
         }
         let mut backend = FakeBoot::new();
         let mut target = backend.begin_update(None).unwrap();
-        let err = install(&mut backend, &mut target, &mut BrokenStream, None).unwrap_err();
+        let err = install(&mut backend, &mut target, &mut BrokenStream, None, None).unwrap_err();
         assert!(err.to_string().contains("upload ended early"));
         assert_eq!(backend.discarded, ["slot-b"]);
         assert!(backend.armed.is_empty());
@@ -345,7 +470,7 @@ mod tests {
         };
         let mut target = backend.begin_update(None).unwrap();
         let image = image();
-        let err = install(&mut backend, &mut target, &mut &image[..], None).unwrap_err();
+        let err = install(&mut backend, &mut target, &mut &image[..], None, None).unwrap_err();
         assert!(matches!(err, Error::StorageFull), "{err}");
         assert_eq!(backend.discarded, ["slot-b"]);
         assert!(backend.armed.is_empty(), "no trial of a partial write");
