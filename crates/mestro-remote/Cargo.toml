@@ -63,7 +63,7 @@ sha2.workspace = true
 # the diagnostics report's generation timestamp
 chrono = "0.4.46"
 # the mDNS announcement of the endpoint
-mdns-sd = "0.22.1"
+mdns-sd = "0.23.0"
 # the backup passphrase's and the OTA signature's transport
 # encoding: X-Password and X-Signature are base64(UTF-8) — HTTP
 # headers carry ASCII only. Already in the lock via age; the

@@ -13,7 +13,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 indexmap = "2.15.0"
 ahash = "0.8.17"
 # the Material You dynamic scheme (accent, tertiary, harmonized danger)
-material-colors = "0.4.2"
+material-colors = "0.5.0"
 # the shell's shared-state lock (no poisoning)
 parking_lot = { workspace = true }
 # the shell's publish channel
