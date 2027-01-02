@@ -2721,7 +2721,7 @@ cookie.</p>
 </tr>
 <tr>
 <td>400</td>
-<td>not a mestro image (magic), bad <code>X-Sha256</code>, upload interrupted</td>
+<td>not a mestro image (magic), bad <code>X-Sha256</code>, bad <code>X-Signature</code>, upload interrupted</td>
 </tr>
 <tr>
 <td>408</td>
@@ -2736,6 +2736,10 @@ cookie.</p>
 <td>no <code>Content-Length</code> / outside the accepted size range</td>
 </tr>
 <tr>
+<td>422</td>
+<td>the signature is missing, untrusted or invalid, or the trusted comment targets another board</td>
+</tr>
+<tr>
 <td>500</td>
 <td>the installer failed (sha256 mismatch, read-back mismatch, I/O)</td>
 </tr>
@@ -2745,6 +2749,16 @@ cookie.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>The signature.</strong> Every image is minisign-signed
+(<a href="../image/updates/#signed-updates">signed updates</a>); the upload carries
+its <code>.minisig</code> in the <code>X-Signature</code> request header — base64 of the
+whole <code>.minisig</code> text, which is small (~300 bytes; no multipart). The
+signature is parsed before the body streams, so a missing, malformed
+or untrusted signature answers <code>422</code> with the verifier's message and
+nothing is written; the image's own verification happens while the
+body streams and its failure answers <code>422</code> the same way. Unsigned
+uploads are refused unless the player's build allows them
+(<code>MESTRO_OTA_ALLOW_UNSIGNED</code>, for self-built images).</p>
 <p>507 comes in two shapes. With the <code>Content-Length</code> known (always, for
 this endpoint) the free space of the boot partition is checked before
 anything on it is touched: the old file of the target slot counts as

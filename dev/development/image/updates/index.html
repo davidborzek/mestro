@@ -1511,6 +1511,23 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Updates in depth
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -1526,6 +1543,37 @@
   
 
       </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#signed-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Signed updates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2155,6 +2203,11 @@
                       
                     
                     
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -2166,6 +2219,25 @@
   
     
   
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#signed-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Signed updates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
   
 </nav>
                   </div>
@@ -2312,7 +2384,8 @@
 
 <h1 id="updates-ota-ab-trial-boot">Updates (OTA, A/B, trial boot)<a class="headerlink" href="#updates-ota-ab-trial-boot" title="Permanent link">&para;</a></h1>
 <p>From the web app: Settings → About → System update, pick the
-<code>Image</code> file. The upload streams straight into the inactive slot.</p>
+<code>Image</code> file <strong>and its <code>.minisig</code> signature</strong>. The upload streams
+straight into the inactive slot.</p>
 <p><strong>Free space:</strong> before the new slot file is written, the update
 checks that the image fits on the boot partition (<code>statvfs</code>): the
 image size (the upload's <code>Content-Length</code>, or the file's size for
@@ -2347,9 +2420,13 @@ tryboot.txt its own decision still needs. That refusal runs under
 the lock, after the boot store is mounted, so no install can be
 underway during an undecided trial: the commit's wait only ever
 bridges another decision, not a running upload.</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># stream it from the build machine (nothing is buffered in RAM)</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cat<span class="w"> </span>output/images/Image<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span>ssh<span class="w"> </span>root@&lt;pi&gt;<span class="w"> </span><span class="s2">"mestro-update install --reboot - </span><span class="k">$(</span>sha256sum<span class="w"> </span>output/images/Image<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="s1">' '</span><span class="w"> </span>-f1<span class="k">)</span><span class="s2">"</span>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># stream it from the build machine (nothing is buffered in RAM).</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># The image needs its signature: copy the .minisig over first (for a</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># release download it from the release page), a local build with</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># MESTRO_OTA_ALLOW_UNSIGNED=1 installs without one</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>scp<span class="w"> </span>mestro-&lt;version&gt;-pi4.Image.minisig<span class="w"> </span>root@&lt;pi&gt;:/tmp/<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span>cat<span class="w"> </span>output/images/Image<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span>ssh<span class="w"> </span>root@&lt;pi&gt;<span class="w"> </span><span class="s2">"mestro-update install --reboot - --signature /tmp/mestro-&lt;version&gt;-pi4.Image.minisig </span><span class="k">$(</span>sha256sum<span class="w"> </span>output/images/Image<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="s1">' '</span><span class="w"> </span>-f1<span class="k">)</span><span class="s2">"</span>
 </span></code></pre></div>
 <p>The trial uses the firmware's one-shot <code>tryboot</code>: that boot reads
 <code>tryboot.txt</code> (a copy of <code>config.txt</code> pointing at the new slot)
@@ -2416,6 +2493,73 @@ read-only (that marks the FAT clean; a plain unmount would only drop
 the inner of its two mounts, kinit's outer one stays), then unmounts
 <code>/boot</code>. A card that is already marked dirty stays so until a
 <code>fsck.fat</code>: Linux never clears an existing dirty flag.</p>
+<h2 id="signed-updates">Signed updates<a class="headerlink" href="#signed-updates" title="Permanent link">&para;</a></h2>
+<p>Every image a player installs is signed. The format is minisign's
+prehashed Ed25519 ("ED"): the <code>.minisig</code> file carries a signature
+over the BLAKE2b-512 of the image and, separately, a signature over
+that signature plus the <em>trusted comment</em> — which names the image's
+version and target board, <code>mestro &lt;version&gt; pi4</code>. Anyone can verify
+a release with the stock tool:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>minisign<span class="w"> </span>-Vm<span class="w"> </span>mestro-&lt;version&gt;-pi4.Image<span class="w"> </span>-p<span class="w"> </span>release.pub
+</span></code></pre></div>
+<p><strong>How it is enforced:</strong> the image streams into the slot exactly as
+before, and the signature's prehash is fed in the same loop as the
+sha256 — nothing extra is read back, nothing buffered. The verdict
+lands <em>before</em> the trial boot is armed: a failed check removes the
+new slot file and changes nothing else (the web answers <code>422</code>, the
+CLI prints the reason). Two checks run: the image signature against
+the embedded keyring, and the trusted comment against the board the
+updater runs on — a properly signed image for another board is
+refused too. A legacy non-prehashed (<code>Ed</code>) signature is refused with
+its own message.</p>
+<p><strong>The keys</strong> live in <code>crates/mestro-update/keys/</code> (see its
+<code>README.md</code> — the key ids, and that the secrets are the
+repository's Actions secrets) and are embedded at build time: <code>release.pub</code> signs
+the releases, <code>reserve.pub</code> is the rotation key — trusted from day
+one, so a rotation is just "sign with the reserve now, drop
+<code>release.pub</code> from the directory once no installed player should
+accept it". The secret halves are GitHub Actions secrets
+(<code>MESTRO_SIGNING_KEY</code>, <code>MESTRO_SIGNING_PASSWORD</code> — a password
+without quotes or backslashes; minisign reads it only from a
+terminal, so the workflow drives one) and exist nowhere
+else; the release workflow signs <code>dist/mestro-*-pi4.Image</code> with
+<code>-t "mestro &lt;version&gt; pi4"</code> (version = the tag without the <code>v</code>)
+and then <em>verifies against the committed <code>crates/mestro-update/keys/release.pub</code> in the
+same job</em> — a secret key and a committed public key that diverged
+fail the release. Branch and PR builds never sign; their images
+stay unsigned dev artifacts.</p>
+<p><strong>How a signature reaches the install:</strong></p>
+<ul>
+<li>over SSH, <code>mestro-update install &lt;Image&gt; --signature &lt;Image.minisig&gt;</code>
+  — or the <code>&lt;Image&gt;.minisig</code> next to the image is picked up on its
+  own</li>
+<li>over the web app, the <code>.minisig</code>'s whole text rides base64 in the
+  <code>X-Signature</code> request header of <code>POST /ota</code> (it is ~300 bytes —
+  no multipart). The upload is parsed <em>before</em> the image streams:
+  a missing, malformed or untrusted signature answers before
+  anything is written (<a href="../../remote-protocol/">web protocol</a>)</li>
+</ul>
+<p><strong>What the signature does not cover yet:</strong> it proves an image
+came from this project and names its board, but not that it is
+newer — a validly signed older release installs too (the trial
+boot and rollback still apply). A monotonic number in the signed
+comment, refused when lower than the running one, is the planned
+next step (Android's rollback index is the model; among embedded
+peers only Android/ChromeOS enforce this on the device).</p>
+<p><strong>Self-built images</strong> are unsigned, and a build refuses them by
+default. Set <code>MESTRO_OTA_ALLOW_UNSIGNED=1</code> at build time to install
+them anyway — the one escape hatch, and only in your own build:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">MESTRO_OTA_ALLOW_UNSIGNED</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>cargo<span class="w"> </span>build<span class="w"> </span>-p<span class="w"> </span>mestro<span class="w"> </span>--features<span class="w"> </span>ota,rpi<span class="w"> </span>…
+</span></code></pre></div>
+<p>To sign your own images with your own key instead, put your
+<code>*.pub</code> in a directory and build with <code>MESTRO_OTA_KEYS=/path/to/it</code>
+(both are build settings,
+<a href="../../configuration/">configuration</a>); then sign with the matching
+secret key (minisign 2.x generates an Ed25519 key with <code>-E</code> — its
+default is the newer SLH-DSA, which this updater does not read):</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>minisign<span class="w"> </span>-G<span class="w"> </span>-E<span class="w"> </span>-p<span class="w"> </span>my.pub<span class="w"> </span>-s<span class="w"> </span>my.key
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>minisign<span class="w"> </span>-S<span class="w"> </span>-s<span class="w"> </span>my.key<span class="w"> </span>-m<span class="w"> </span>my-pi4.Image<span class="w"> </span>-t<span class="w"> </span><span class="s2">"mestro 0.0.0-dev pi4"</span>
+</span></code></pre></div>
 
 
 

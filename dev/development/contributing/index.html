@@ -2757,6 +2757,18 @@ call sites read the constants.</p>
 <td>mestro-os (<code>ssh</code>)</td>
 <td>the command that starts and stops dropbear, with <code>start</code>/<code>stop</code> appended as its one argument (split on whitespace, no shell); the SSH settings act only while its program exists</td>
 </tr>
+<tr>
+<td><code>MESTRO_OTA_KEYS</code></td>
+<td><code>crates/mestro-update/keys/</code></td>
+<td>mestro-update (<code>signature</code>, <code>build.rs</code>)</td>
+<td>the directory of <code>*.pub</code> minisign public keys embedded as the trusted keyring; every update image installs only with a valid signature from one of them (release images are signed in CI — <a href="../image/updates/#signed-updates">signed updates</a>)</td>
+</tr>
+<tr>
+<td><code>MESTRO_OTA_ALLOW_UNSIGNED</code></td>
+<td>off</td>
+<td>mestro-update (<code>signature</code>)</td>
+<td><code>1</code> lets that build install an unsigned image — the self-builder's escape hatch; release builds keep refusing</td>
+</tr>
 </tbody>
 </table>
 <h2 id="formatting">Formatting<a class="headerlink" href="#formatting" title="Permanent link">&para;</a></h2>
